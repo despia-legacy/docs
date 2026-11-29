@@ -5,50 +5,65 @@ description: "Write your App Store and Google Play page text and screenshots for
 
 Your store page is the first thing people see. In Convert you keep its text and screenshots for every language in one place, check them against each store's limits, and send them to App Store Connect and Google Play.
 
-<Note>Not live yet. Store listings are being rolled out. The operation names below are the ones that will be available. Where a part is editor-only or not ready, it says so.</Note>
+<Note>Coming soon. The store listing tools below are built but are not switched on yet, so they are not available in production. Until they are, neither the editor, the agent, the MCP server nor the API can reach them.</Note>
 
 For the texts inside your app and the permission prompts, see [Localizing the app interface](/convert/localization/interface).
 
+## Where you can do it
+
+| | Editor | Agent | MCP server | API |
+|---|---|---|---|---|
+| Read and edit listing text, screenshots and the check | Coming soon | Coming soon | Yes, see the table below | Yes, see the table below |
+| Plan, pull and push to a store | Coming soon | Coming soon | Yes | Yes |
+| Export and import as a fastlane zip | Not available | Not available | Yes | Yes |
+| Keyword ideas | Not available | Not available | Yes, once keyword data is switched on | Yes, once keyword data is switched on |
+
+- **Editor.** There is no store listing screen yet. A listing page with a language picker, character and byte counters, and a screenshots page are planned.
+- **Agent.** The agent does not have these tools yet. When it does, every change and every push will appear as an approval card and nothing will reach a store until you press **Approve**. The agent never has your store credentials, see [Agent](/convert/agent/overview).
+- **MCP server and API.** Each operation is both. The tool names, routes and scopes are listed under [Operations](#operations).
+
 ## Before you start
 
-Convert sends your listing with the store credentials already linked to your app: your Apple key for the App Store, and your Google service account for Google Play. You do not enter them again. Manage them in the editor, see [Credentials](/convert/api/reference/credentials).
+Convert sends your listing with the store credentials already linked to your app: your Apple key for the App Store, and your Google service account for Google Play. You do not enter them again. Manage them as described in [Credentials](/convert/api/reference/credentials).
 
-The key or account needs permission to edit the app's store page. If the store refuses, the answer says which permission is missing, and Convert does not retry the same call.
+- The app must already exist in the store account. For the App Store, create the app record in App Store Connect first, with the same bundle id as your app. For Google Play the app needs its package name.
+- The key or account needs permission to edit the app's store page. If the store refuses, the answer says that a permission is missing, and Convert does not retry the same call.
+- If no credential is linked for the store, the call answers that it is not linked and does nothing.
 
 ## Languages
 
 Each store has its own language codes. Use the store's code for the language: for example `en-US`, `pt-BR` and `zh-Hans` for the App Store, and `en-US`, `pt-BR` and `zh-CN` for Google Play.
 
 - The first language you add becomes the **primary** language. You can change it.
-- Fields that are not per language, such as the Google Play contact email and website, are held on the primary language.
+- Fields that are not per language, such as the Google Play contact email and website, are held on the primary language. Setting one on another language is refused.
 - A language that has no screenshots of its own can use the screenshots of another language. The check counts them.
 
-Setting text for a new language creates that language. `get_store_listing` also shows the languages your app already declares, so you can start from them.
+Setting text for a new language creates that language. `get_store_listing` also returns the languages your app already declares, so you can start from them.
 
 ## Fields and limits
 
 | Store | Field | Limit |
 |---|---|---|
-| App Store | Name | 2 to 30 characters |
-| App Store | Subtitle | 30 characters |
-| App Store | Keywords | 100 bytes |
-| App Store | Promotional text | 170 characters |
-| App Store | Description | 4,000 characters |
-| App Store | What's new | 4,000 characters |
-| App Store | Privacy policy URL, privacy choices URL, support URL, marketing URL | none set by Convert |
-| Google Play | Title | 1 to 30 characters |
-| Google Play | Short description | 80 characters |
-| Google Play | Full description | 4,000 characters |
-| Google Play | Video (a YouTube link) | none set by Convert |
+| App Store | Name (`name`) | 2 to 30 characters |
+| App Store | Subtitle (`subtitle`) | 30 characters |
+| App Store | Keywords (`keywords`) | 100 bytes |
+| App Store | Promotional text (`promotional_text`) | 170 characters |
+| App Store | Description (`description`) | 4,000 characters |
+| App Store | What's new (`whats_new`) | 4,000 characters |
+| App Store | Privacy policy URL, privacy choices URL, support URL, marketing URL | none set by Convert; must be an http or https address |
+| Google Play | Title (`title`) | 1 to 30 characters |
+| Google Play | Short description (`short_description`) | 80 characters |
+| Google Play | Full description (`full_description`) | 4,000 characters |
+| Google Play | Video (`video`, a YouTube link) | none set by Convert |
 | Google Play | Contact email, contact website | not per language |
 
 `list_store_fields` returns the current limits, the sizes screenshots must have, and the store page each limit comes from with the date it was read. Use it instead of this table if they differ.
 
-A text over its limit is refused when you save it, and the answer names the field.
+A text over its limit is refused when you save it, and the answer names the field and says how far over it is.
 
 ### Keywords are counted in bytes
 
-The App Store keywords field allows 100 **bytes**, not 100 letters. A Latin letter counts one byte, but letters in some alphabets count more: an Arabic letter counts two bytes. The editor and the check count bytes, so a keyword list in Arabic holds fewer letters than one in English.
+The App Store keywords field allows 100 **bytes**, not 100 letters. A Latin letter counts one byte, but letters in some alphabets count more: an Arabic letter counts two bytes. Convert counts bytes, so a keyword list in Arabic holds fewer letters than one in English.
 
 ### Google Play title
 
@@ -77,16 +92,16 @@ Enlarging a screenshot by more than 1.5 times is refused by default because it l
 To fix a `needs_fix` screenshot, choose one option:
 
 - **crop** to the slot's shape, keeping the box you choose (centered if you do not choose one);
-- **pad** the picture with a color, or with its own edge color;
+- **pad** the picture with a color (`#rrggbb`), or with its own edge color;
 - **reassign** it to another slot that it already fits, for example an iPad picture uploaded as an iPhone one.
 
 Fixing always starts from your original file, so you can try another option without losing quality. You can reorder screenshots within a slot and remove ones you no longer want. Removing a screenshot here does not remove it from the store until you send the next listing, which replaces that slot.
 
-You can add a screenshot with a PNG or JPEG file. If you do not name a slot, an exact store size picks it.
+You add a screenshot as a PNG or JPEG file, either in the request body as base64 or as an uploaded file. If you do not name a slot, an exact store size picks it; if the size fits more than one slot, or none, you are asked to name the slot. A full slot refuses another picture.
 
 ## Check before you send
 
-`check_store_listing_content` reports what is missing or wrong: required text missing in a language, required slots with no screenshots, slots with too few or too many, and screenshots that still need a fix. Run it before a push.
+`check_store_listing_content` reports what is missing or wrong: required text missing in a language, required slots with no screenshots, slots with too few or too many, and screenshots that still need a fix. Run it before a push. The push preview also carries the result.
 
 ## Send it to the store
 
@@ -94,51 +109,53 @@ Syncing has three steps. None of them submits your app version for the App Store
 
 1. **Plan** with `plan_store_sync`. Convert reads the store, changes nothing there, and shows exactly what a push would do: the fields that differ, the screenshot slots it would replace, the languages it would create, changes someone made in the store since your last sync, blocked items with reasons, and a digest of the plan.
 2. **Pull** with `pull_store_listing` if your app is already in the store. It brings the store's languages and text into Convert. By default it only fills values Convert has none for; ask to overwrite to replace them. Screenshots are not copied from the store.
-3. **Push** with `push_store_listing`. This takes two calls. The first changes nothing and answers with the exact plan and a confirmation id. The second call carries that confirmation, and only then are the changes sent.
+3. **Push** with `push_store_listing`. This takes two calls. The first changes nothing and answers with the exact plan and a confirmation id. The second call carries that confirmation, and only then are the changes sent. If the listing or the store changed in between, nothing is sent and you are asked to read the new preview.
 
 About a push:
 
 - It needs a token with the `publish` scope.
-- A rerun with nothing changed sends nothing.
+- A rerun with nothing changed sends nothing. If nothing differs, the first call says so at once.
 - A value you cleared in Convert is not cleared in the store.
-- A push can take minutes. It starts, answers with a run id, and you read the result with `get_store_sync` until it is done or has failed.
-- **Google Play**: the changes are committed and then go to Google for review and publishing. If your app uses managed publishing, they wait for you in Play Console. After a rejected update, changes are only saved unless you ask for them to be sent for review. If a release is already in review, nothing is sent and the push stops, so Convert never cancels a release.
-- **App Store**: nothing is submitted for review. Submitting your app version stays with the build and publish steps you already use.
+- A push can take minutes. It starts, answers with a run id, and you read the result with `get_store_sync` until it is `done` or `failed`.
+- **App Store**: nothing is submitted for review. Submitting your app version stays with the build and publish steps you already use. A screenshot in a size Apple has no slot for stops the push with a message that names it.
+- **Google Play**: the changes are committed and then go to Google for review and publishing. If your app uses managed publishing, they wait for you in Play Console. After a rejected update, changes are only saved unless you set `send_for_review`. If a release is already in review, nothing is sent and the push stops, so Convert never cancels a release.
+- **Planning on Google Play** opens an edit with Google, which closes other open edits of the same service account. Do not plan while a build upload to Google Play is running.
+- If the store may not have received a change (it did not answer), the message says the change may or may not have been made. Read the listing again before you retry.
 
 ## Move listings in and out
 
-`export_store_listing` returns your listing as a zip in the [fastlane](https://docs.fastlane.tools) folder layout (the App Store layout for the App Store, the Google Play layout for Google Play): text files per language and the screenshots as the store would receive them. `import_store_listing` reads the same zip back, with text and screenshots checked like any upload. Use `dry_run` to see what would change first. Importing the same zip again adds nothing.
+`export_store_listing` returns your listing as a zip in the [fastlane](https://docs.fastlane.tools) folder layout (the App Store layout for the App Store, the Google Play layout for Google Play): text files per language and the screenshots as the store would receive them. The zip comes back inside the answer as base64. `import_store_listing` reads the same zip back, with text and screenshots checked like any upload. Use `dry_run` to see what would change first. Importing the same zip again adds nothing. A zip that holds a value the store does not accept is refused whole, and nothing is imported.
 
 ## Keyword ideas
 
-`suggest_store_keywords` returns keyword ideas with monthly search volume for an app that is already in the store: a competitor's, or your own. Give it the App Store id (the number after `id` in the app's address) or the Google Play package name. For the App Store it also returns the best words packed into the 100-byte limit. It covers United States search in English only, and it needs the `write` scope.
+`suggest_store_keywords` returns keyword ideas with monthly search volume for an app that is already in the store: a competitor's, or your own. Give it the App Store id (the number after `id` in the app's address) or the Google Play package name. For the App Store it also returns the best words packed into the 100-byte limit. It covers United States search in English only, each call uses paid keyword data, and it needs the `write` scope.
 
-<Note>Not live yet. This tool answers that it is not configured until keyword data is switched on for Convert.</Note>
+<Note>Coming soon. This tool answers that it is not configured until keyword data is switched on for Convert.</Note>
 
 ## Operations
 
 All paths are under `https://convert.despia.com/api/v1`. `{store}` is `app_store` or `play_store`. See [Access tokens](/convert/api/tokens) and [Errors](/convert/api/errors).
 
-| What it does | MCP tool | Operation id | Route | Scope |
-|---|---|---|---|---|
-| Fields, limits and screenshot slots of a store | `list_store_fields` | `listStoreFields` | `GET /store/{store}/fields` | `read` |
-| Read the listing of an app | `get_store_listing` | `getStoreListing` | `GET /apps/{app_id}/store/{store}/listing` | `read` |
-| Set text, primary language, screenshot sharing | `set_store_listing` | `setStoreListing` | `PATCH /apps/{app_id}/store/{store}/listing` | `write` |
-| List screenshots with status and fix options | `list_store_screenshots` | `listStoreScreenshots` | `GET /apps/{app_id}/store/{store}/screenshots` | `read` |
-| Add a screenshot | `upload_store_screenshot` | `uploadStoreScreenshot` | `POST /apps/{app_id}/store/{store}/screenshots` | `write` |
-| Fix a screenshot | `fix_store_screenshot` | `fixStoreScreenshot` | `POST /apps/{app_id}/store/{store}/screenshots/{screenshot_id}/fix` | `write` |
-| Reorder screenshots in a slot | `reorder_store_screenshots` | `reorderStoreScreenshots` | `PUT /apps/{app_id}/store/{store}/screenshots/order` | `write` |
-| Remove a screenshot | `delete_store_screenshot` | `deleteStoreScreenshot` | `DELETE /apps/{app_id}/store/{store}/screenshots/{screenshot_id}` | `write` |
-| Check what is missing or wrong | `check_store_listing_content` | `checkStoreListingContent` | `GET /apps/{app_id}/store/{store}/check` | `read` |
-| Plan a sync | `plan_store_sync` | `planStoreSync` | `POST /apps/{app_id}/store/{store}/plan` | `read` |
-| Pull from the store | `pull_store_listing` | `pullStoreListing` | `POST /apps/{app_id}/store/{store}/pull` | `write` |
-| Push to the store (two calls) | `push_store_listing` | `pushStoreListing` | `POST /apps/{app_id}/store/{store}/push` | `publish` |
-| Read a pull or push run | `get_store_sync` | `getStoreSync` | `GET /apps/{app_id}/store-syncs/{run_id}` | `read` |
-| Export as fastlane zip | `export_store_listing` | `exportStoreListing` | `GET /apps/{app_id}/store/{store}/export` | `read` |
-| Import a fastlane zip | `import_store_listing` | `importStoreListing` | `POST /apps/{app_id}/store/{store}/import` | `write` |
-| Keyword ideas | `suggest_store_keywords` | `suggestStoreKeywords` | `POST /apps/{app_id}/store/{store}/keywords` | `write` |
+| What it does | MCP tool | Operation id | Route | Scope | Two calls |
+|---|---|---|---|---|---|
+| Fields, limits and screenshot slots of a store | `list_store_fields` | `listStoreFields` | `GET /store/{store}/fields` | `read` | |
+| Read the listing of an app | `get_store_listing` | `getStoreListing` | `GET /apps/{app_id}/store/{store}/listing` | `read` | |
+| Set text, primary language, screenshot sharing | `set_store_listing` | `setStoreListing` | `PATCH /apps/{app_id}/store/{store}/listing` | `write` | |
+| List screenshots with status and fix options | `list_store_screenshots` | `listStoreScreenshots` | `GET /apps/{app_id}/store/{store}/screenshots` | `read` | |
+| Add a screenshot | `upload_store_screenshot` | `uploadStoreScreenshot` | `POST /apps/{app_id}/store/{store}/screenshots` | `write` | |
+| Fix a screenshot | `fix_store_screenshot` | `fixStoreScreenshot` | `POST /apps/{app_id}/store/{store}/screenshots/{screenshot_id}/fix` | `write` | |
+| Reorder screenshots in a slot | `reorder_store_screenshots` | `reorderStoreScreenshots` | `PUT /apps/{app_id}/store/{store}/screenshots/order` | `write` | |
+| Remove a screenshot | `delete_store_screenshot` | `deleteStoreScreenshot` | `DELETE /apps/{app_id}/store/{store}/screenshots/{screenshot_id}` | `write` | |
+| Check what is missing or wrong | `check_store_listing_content` | `checkStoreListingContent` | `GET /apps/{app_id}/store/{store}/check` | `read` | |
+| Plan a sync | `plan_store_sync` | `planStoreSync` | `POST /apps/{app_id}/store/{store}/plan` | `read` | |
+| Pull from the store | `pull_store_listing` | `pullStoreListing` | `POST /apps/{app_id}/store/{store}/pull` | `write` | |
+| Push to the store | `push_store_listing` | `pushStoreListing` | `POST /apps/{app_id}/store/{store}/push` | `publish` | yes |
+| Read a pull or push run | `get_store_sync` | `getStoreSync` | `GET /apps/{app_id}/store-syncs/{run_id}` | `read` | |
+| Export as fastlane zip | `export_store_listing` | `exportStoreListing` | `GET /apps/{app_id}/store/{store}/export` | `read` | |
+| Import a fastlane zip | `import_store_listing` | `importStoreListing` | `POST /apps/{app_id}/store/{store}/import` | `write` | |
+| Keyword ideas | `suggest_store_keywords` | `suggestStoreKeywords` | `POST /apps/{app_id}/store/{store}/keywords` | `write` | |
 
-Pull and push need an `Idempotency-Key` header, so sending the same request twice does not run it twice.
+Pull and push need an `Idempotency-Key` header, so sending the same request twice does not run it twice. Over MCP, pass the same value as `idempotency_key`.
 
 Example, setting a French listing:
 
@@ -149,16 +166,11 @@ curl -X PATCH https://convert.despia.com/api/v1/apps/$APP_ID/store/app_store/lis
   -d '{"code":"fr-FR","fields":{"name":"Mon appli","subtitle":"Tout en un","keywords":"suivi,budget,epargne"}}'
 ```
 
-Saving the listing changes only Convert. Nothing reaches the store until you push.
+Saving the listing changes only Convert. Nothing reaches the store until you push. To remove a value, send `null` for the field.
 
-## In the editor
+## What each surface lacks
 
-<Note>Not live yet.</Note>
-
-The editor gets a Store listing page with a tab for each store and a language picker. Fields show a live counter, and keywords show a byte meter. A bar at the top shows when you last pulled, warns when the store changed since, and has the Push button that opens the plan to confirm. A Screenshots page has a drop area for each slot and language, a status chip on each picture, and a dialog for the crop, pad and reassign options.
-
-## With the agent
-
-<Note>Not live yet.</Note>
-
-The [agent](/convert/agent/overview) will be able to read your listing, the limits and the check, and plan a sync. It can propose text and keywords for each language and keep them inside the byte and character limits. Each change, and a push, appears as an approval card, and a push card shows the plan before you approve it. Nothing is sent to a store until you press **Approve**.
+- **Editor:** every screen on this page.
+- **Agent:** every tool on this page. It will never get store credentials.
+- **MCP server and API:** nothing in the tool list is missing, but the whole set is not switched on yet. Keyword ideas also need keyword data to be configured.
+- **Every surface:** a screenshot is sent in the request, as base64 or as an uploaded file of up to 10 MB. There is no upload link for larger files, and nothing reads screenshots back from a store.

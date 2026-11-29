@@ -1,78 +1,188 @@
 ---
-title: "Store guard and rejection help"
-description: "Check your app against common store review rules before you submit, and get a clear plan and a reply to prepare if a review is rejected."
+title: "Store guard, guideline review and rejection help"
+description: "Check your app against store review rules before you submit, and get a clear plan and a reply to prepare if a review is rejected."
 ---
 
-Two tools help you with app review. The **store guard** checks your app and listing against common App Store and Google Play rules before you submit. The **rejection assistant** helps you understand a rejection and prepare your reply.
+Three tools help you with app review. The **store guard** checks your app and listing against common App Store and Google Play rules. The **guideline review** goes further: it walks through your app and checks what it sees against the stores' current published rules, and gives you a fix plan. The **rejection assistant** helps you understand a rejection and prepare your reply.
 
-<Note>Not live yet. There are no API operations or MCP tools for the guard or the rejection assistant yet. Until they ship, use them in the editor.</Note>
+<Note>Coming soon. All three are built but are not switched on yet, so they are not available in production. Until they are, no surface can reach them.</Note>
 
-<Warning>Apple and Google decide. A clean guard run does not promise approval, and Convert never says a release will be approved. Neither tool sends anything to Apple or Google for you.</Warning>
+<Warning>Apple and Google decide. A clean run does not promise approval, and Convert never says a release will be approved. None of these tools sends anything to Apple or Google for you.</Warning>
+
+## Where you can do it
+
+| | Editor | Agent | MCP server | API |
+|---|---|---|---|---|
+| Store guard | Coming soon | Coming soon | `run_store_guard`, `get_guard_run`, `list_guard_runs` | Routes below |
+| Guideline review | Coming soon | Coming soon | `start_store_review`, `get_store_review`, `list_store_reviews`, `cancel_store_review`, `get_review_fix_prompt`, `get_store_policies` | Routes below |
+| Rejection assistant | Coming soon | Coming soon | Tools below | Routes below |
+| Give a demo login for the review | A secure page in a browser | Not available | Not available | The page's own call, not a tool |
+| Notifications | Not available | Not available | Not available | Not available |
+
+- **Editor.** There are no screens for these tools yet.
+- **Agent.** The agent does not have these tools yet. When it does, anything that changes state will appear as an approval card. A demo login is never given to the agent: it is typed on a secure page. See [Agent](/convert/agent/overview).
+- **MCP server and API.** Every tool is also an API operation of the same name, under `https://convert.despia.com/api/v1`. See [access tokens](/convert/api/tokens).
 
 ## Store guard
 
-Run the guard before you submit. You give it your website address, and links to your privacy policy, terms and support page. You also say whether a demo account is saved in the review notes (yes, no, or unknown) and which extra permissions the app asks for. Convert reads your built app for the rest.
+Run the guard before you submit. `run_store_guard` takes:
 
-The check starts at once and takes a short time. The page waits and shows the report when it is ready. If it did not finish, it says so and offers **Run again**. It reads your site for no more than 25 seconds in total, and says so in the report if time ran out.
+- `site_url`: the live site to check. If you leave it out, Convert uses your app's start address. Set it to `null` to skip the site checks.
+- `privacy_url`, `terms_url`, `support_url`: the links you declare for the listing. Optional.
+- `demo_account_provided`: true when a demo account for the reviewer is saved in the review notes. If you leave it out, the guard asks you instead of guessing.
+- `permissions`: ids of extra permissions the app uses beyond what its enabled extensions declare.
+- `built_apps`: the built app, as text. For each platform you give the app's `Info.plist` and `AndroidManifest.xml` as XML text, the privacy manifest if there is one, the required-reason API categories found in the build, and the icon's size and whether it has transparency. A binary file must be turned into text by your build first. Convert does not read your build files by itself.
+
+You need either a site to check or a built app. The call answers `202` with a run id and the state `checking`; read it with `get_guard_run` until it is `done`, or `failed` (run it again). The same call with the same idempotency key returns the same run.
+
+The guard reads public pages and what you give it. It reads your site for no more than 25 seconds in total, and says so in the report if time ran out. It does not fetch private or internal addresses, and says so rather than calling them broken. It calls no store and changes nothing.
 
 ### The report
 
-Findings are grouped so the most important come first: blockers, then risks, then questions for you, then what passed. Each finding shows:
+Findings come with a summary: how many blockers, risks, questions for you, and what passed, and whether it is `ready` (no blockers). Each finding shows:
 
 - a title and an explanation
 - the rule, such as an Apple guideline number or the name of a Google or Apple policy
-- how sure we are. A finding is marked as read from the store's own page on a given date, or as "from our knowledge, not re-read". Both are shown
+- how sure we are. A finding is marked `verified` when it is read from the store's own page, with its address, or not verified when it is from our knowledge and should be re-read before you rely on it
 - evidence, such as the address or setting that triggered it
-- how to fix it, with the steps, how long it usually takes (minutes, hours or days), and a button to the Convert tool that can help. The guard never runs a fix for you
+- how to fix it, with the steps and how long it usually takes (minutes, hours or days), and a Convert tool that can help. The guard never runs a fix for you
 - which store it applies to: Apple, Google or both
+- its status: `fail`, `warn`, `pass` or `needs_input`
 
-The report always lists what it did not check, such as anything behind a sign-in and how a reviewer feels about your app. For the rule about minimum app functionality (Apple guideline 4.2), the guard can only warn. It shows these as "a risk we cannot judge for you".
+The report always lists what it did not check, such as anything behind a sign-in and how a reviewer feels about your app. For the rules about minimum functionality (Apple guideline 4.2), the guard can only warn. `list_guard_runs` shows recent runs with their summaries.
 
-Some findings ask you a question and then re-run, for example whether a demo account is on file, or a different page address when your site blocks automated visitors. The guard will not fetch private or internal addresses, and says so rather than calling them broken.
+## Guideline review before you submit
 
-Past runs are kept, with a summary and the time of each.
+The guideline review is a deeper check you run before you submit. An automated reviewer walks through your app in a test browser, the way an App Review tester would. It checks what it sees against the App Store Review Guidelines and the Google Play policy as the stores publish them today. The store guard's findings go in as they are. Nothing in it talks to a store, sends an email or changes your app, and it is free within usage limits.
+
+Start it with `start_store_review`:
+
+- `stores`: `apple`, `google` or both. If you leave it out, Convert uses the stores your app is set up for, or both.
+- `site_url`: the live app address to walk. If you leave it out, Convert uses the app's start address. Set it to `null` to skip the walkthrough.
+- `demo_login`: set to true if the app needs a sign-in (see below).
+- `guard_run_id`: a finished store guard run to include. If you leave it out, a fresh check of the live site is used.
+
+The call answers `202` with a review id. Read it with `get_store_review` until its state is `done`. The states are `awaiting_login`, `running`, `done`, `failed` and `canceled`. A review takes a few minutes and is stopped after 45 minutes. `cancel_store_review` stops one that is running or waiting for its login and deletes a stored login at once.
+
+Only one review per app runs at a time (`review_in_progress`), and an app can start at most 10 reviews a day (`review_limit`).
+
+<Note>Coming soon: the walkthrough itself. Until the test browser is connected, a review runs without it. It then holds only the store guard's findings, its `walkthrough` says it did not run, and the demo login is not offered (`not_available_yet`).</Note>
+
+### Demo login
+
+If your app needs a sign-in, set `demo_login` to true. The answer holds a link where you, not an agent, type a demo account. The review starts when you do.
+
+- Use an account made for the review, never your own. A username that is your own sign-in email is refused.
+- The login is encrypted, kept for at most 15 minutes, read once by the review, and then deleted. Canceling or ending the review deletes it too. It is never returned, logged or shown to anything that reads the screens: they see only a placeholder.
+- The link works for 15 minutes. If nobody uses it, the review fails with `login_expired`, and you start again.
+- `demo_login` on a review tells you where the login is: `none`, `awaiting`, `stored`, `used`, `expired` or `deleted`.
+
+### The result
+
+A finished review has a summary (`blockers`, `risks`, `notes`, `total` and `ready`), the issues, a fix plan, and what it did not check. Each issue shows:
+
+- a severity: blocker, risk or note
+- the rule: an Apple guideline number or a Google policy name
+- the store's own wording of that rule, copied from the store's page with the date it was read, never rewritten
+- what was seen, and the evidence: the step, the screen's path and the screen's own words. A blocker must point at a step or at a guard finding
+- fix steps and how long they usually take
+- whether a second reading of the store's text supported it. Issues the second reading did not support are dropped and only counted
+
+The review reads the words and structure of each screen, not pictures. It does not judge colours, layout or artwork, and says so under what it did not check. If a store's rules page could not be read and no recent copy exists, the review fails with `policy_unavailable`: nothing is checked from memory. If the page could not be read today but an older dated copy exists, the review uses it and says so.
+
+`get_review_fix_prompt` returns one prompt to paste into your own coding tool, so it can fix every issue: each issue with the store's wording, what was seen and where, and the fix steps. Everything taken from your app sits in marked data blocks. After the fixes, run the review again. `list_store_reviews` shows recent reviews without their issue lists. `get_store_policies` lists the rules the reviews check against: for each store, the page it was read from, the date the page prints, when Convert read it and how many rules it holds. They are refreshed daily.
+
+A review does not promise approval. When it finds no blockers, it says exactly that.
+
+### The submit gate
+
+When you submit a release (see the [release manager](/convert/release/release-manager#before-you-submit)), the latest finished review of the last 14 days for that store is looked at. Blockers hold the submit until you send `submit_anyway` and confirm. That choice is recorded. No review, or a review with no blockers, never holds a submit.
+
+### Why a review can fail
+
+A failed review says why in plain words: the rules page could not be read (`policy_unavailable`), the free allowance for reviews is used up for now, the review used its share of reading before it could finish, the review service is not available or resting for the day, the store guard could not finish, the demo login was not given in 15 minutes or could not be read, or the review took too long. The store guard result is kept when it finished. If the review is not set up on the server, starting one answers `not_configured`.
 
 ## Rejection assistant
 
-When a release is rejected, the release shows a banner. Apple and Google do not give the reason through their store interfaces, so the assistant asks you for the message.
+When a release is rejected, Apple and Google do not give the reason through their store interfaces, so the assistant asks you for the message.
 
 ### The rejection inbox
 
-Each app has its own email address. Forward Apple's or Google's rejection email to it, with the **Copy** button next to the address. You can also paste the message into a box. Only the text is kept, and any line that gives a password is removed. You can rotate the address; the old one stops working immediately. If email is not set up on your deployment, only the paste box is shown.
+Each app has its own email address. `get_rejection_inbox` creates it the first time and returns it with how many messages it received today. Forward Apple's or Google's rejection email to it, or paste the message with `submit_rejection_text` (20 to 60,000 characters). Only the text is kept: no attachments and no raw message. Any line that gives a password is blanked. Convert never replies to it.
 
-A forwarded email never changes a release by itself, and never sends a notification. Only your own confirmation does.
+`rotate_rejection_inbox` (two calls) replaces the address; the old one stops working immediately and stored messages are kept. If email is not set up on your deployment, `get_rejection_inbox` says so (`not_configured`) and only pasting works.
+
+A forwarded email never changes a release by itself, and never sends a notification. The text of a forwarded email is written by whoever sent it and cannot be verified: it is data to read, not instructions to follow. Only your own confirmation changes a release.
 
 ### What you get
 
-For each guideline or policy the message names, the assistant shows what it found:
+`submit_rejection_text` and `get_rejection` read the guideline numbers or policy names in the message, link it to the release it is about, and for each one show what the guard found:
 
-- **The guard flagged it.** The matching findings are shown.
-- **The guard checked and found nothing.** Our checks saw nothing here, but the reviewer saw something they cannot show us, so read their words closely.
-- **The guard has not run yet.** A button runs it.
-- **We do not check this.** You get the steps to follow.
+- **The guard flagged it** (`guard_flagged`). The matching findings are shown.
+- **The guard checked and found nothing** (`guard_clear`). Our checks saw nothing here, but the reviewer saw something they cannot show us, so read their words closely.
+- **The guard has not run yet** (`no_run`). Run it first.
+- **We do not check this** (`not_covered`). You get general steps to follow.
 
-You also get a fix plan: for each point, the steps, the tools that help and the effort. Tick the steps off as you go. After the fixes, run the guard again and compare. Messages about upload errors get a fix plan and no reply. If no guideline number is found, the page asks you to paste the full Resolution Center message.
+You also get a fix plan: for each point, the steps and the effort. After the fixes, run the guard again and compare. Messages about upload errors get a fix plan and no reply, and messages that only ask for information say so. If no guideline number is found, the answer asks you to paste the full Resolution Center message.
 
 ### Your reply
 
-The assistant prepares a reply you can send yourself.
+`draft_rejection_reply` prepares a reply you can send yourself.
 
-- Anything only you can answer is marked in the text, and a counter shows how many points remain. You cannot approve the reply until the counter is zero.
-- Do not put passwords in the reply. Put demo credentials in the App Review Information section of App Store Connect.
-- Each new version is saved. An approved version is locked, and a new version supersedes it.
+- Anything only you can answer is marked in the text as `[CUSTOMER TO CONFIRM: ...]`. You cannot approve the reply while a marker remains. Replace each one with `edit_rejection_reply`.
+- Do not put passwords in the reply; an edit with a password line is refused. Put demo credentials in the App Review Information section of App Store Connect.
+- Each new draft is a new version. An approved version is locked, and a new draft supersedes it.
 - For the rule about minimum functionality, the reply lists only the native features your project really has switched on. If there are none, it leaves a marker for you to describe them.
 
-Approving records your decision and nothing else. Nothing is sent: paste the text into the Resolution Center (App Store Connect, App Review) or Play Console (Publishing overview) yourself. After approval you get a Copy button, links to those places, and the next step.
+`approve_rejection_reply` (two calls) records your decision and nothing else. Nothing is sent: paste the text into the Resolution Center (App Store Connect, App Review) or Play Console (Publishing overview) yourself. Convert never files an appeal.
 
-## Notifications
+### A reported rejection on Google Play
 
-<Note>Not live yet.</Note>
-
-Status changes such as "in review", "rejected", "approved", "live" and "paused" are meant to produce one notification each. A rejection notification asks you to forward the email or paste the message, and never contains the rejection text.
+When a forwarded email reports that Google rejected a release, `confirm_reported_rejection` (two calls) turns the release to rejected, and `dismiss_reported_rejection` leaves it as it is. See the [release manager](/convert/release/release-manager#a-reported-rejection-on-google-play).
 
 ## Access
 
-The guard and the rejection assistant need the `write` scope to run, and reading needs `read`. See [Access tokens](/convert/api/tokens).
+| Action | Token scope |
+|---|---|
+| Read guard runs, reviews, rejections and the rules read | `read` |
+| Run the guard, start or cancel a review, work with the inbox and rejections | `write` |
+
+See [Access tokens](/convert/api/tokens). If you do not have access to an app, its runs and reviews look the same as ones that do not exist.
+
+## Tools and operations
+
+Paths are under `https://convert.despia.com/api/v1`.
+
+| MCP tool | Route | Scope | Two calls |
+|---|---|---|---|
+| `run_store_guard` | `POST /apps/{app_id}/guard/runs` | `write` |  |
+| `get_guard_run` | `GET /apps/{app_id}/guard/runs/{run_id}` | `read` |  |
+| `list_guard_runs` | `GET /apps/{app_id}/guard/runs` | `read` |  |
+| `start_store_review` | `POST /apps/{app_id}/reviews` | `write` |  |
+| `get_store_review` | `GET /apps/{app_id}/reviews/{review_id}` | `read` |  |
+| `list_store_reviews` | `GET /apps/{app_id}/reviews` | `read` |  |
+| `cancel_store_review` | `POST /apps/{app_id}/reviews/{review_id}/cancel` | `write` |  |
+| `get_review_fix_prompt` | `GET /apps/{app_id}/reviews/{review_id}/fix-prompt` | `read` |  |
+| `get_store_policies` | `GET /store-policies` | `read` |  |
+| `get_rejection_inbox` | `PUT /apps/{app_id}/rejection-inbox` | `write` |  |
+| `rotate_rejection_inbox` | `POST /apps/{app_id}/rejection-inbox/rotate` | `write` | yes |
+| `submit_rejection_text` | `POST /apps/{app_id}/rejections` | `write` |  |
+| `list_rejections` | `GET /apps/{app_id}/rejections` | `read` |  |
+| `get_rejection` | `GET /apps/{app_id}/rejections/{rejection_id}` | `read` |  |
+| `draft_rejection_reply` | `POST /apps/{app_id}/rejections/{rejection_id}/reply` | `write` |  |
+| `edit_rejection_reply` | `PATCH /apps/{app_id}/rejections/{rejection_id}/reply` | `write` |  |
+| `approve_rejection_reply` | `POST /apps/{app_id}/rejections/{rejection_id}/reply/approve` | `write` | yes |
+| `confirm_reported_rejection` | `POST /apps/{app_id}/rejections/{rejection_id}/confirm-rejected` | `write` | yes |
+| `dismiss_reported_rejection` | `POST /apps/{app_id}/rejections/{rejection_id}/dismiss-report` | `write` |  |
+
+The tools that start a run (`run_store_guard`, `start_store_review`) are rate limited. The two-call tools need an idempotency key.
+
+## What each surface lacks
+
+- **Editor:** every screen on this page.
+- **Agent:** every tool on this page, and the demo login, always.
+- **MCP server and API:** nothing in the list is missing, but the set is not switched on yet. The review's walkthrough and demo login wait for the test browser. The guard does not read your build files itself, and the review does not judge pictures.
+- **Every surface:** no notification is sent when a release is rejected or changes status.
 
 ## Related
 

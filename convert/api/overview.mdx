@@ -1,0 +1,33 @@
+---
+title: "API"
+description: "One API for the editor, scripts and AI tools."
+---
+
+Base URL: `https://convert.despia.com/api/v1`
+
+Send your [access token](/convert/api/tokens) as a bearer token:
+
+```bash
+curl https://convert.despia.com/api/v1/apps \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+## Rules that apply everywhere
+
+- **Lists** are paged: `?limit=` (1 to 100, default 50) and `?cursor=`. Responses are `{ "data": [...], "next_cursor": null }`.
+- **Errors** share one shape with a stable `code`, a `message`, and a `request_id`.
+- **Secrets are write-only.** Reads show `{"set": true}` instead of the value.
+- **Idempotency.** Send an `Idempotency-Key` header on writes. It is required to create apps, start builds, and create tokens. Repeating a key returns the first result.
+- **Confirmation.** Destructive and publishing calls change nothing the first time. They answer `428 confirmation_required` with a preview and a `confirmation_id`; repeat the call with `"confirm": "<confirmation_id>"` within 10 minutes.
+- **Concurrency.** App and feature writes accept `If-Match` with the ETag of the last read.
+- **Rate limits** answer `429` with `Retry-After`.
+
+## Main areas
+
+| Area | Paths |
+|---|---|
+| Apps | `/apps`, `/apps/{app_id}`, `/settings/catalog` |
+| Extensions | `/features`, `/apps/{app_id}/features` |
+| Builds | `/apps/{app_id}/builds`, `/builds/{build_id}` |
+| Credentials | `/credentials/apple`, `/credentials/google`, `/apps/{app_id}/credentials` |
+| Account | `/me`, `/workspaces`, `/tokens`, `/audit` |

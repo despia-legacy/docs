@@ -1,0 +1,41 @@
+---
+title: "Access tokens"
+description: "Mint, scope, rotate and revoke tokens for the API and MCP."
+---
+
+Create tokens in the Convert dashboard, or with `POST /tokens`. Tokens start with `dcp_`.
+
+<Warning>A token is shown once, when it is created. Convert stores only a hash, so a lost token cannot be shown again: rotate or revoke it.</Warning>
+
+## Scopes
+
+| Scope | Allows |
+|---|---|
+| `read` | Read apps, settings, builds, extensions |
+| `write` | Change apps and extensions |
+| `credentials` | Manage store credentials |
+| `publish` | Start builds |
+| `admin` | Manage tokens and workspaces |
+
+`credentials`, `publish` and `admin` can only be granted when you are freshly signed in to the editor. A token can only mint tokens with `read` and `write`, and never with more power than itself.
+
+You can limit a token to specific workspaces, and set an expiry. If you set none, it expires in 90 days.
+
+## Create
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/tokens \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"ci","scopes":["read","write"]}'
+```
+
+The response contains the token once. Never put a token in a URL or query string; always use the `Authorization` header.
+
+## Rotate and revoke
+
+- `POST /tokens/{token_id}/rotate` issues a new secret and keeps the scopes.
+- `DELETE /tokens/{token_id}` revokes a token and every token it created. From a token this takes two calls (preview, then confirm).
+- `POST /tokens/revoke-all` revokes all of them.
+- `GET /audit` lists what each token did.

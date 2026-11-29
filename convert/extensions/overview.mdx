@@ -1,0 +1,34 @@
+---
+title: "Extensions as packages"
+description: "Every extension is a package with a version, typed settings and a schema."
+---
+
+Every capability in Convert (push notifications, in-app purchases, ads, analytics, Bluetooth and so on) is an **extension package**.
+
+A package has:
+
+- an **id**, such as `onesignal` or `admob`
+- a **version**, so a package can change safely over time
+- a **settings schema**, a JSON Schema that describes its settings and their types
+- **default settings**, merged under what you set
+
+Installing a package on an app stores its version and your settings. Settings are checked against the schema when saved, so a bad value is refused with a clear error instead of breaking a build.
+
+## Install, change, remove
+
+| Action | Editor | MCP tool |
+|---|---|---|
+| See what exists | Extensions page | `list_feature_catalog` |
+| See what an app has | Extensions page | `list_app_features` |
+| Install | Install | `install_feature` |
+| Change settings | Edit | `update_feature` |
+| Move to a newer version | Upgrade | `upgrade_feature` |
+| Remove | Uninstall | `uninstall_feature` |
+
+Updating merges your new settings onto the existing ones. Some packages require or conflict with others; the API answers with the reason. Fields marked as secrets are write-only and never returned.
+
+Every install, change and removal is recorded with who made it (editor, API, MCP or agent).
+
+## Available packages
+
+onesignal, push_permission, fcm, in_app_purchase, revenuecat_purchases, admob, appsflyer, posthog, stream_voip, clerk, bluetooth, nfc, health, siri, smart_widget, app_clip, share_target, local_server, powersync, location, stripe, applinks, background_audio, service_worker, age_assurance, plaid.

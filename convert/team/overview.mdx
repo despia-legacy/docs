@@ -1,0 +1,148 @@
+---
+title: "Team"
+description: "Invite people to a workspace, give each a role, and work on the same apps together."
+---
+
+A [workspace](/convert/workspaces) can have more than one person in it. Everyone in a workspace sees the same apps and uses the same credits. What each person can do depends on their role.
+
+You manage the team in the editor. The same actions are also available to the agent, the MCP server and the API, covered below.
+
+## Roles
+
+Every member has one role. A workspace has exactly one owner.
+
+| Role | Can do |
+|---|---|
+| Viewer | Read the workspace, its apps and its members' names and roles |
+| Editor | Everything a viewer can, plus change apps and extensions, manage store credentials and start builds |
+| Admin | Everything an editor can, plus rename the workspace, invite people, cancel invites, change the roles of editors and viewers, remove editors and viewers, and see member emails |
+| Owner | Everything an admin can, plus invite, promote, demote and remove admins, delete the workspace and hand ownership to someone else |
+
+The person who creates a workspace is its owner. Only an owner can be the owner: the role moves only by [transferring ownership](#transfer-ownership).
+
+<Note>Roles and token scopes work together. A [token](/convert/api/tokens) needs the right scope for the call and its person needs the right role in that workspace. A token never gets more power than the person who made it, and only members with the admin role or higher can use the `admin` scope in that workspace.</Note>
+
+## Invite someone
+
+An admin or the owner invites a person by email address and picks a role: admin, editor or viewer. Only the owner can invite an admin.
+
+- An invite is valid for 7 days.
+- Inviting the same address again replaces the earlier pending invite.
+- Someone who is already a member cannot be invited again.
+- Invites are matched to the email address you enter. The person must sign in to the editor with that same address to accept. They see their open invites there and can accept or decline each one.
+- If the person who sent an invite loses the right to send it before it is accepted (they are removed, or lose the admin role), the invite stops working.
+- If the invited person is already a member when they accept, their current role stays as it is.
+
+Sending the invite as an email from Convert: Coming soon.
+
+You can see pending invites and cancel any of them at any time.
+
+## Change a role or remove a member
+
+- An admin changes the role of editors and viewers. Only the owner changes the role of an admin.
+- You cannot change your own role.
+- An admin removes editors and viewers. The owner removes anyone except themselves. Any member can leave a workspace by removing themselves, except the owner.
+- Removing a member, or taking away their admin role, also cancels the pending invites they sent.
+
+## Transfer ownership
+
+The owner can make another member the owner. The old owner becomes an admin, and the pending admin invites they sent are cancelled.
+
+This can only be done in the editor, by the person, never by a token, the agent or an MCP client. You must have signed in within the last 15 minutes, and you are shown what will happen and confirm it before it takes effect.
+
+The owner cannot leave or be removed while other members remain: transfer ownership first.
+
+## Limits
+
+| Limit | Value |
+|---|---|
+| Workspaces you can own | 25 |
+| Pending invites per workspace | 50 |
+| Invites per workspace per day | 100 |
+| Invites per person per day | 50 |
+| Invite validity | 7 days |
+| Workspace name | 1 to 100 characters |
+
+Cancelled invites still count towards the daily limits, so cancelling and inviting again does not get around them. Billing for a larger team: Coming soon.
+
+## Plans the agent proposes
+
+When the agent proposes a plan of steps, anyone with at least the viewer role can read it. Approving steps needs the editor role or higher, and is done by a person in the editor. Neither the agent, the MCP server nor an access token can approve a plan.
+
+A step that waits for another one to finish is refused when you approve it, even if you name it, and then nothing in that request runs and nothing is charged. Declining, undoing and completing plan steps through the API: Coming soon.
+
+## The agent
+
+The agent acts with your own role and never above it. It cannot make anyone an admin, invite an admin or transfer ownership: do those in the editor. Removing a member shows you a preview first, as it does everywhere else. See [Agent](/convert/agent/overview).
+
+## MCP
+
+Every tool needs the scope shown, and the role the call needs in that workspace.
+
+| Tool | Scope | Needs | Two calls |
+|---|---|---|---|
+| `switch_workspace` | `read` | Viewer | No |
+| `list_members` | `read` | Viewer | No |
+| `set_role` | `admin` | Admin | No |
+| `remove_member` | `admin` | Admin, or any member removing themselves | Yes, a preview and then confirm |
+| `invite` | `admin` | Admin | No |
+| `list_invites` | `admin` | Admin | No |
+| `revoke_invite` | `admin` | Admin | No |
+| `list_my_invites` | `read` | Your own sign-in only | No |
+| `accept_invite` | `write` | Your own sign-in only | No |
+| `decline_invite` | `write` | Your own sign-in only | No |
+
+- `switch_workspace` checks that you can reach a workspace and returns it with your role in it. The server keeps no active workspace: pass `workspace_id` on later calls.
+- `list_members` shows emails only to admins and the owner.
+- `set_role` and `invite` refuse the admin role from MCP: admins are made in the editor, by a person.
+- The three tools for your own invites work only with a signed-in editor session. An access token cannot use them.
+- Transferring ownership is not an MCP tool.
+- For the two-call tools, the first call changes nothing and returns `confirmation_required` with a preview and a `confirmation_id`. Call again with `confirm` set to that id. See [MCP server](/convert/api/mcp).
+
+## API
+
+Paths are under `https://convert.despia.com/api/v1`.
+
+| Action | Method and path | Scope |
+|---|---|---|
+| Check access and your role | `GET /workspaces/{workspace_id}/context` | `read` |
+| List members | `GET /workspaces/{workspace_id}/members` | `read` |
+| Change a role | `PATCH /workspaces/{workspace_id}/members/{user_id}` | `admin` |
+| Remove a member | `DELETE /workspaces/{workspace_id}/members/{user_id}` | `admin` |
+| Transfer ownership | `POST /workspaces/{workspace_id}/transfer` | Editor sign-in only |
+| Invite | `POST /workspaces/{workspace_id}/invites` | `admin` |
+| List pending invites | `GET /workspaces/{workspace_id}/invites` | `admin` |
+| Cancel an invite | `DELETE /workspaces/{workspace_id}/invites/{invite_id}` | `admin` |
+| List your open invites | `GET /me/invites` | Editor sign-in only |
+| Accept an invite | `POST /me/invites/accept` | Editor sign-in only |
+| Decline an invite | `POST /me/invites/{invite_id}/decline` | Editor sign-in only |
+| Read a plan | `GET /plans/{plan_id}` | `read` |
+| Approve plan steps | `POST /plans/{plan_id}/approve` | Editor sign-in only |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/invites \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"sam@example.com","role":"editor"}'
+```
+
+- Changing a role takes `{"role": "admin" | "editor" | "viewer"}`. Only the owner can set `admin`.
+- Removing a member and transferring ownership take two calls: the first returns `428 confirmation_required` with a preview, the second repeats the request with `confirm` set to the `confirmation_id`. When you remove a member from the editor, you confirm on the page instead.
+- Accepting takes exactly one of `invite_id` (from your open invites) or `token` (from the invite link).
+
+### Errors
+
+| Code | Meaning |
+|---|---|
+| `insufficient_role` (403) | You need a higher role in this workspace. The response names the role. |
+| `session_only` (403) | Only the editor can do this. Access tokens cannot. |
+| `fresh_session_required` (401) | Sign in to the editor again, then retry. |
+| `already_member` (409) | That person is already in the workspace. |
+| `owner_stays` (409) | The owner cannot be removed. Transfer ownership first. |
+| `own_role` (409) | You cannot change your own role. |
+| `too_many_pending` (409) | The workspace has 50 pending invites. |
+| `too_many_invites_today` (409) | A daily invite limit is reached. Try again later. |
+| `too_many_workspaces` (409) | You own 25 workspaces. |
+
+A workspace or invite you cannot see answers `not_found`. See [Errors](/convert/api/errors) for the shape of every error.

@@ -1,0 +1,76 @@
+---
+title: "Web simulator"
+description: "Try your web app in a phone frame in the editor, with the Despia runtime around it. Free to use, and honest about what it cannot do."
+---
+
+The web simulator is the **Preview** area of the editor. It shows your own web app inside a phone frame and answers the calls your page makes to the native app, so you can see how it behaves before you build. It is free.
+
+It is not the phone. It runs in a browser, so pixels, fonts and the glass look of the system bars come close but are never identical. Anything the simulator cannot do honestly, it says so.
+
+<Note>Coming soon: the live preview in the hosted editor, which needs Convert's preview service to open. Until it does, the Preview shows your site's address in the phone frame and does not answer calls to the app. Everything marked Coming soon below depends on it.</Note>
+
+## What it does
+
+| Part | What you get |
+|---|---|
+| Phone frame | iPhone 18 Pro, iPhone 18 Pro Max, a dual-screen phone, Pixel 10 and Pixel 10 Pro Fold. Rotate, switch dark mode, go to the home screen |
+| Home screen | Your app icon and the quick actions menu |
+| Calls to the app | Calls your page makes, such as reading the device id or the app version, are answered with fixed sample answers |
+| Redirects | A sign-in or other redirect that would leave your app opens in a side drawer |
+| Cannot show your app | If your site refuses to be shown in a frame, the simulator tells you instead of showing a blank screen |
+| Inspector | Problems and the calls your page made |
+
+Real-device behaviour such as push, Bluetooth, the camera or Face ID is simulated by answering the call, never by doing it. Test those on a device.
+
+## How your site loads
+
+When the preview service opens, the simulator loads your own public site through a pass-through that only the editor can show. It never stores your content or shows it to anyone else, it cannot be opened on its own, and each session ends after 15 minutes. Convert hosts nothing for you.
+
+## Coming soon
+
+These are built to be part of the simulator and are not available yet.
+
+### Typed calls and sample answers
+
+The simulator answers the calls of the Despia SDK, including the typed ones such as `despia.alarms`, with the shapes the real app returns, and with errors for a bad argument, an extension your build leaves out, or a call from the wrong platform. The list of calls is read from the shipped apps, so it follows each release.
+
+### System screens
+
+Status bar colour and text, the spinner, action and share sheets, rating, consent and permission prompts and toasts are drawn as the phone draws them, in the iOS or the Material style of the device you picked.
+
+### Widgets, Live Activities and Now Playing
+
+Widget JSON documents your page sets are drawn on the home screen. Live Activities appear in the Dynamic Island, and a page that sets media session information gets the island player. The simulator keeps at most 32 widget documents and 8 running activities. SF Symbols are shown as named placeholders; the real phone draws the symbol.
+
+### Mocks, scenarios and QuickTest
+
+- A **mock** answers a call with a value or an error, optionally after a delay, and can send follow-up events.
+- A **scenario** is a named set of mocks and a starting state, for example "Signed-in Pro user" or "Push denied".
+- A **QuickTest** is a list of steps: open a page, tap, type, swipe, go back, wait, expect something, mock, fire an event, move to the background, tap a notification, take a screenshot. It reads structure and visible text, never what is typed into a field.
+
+### Sign-in
+
+Third-party sign-in (Google, Apple, Facebook, Microsoft, Auth0, Clerk-hosted pages, Firebase and Supabase redirects, passkeys) cannot run inside a preview. The provider must accept the preview's address and open in a top-level window. The simulator will detect these and show one blocked state that names the provider and the way round.
+
+What works: email and password when your API accepts the preview's address, and phone codes through a provider test number with a fixed code. Magic links do not work, because they open outside the preview. For tests, use a demo account. The simulator asks for it in a secure field, refuses your own email, and keeps it in the editor tab's memory only. It never appears in the call log or a report.
+
+### Screenshots
+
+A run will capture store-size screenshots for each appearance and language. Each one is labelled as made by the simulator, never as a capture from a real phone. Limits on runs will be stated here before they start.
+
+## From each surface
+
+| Surface | What it has |
+|---|---|
+| Editor | The Preview area, as above |
+| Agent | Nothing yet. Coming soon: writing and running QuickTests and reading the report |
+| MCP | None |
+| API | None |
+
+Running tests and taking screenshots from the API and MCP: Coming soon. For screenshots of your app today, see [Studio](/convert/studio/screenshots-and-icons).
+
+## Limits
+
+- A browser is not the phone's web view. Glass is frosted, not refracted. The iOS font is your own system font where there is one.
+- The look of the system bars is approximate and can differ a little from your phone.
+- Page transitions are shown only where the real app animates them. The simulator does not invent animations.

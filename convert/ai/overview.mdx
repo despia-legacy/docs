@@ -1,0 +1,119 @@
+---
+title: "AI for your app"
+description: "Add on-device and cloud AI to your own app with the ai extension. Your app asks for consent; Convert does not."
+---
+
+The `ai` extension lets your own app use AI features. It adds on-device AI, and it lets you choose which cloud AI providers your app may call: Apple Private Cloud Compute on iPhone, and Firebase AI Logic on iPhone and Android.
+
+This page is about a feature you add to the apps you build with Convert. It is not about the [agent](/convert/agent/overview) in the editor.
+
+<Note>Coming soon: the reference for the calls your web page makes to the AI features, a check in the API for a missing disclosure text, and a check for the Apple entitlement that Private Cloud Compute needs. Everything else on this page describes what the extension does.</Note>
+
+## Your app owns consent
+
+Convert never asks your users for permission to send their data to a cloud provider. Your app does.
+
+- Your app shows its own consent screen, and passes the user's consent along with every cloud call. A cloud call without consent sends nothing.
+- You write the text that people read before their data leaves the device. It is the **Cloud disclosure** setting. It can be translated into each language of your app, like other [app texts](/convert/localization/interface).
+- Your app picks the provider on every call. Convert does not move a call from one provider to another by itself, so the order of the providers means nothing.
+- Convert shows no consent setting, because there is nothing for it to switch on.
+
+Check the store rules for telling people about, and asking permission for, sending personal data to an AI service before you publish.
+
+## Providers
+
+| Provider | Platform | What it is |
+|---|---|---|
+| On-device AI | iPhone and Android | Runs on the phone. It needs no cloud provider. |
+| Apple Private Cloud Compute | iPhone only | Apple's cloud. |
+| Firebase AI Logic | iPhone and Android | Google's cloud models, through your own Firebase project. |
+
+You choose the cloud providers for each platform on their own. An empty list means on-device only. You can leave on-device AI's model list empty to keep the default models. If you give your own list, it replaces the default.
+
+Private Cloud Compute is switched on in the build only for iPhone. If you list it for Android it does nothing.
+
+### Firebase AI Logic
+
+Turn Firebase on for a platform and give Convert three things:
+
+1. **Models.** Each model has a name your app uses (one word, no spaces) and the Firebase model it runs, for example `gemini-flash-latest`. You can add up to 32. An empty list leaves the Firebase library out of your app. Models only count on a platform where Firebase is on.
+2. **The Firebase config file** for each platform where it is on: `GoogleService-Info.plist` for iPhone and `google-services.json` for Android, from your Firebase project settings. Files are limited to 256 KB.
+3. **The disclosure text** described above.
+
+<Warning>The two config files are secrets. Convert keeps them in its vault and never shows them again. The editor only tells you whether each one is **Set** or **Not set**.</Warning>
+
+Your app ships one Firebase file per platform. If you also use push notifications with Firebase (the `fcm` extension), both must come from the same Firebase project, and the app ships that one file.
+
+Convert refuses to start the build, and says why, when:
+
+- Firebase is on for a platform and no file is uploaded for it
+- the push file and the AI file belong to different Firebase projects
+- an uploaded file is not a Firebase file for that platform, for example the Android file on iPhone
+
+The messages never repeat anything from your files.
+
+## From the editor
+
+Open the app and choose **AI**. The page has four parts:
+
+- **Cloud providers**: a switch for each provider, for iPhone and for Android.
+- **Models**: the Firebase models. This part opens when a platform turns Firebase on.
+- **Config files**: a secure upload for each platform that uses Firebase. A blocking problem appears at the top with a button to the file that fixes it.
+- **Cloud disclosure**: the text per language. If a cloud provider is on and your default language has no text, the page warns you. It also reminds you that your app, not Despia, must ask for consent.
+
+## From the agent
+
+The [agent](/convert/agent/overview) installs and changes the `ai` extension with its extension tools, and you approve each change on a card.
+
+It cannot read or set the Firebase config files, because the agent refuses secret settings. Upload them in the editor.
+
+## From MCP
+
+The `ai` extension uses the same tools as every extension. Its key is `ai`.
+
+| Tool | Scope | Two calls | Use |
+|---|---|---|---|
+| `list_feature_catalog` | `read` |  | See the extension and its settings |
+| `list_app_features` | `read` |  | See what your app has; secrets are left out |
+| `install_feature` | `write` |  | Install with `key: "ai"` and a `config` |
+| `update_feature` | `write` |  | Change values; they merge onto the current ones |
+| `uninstall_feature` | `write` | yes | Remove it and drop its values |
+
+```json
+{
+  "name": "install_feature",
+  "arguments": {
+    "app_id": "<app id>",
+    "key": "ai",
+    "config": {
+      "cloudProviders": { "ios": ["apple_private_cloud_compute", "firebase_ai_logic"], "android": ["firebase_ai_logic"] },
+      "firebaseModels": [{ "id": "fast", "modelName": "gemini-flash-latest" }],
+      "cloudDisclosure": "Your text is sent to a cloud AI service to answer you."
+    },
+    "idempotency_key": "any-unique-string"
+  }
+}
+```
+
+Prefer the editor for the two Firebase config files. They are secrets, and a file sent through an MCP client passes through the client's own context.
+
+## From the API
+
+The same operations, under `https://convert.despia.com/api/v1`:
+
+| Method and path | Scope | What it does |
+|---|---|---|
+| `GET /features` | `read` | The extension library |
+| `GET /apps/{app_id}/features` | `read` | The app's extensions and values |
+| `POST /apps/{app_id}/features/ai` | `write` | Install with a `config` |
+| `PATCH /apps/{app_id}/features/ai` | `write` | Change values |
+| `DELETE /apps/{app_id}/features/ai` | `write` | Remove it; two calls (preview, then confirm) |
+
+Secret settings are write-only: you can send them, and they are never returned. Read [Extensions](/convert/api/reference/extensions) for the full shapes.
+
+## What a surface does not have
+
+- **Agent:** no access to the Firebase config files.
+- **MCP and API:** no way to read a config file back, and no consent setting.
+- **Every surface:** no automatic fallback between providers, and no consent screen. Both belong to your app.
+- **Coming soon:** the API check for a missing disclosure text (the editor warns today), and the check that tells you what to enable on your Apple account for Private Cloud Compute.

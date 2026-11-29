@@ -1,0 +1,146 @@
+---
+title: "Icon studio"
+description: "Turn your logo into every icon file iOS and Android need, design a new icon from a short description, and set it as your app icon."
+---
+
+The icon studio makes your app icon. You can start from your own logo, have Convert design a clean vector icon from a short description, or have it make a 3D or handmade-looking icon. Every icon is checked and previewed on the shapes and styles the phones use, and you download the files or set the result as the icon of your next build.
+
+<Note>Coming soon. The icon studio is being rolled out. There is no icon studio screen in the editor yet, and the tools and routes below are not available to everyone yet. Where a deployment is not connected, the answer is `503 not_available_yet`, or the page says "Not connected on this deployment yet." The one tool that exists today is `upload_app_asset`, which replaces the app icon directly without these checks (see [Apps](/convert/api/reference/apps)).</Note>
+
+## Where you can do it
+
+| | Editor | Agent | MCP server | API |
+|---|---|---|---|---|
+| Make every icon file from your logo | Coming soon, in your browser | Coming soon | `generate_app_icons` | `POST /studio/icons` |
+| Get the design rules for writing an SVG icon | | Coming soon | `draft_icon_design_brief` | `POST /studio/icons/design-brief` |
+| Check an SVG icon | Coming soon ("Paste my own SVG") | Coming soon | `check_icon_svg` | `POST /studio/icons/svg/check` |
+| Render an SVG icon to every store file | Coming soon | Coming soon | `render_icon_svg` | `POST /studio/icons/svg/render` |
+| Design clean vector icons | Coming soon | Coming soon | `generate_icon_designs` | `POST /apps/{app_id}/studio/icons/designs` |
+| Make 3D or handmade-looking icons | Coming soon | Coming soon | `generate_icon_art` | `POST /apps/{app_id}/studio/icons/art` |
+| Set the icon for your next build | Coming soon | Coming soon, after you approve | `apply_app_icon`, two calls | `POST /apps/{app_id}/studio/icons/apply` |
+
+Paths are under `https://convert.despia.com/api/v1`. See [Access tokens](/convert/api/tokens) for scopes and [Errors](/convert/api/errors) for the error shape.
+
+| Tool | Scope | Two calls |
+|---|---|---|
+| `generate_app_icons`, `draft_icon_design_brief`, `check_icon_svg`, `render_icon_svg` | `read` | no |
+| `generate_icon_designs`, `generate_icon_art` | `write` | no |
+| `apply_app_icon` | `write` | yes |
+
+The first four only compute: they change nothing in your app and are not tied to an app. `generate_icon_designs` and `generate_icon_art` belong to an app and use your free daily allowance. `apply_app_icon` is the only one that changes your app.
+
+What each surface does not have:
+
+- The editor works in your browser for your own logo. The API and MCP tools take the logo in the request instead, so it is sent to Convert there.
+- The MCP server and the API have no live preview. They return the checks and a small preview image for each icon.
+- Nothing here publishes anything. Your store listing icon changes only when you release.
+
+## Start from your logo
+
+The logo path runs fully in your browser in the editor, so your logo is not uploaded. Through the API and MCP, `generate_app_icons` does the same work on the server.
+
+1. Choose a PNG or SVG of at least 1024 x 1024 pixels. Smaller images are refused.
+2. Set the options:
+   - background colour: picked from the edge of your logo, or your own
+   - the logo size on Android, 48 to 66 dp (60 by default; 66 is the edge of the safe zone)
+   - a dark variant and a tinted variant for iOS (the tinted one can be made from your logo in grayscale, or you can supply it)
+   - a single-colour layer for themed icons on Android
+   - older icon sizes
+   - an Android 12 splash screen: day and night colours, an optional SVG for the splash image, a circle or square fit, and whether it sits on the icon background
+3. Check the previews: iOS light, dark and tinted on a home screen, Android with circle, squircle and rounded-square shapes, the single-colour layer, and the splash on its day and night colours. A safe-zone overlay shows the 66 dp circle. The shapes are drawn only in the preview: the files carry no shape.
+4. Read any warnings, for example that your logo has transparency (it is flattened on iOS), that there is no SVG for the splash so the launcher icon is used, or that contrast is low.
+5. Download a zip with every icon file, or use the 1024 source as your app icon.
+
+Generating the full set takes about a tenth of a second.
+
+The zip holds the iOS icon set with its `Contents.json`, the Android launcher icons, the adaptive foreground, background and single-colour layers, the Android resource values, and the Google Play 512 pixel icon. You are warned if the Play icon is over the 1024 KB the store accepts.
+
+`generate_app_icons` takes `png_base64` (and optionally `dark_png_base64` and `tinted_png_base64`), `background` (`#rrggbb` or `edge`), `art_dp` (48 to 66), `derive_tinted`, `legacy`, `monochrome`, `splash`, and `include` (`manifest`, the default, lists the files with their sizes and SHA-256; `zip` adds a base64 zip). Images over 4096 pixels on a side are refused.
+
+## Design a clean vector icon
+
+Describe the icon and Convert designs several minimal vector variants.
+
+1. Give the app name and one line saying what the icon is of (3 to 300 characters, for example "a hiking trail"). You can add up to four colours.
+2. Pick how many variants (1 to 4, three by default) and, if you like, which looks: **Gradient** (`symbol_on_gradient`), **Flat** (`symbol_on_flat`), **Line** (`monoline`), **Cut-out** (`negative_space`) or **Badge** (`tile_badge`).
+3. Each variant that passes the quality checks comes back with a preview, its checks and an id. Variants that break the design rules are sent back once with the exact errors, and dropped if they still fail. The answer lists the dropped ones.
+
+Variants come best first. To change colours, ask again for one variant with the same look and the new palette. Generation takes several seconds.
+
+Free daily allowance: 12 designs per person and 30 per app each day. When it is used up, the answer is `429 usage_cap` and it comes back the next day. Uploading your own logo keeps working.
+
+### The design rules
+
+Every vector icon follows the same small design system, so icons look consistent and survive small sizes: an 8-unit grid on a 1024 canvas, a handful of shapes (at most 48), at most six colours, one stroke weight and one corner radius, and the symbol inside the 66 dp safe circle. An SVG is at most 24 KB.
+
+Only plain shapes are accepted: rectangles, circles, ellipses, lines, polylines, polygons and paths, in groups, with linear and radial gradients. Animation, `use`, links, styles, classes, transforms, scripts, filters, masks, clip paths and embedded images are refused with the rule and a message. The SVG you get back is rebuilt from the checked shapes, never the text you pasted, so what you see is exactly what was checked. A refused SVG returns no preview. An SVG that is too heavy to draw is refused with the rule `complexity`, `stroke` or `range`, or `icon_too_expensive` when rendering. The same SVG always gets the same answer.
+
+Write your own: `draft_icon_design_brief` returns the design rules and a brief for an SVG, `check_icon_svg` checks and previews any SVG, and `render_icon_svg` makes every store file from one that passes. In the editor, "Paste my own SVG" checks as you type.
+
+## Make a 3D or handmade-looking icon
+
+Pick a style: **Soft 3D** (`3d_soft`), **Glass** (`3d_glass`), **Clay** (`clay`), **Paper craft** (`paper_craft`) or **Hand-painted** (`hand_painted`), describe the subject, and optionally add colours, a background (`auto` or a colour) and how many to make (1 to 3, two by default). Making them takes about 20 to 40 seconds.
+
+Each result is a picture. It is upscaled if needed, fitted into the safe zone, centred and put through the same checks as every icon. A result that fails its checks is shown dimmed and cannot be used. Warnings come with each one, for example that the image was small and was upscaled, or that the subject was separated by its edge colour.
+
+Because the result is a picture, the Android 12 splash uses the launcher icon.
+
+Free daily allowance: 6 images per person and 12 per app each day, with the same `429 usage_cap` answer. If icon making is not available, you can still upload your own logo.
+
+## The checks
+
+Every icon comes with checks, each with a plain message and a level: `error` blocks it, `warn` is worth reading, `info` is for your information.
+
+- the symbol sits inside the safe area
+- size and centring
+- contrast between the symbol and the background, and at the edge
+- the iOS tinted (grayscale) variant and the dark variant
+- the Android adaptive foreground, background and single-colour layers
+- legibility at 40 pixels
+
+A strip shows the icon at 180, 60 and 29 pixels, in the iOS light, dark and tinted looks and on the three Android shapes.
+
+## Set it as your app icon
+
+`apply_app_icon` makes a chosen icon the icon of your **next build**. Give it a `candidate_id` from the two design tools, or an `svg`, and optionally `background`, `splash` and `include_dark`. Candidates are kept for 24 hours; an older id answers `404`, and you make the icon again.
+
+It takes two calls:
+
+1. The first call changes nothing and answers `428 confirmation_required` with a preview: it replaces the app icon used by the next build, nothing is published, and the store listing icon changes only when you release. The preview also names the source, the background colour, the iOS and Android files, and the warnings.
+2. Repeat the call with `confirm` set to the `confirmation_id`. It answers `applied`, the `version` and the files.
+
+The confirmation is bound to exactly this icon. If the icon changes between the two calls, the answer is `409 preview_changed` with a new preview, and you confirm again. An icon that fails its checks is refused with `422 icon_checks_failed` and the failing messages, and no confirmation is offered.
+
+In chat, the [agent](/convert/agent/overview) shows an approval card and applies the icon only when you press **Approve**.
+
+## Example
+
+Check an SVG:
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/studio/icons/svg/check \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\">...</svg>"}'
+```
+
+Ask for three designs, with MCP:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "generate_icon_designs",
+    "arguments": { "app_id": "<app id>", "app_name": "Trailhead", "concept": "a hiking trail", "variants": 3 }
+  }
+}
+```
+
+## Related
+
+- [Apps](/convert/api/reference/apps): `upload_app_asset` replaces the icon directly
+- [Builds](/convert/api/reference/builds): the next build picks up the icon you applied
+- [Screenshot designer](/convert/studio/screenshot-designer)
+- [MCP server](/convert/api/mcp) and [Access tokens](/convert/api/tokens)

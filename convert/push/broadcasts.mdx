@@ -1,0 +1,130 @@
+---
+title: "Push broadcasts"
+description: "Write a push notification once, in every language, and send it now or schedule it, whether you use OneSignal or Firebase."
+---
+
+<Note>Not live yet. Push broadcasts and every tool on this page are being built and are not available in production.</Note>
+
+A broadcast is one push notification sent to a group of your users. You write it once, with a title and message for each language, and Convert sends it through the push service your app already uses. The steps are the same for OneSignal and for Firebase Cloud Messaging.
+
+## Before you start
+
+Install the OneSignal or Firebase push [extension](/convert/extensions/overview) on your app and turn it on. If neither is installed, there is nothing to send with. Convert checks the app, and an app with no push extension offers no push tools.
+
+If both are installed, name the provider each time you send.
+
+## Connect your push service
+
+You connect each provider once per app.
+
+1. Ask for a key link (`create_push_key_link`, scope `credentials`). It returns a single-use address that is valid for 30 minutes.
+2. Open it. That page is the only place a key is ever typed or uploaded. It is never entered in a chat or sent through a tool call.
+   - **OneSignal** asks for your App API key, and your OneSignal App ID if the extension settings do not have one.
+   - **Firebase** asks for your service-account `.json` file, and optionally a topic and a language prefix.
+3. If the key is wrong, the page says so in plain words and you can try again with the same link.
+4. Check `get_push_status` until the provider shows as connected. If the link runs out first, ask for a new one.
+
+Keys are stored encrypted and are never returned.
+
+`get_push_status` also tells you what each provider can do and what to do next if it is not connected.
+
+### Settings that are not secret
+
+`set_push_options` sets:
+
+- **OneSignal:** `everyone_segment`, the segment that means everyone. Convert uses OneSignal's own all-subscribers segment unless you change it, for example if you renamed it.
+- **Firebase:** `everyone_topic`, the topic every device subscribes to, and `locale_topic_prefix`, explained next.
+
+Firebase cannot pick a language per device. If your app subscribes each device to a topic per language, such as `news_` plus `fr`, set that prefix and Convert sends one message per language to the matching topic. Without a prefix, Firebase broadcasts go out in your app's default language only, and the preview says so.
+
+### Disconnect
+
+`disconnect_push_provider` takes two calls. The first previews the effect, including how many scheduled broadcasts will fail, and the second confirms. It deletes the stored key.
+
+## Choose who receives it
+
+`list_audiences` shows who a broadcast can go to.
+
+- **Everyone** is always first.
+- **OneSignal** also lists your segments. You can pick several, and you can exclude segments.
+- **Firebase** cannot list topics, so Convert keeps a list for you. Save a topic with `save_push_topic` and forget it with `remove_push_topic`. You can also use a condition that combines topics, for example `'news' in topics && 'sport' in topics`, with at most five topics.
+
+## Write it
+
+`draft_broadcast` saves a draft and sends nothing. Give it the audience and, for each language, a title and a message. Call it again with the same `broadcast_id` to change a draft. Only drafts can be changed.
+
+- The languages are the ones enabled for your app. A text for a language your app does not have is refused (`locale_not_in_app`), so add the language to the app first.
+- Your app's default language is the fallback for everyone else.
+- If a provider cannot send a language, the preview warns you and names it.
+- Advanced settings such as a link to open, extra data or a sound go in `provider_options`. Convert controls who receives the message and the title and message text, so settings that would override those are refused and named.
+
+Size limits are checked before anything is sent. Firebase allows 4096 bytes per message. For OneSignal, the extra data is limited to 2048 bytes and the whole delivered message to 4096.
+
+## Send or schedule
+
+`send_broadcast` and `schedule_broadcast` both take two calls.
+
+1. **Preview.** Call without `confirm`. Nothing is sent. The answer shows the audience, every language's text, how many requests will go out, when, who holds the schedule, and any problems. If there are problems, fix them first.
+2. **Confirm.** Call again with the confirmation id from the preview, and a new `Idempotency-Key`. If you edited the draft or changed the advanced settings after the preview, the confirmation is refused with `preview_changed` and you get a new preview to check.
+
+To schedule, give a date and time with a timezone offset. It must be at least 1 minute ahead and no more than 1 year.
+
+<Warning>A push that has been sent cannot be recalled.</Warning>
+
+How schedules work depends on the provider:
+
+- **OneSignal** holds a scheduled message itself, and you can cancel it until it goes out. For a date more than 30 days away, Convert hands it to OneSignal in time.
+- **Firebase** has no scheduling. Convert holds the message, shown as held by Convert, and sends it at the time. You can cancel it until then. If Convert cannot send it within 6 hours of its time, it fails with `missed_window` and nothing is sent.
+
+## Follow and cancel
+
+`list_broadcasts` shows your broadcasts with their state, audience and texts. Filter by state or provider. `get_broadcast` shows one in full, including what the provider answered.
+
+| State | Meaning |
+|---|---|
+| draft | Saved and not sent |
+| scheduled | Waiting for its time |
+| sending | On its way |
+| sent | Handed to the provider |
+| failed | It did not go out. The detail gives a code and a message |
+| cancelled | Stopped before it went out |
+
+`cancel_broadcast` cancels a draft or a scheduled broadcast in one call. A sent broadcast cannot be cancelled.
+
+If a failed broadcast is marked uncertain, the provider may have sent it anyway. Check the provider before you send again.
+
+## Tools and operations
+
+These are API operations and MCP tools of the same name. See the [MCP server](/convert/api/mcp) and [access tokens](/convert/api/tokens). For an MCP client, name the app you are working on with the `X-Convert-App` header, and the server lists only the push tools that app can use. With one provider installed, the `provider` argument is not needed.
+
+| Tool | Scope | Two calls | What it does |
+|---|---|---|---|
+| `get_push_status` | `read` |  | Which providers are installed and connected |
+| `create_push_key_link` | `credentials` |  | Make the secure page for a key |
+| `set_push_options` | `write` |  | Set the everyone audience and language prefix |
+| `disconnect_push_provider` | `credentials` | yes | Delete a stored key |
+| `list_audiences` | `read` |  | List who a broadcast can go to |
+| `save_push_topic` | `write` |  | Firebase only: save a topic or condition |
+| `remove_push_topic` | `write` |  | Firebase only: forget a topic or condition |
+| `draft_broadcast` | `write` |  | Save or change a draft |
+| `send_broadcast` | `publish` | yes | Send a draft now |
+| `schedule_broadcast` | `publish` | yes | Send a draft at a time |
+| `cancel_broadcast` | `write` |  | Cancel a draft or scheduled broadcast |
+| `list_broadcasts` | `read` |  | List broadcasts |
+| `get_broadcast` | `read` |  | Show one broadcast |
+
+## Common errors
+
+See [Errors](/convert/api/errors) for the shape.
+
+| Code | What to do |
+|---|---|
+| `package_not_installed` | Install the push extension on the app |
+| `connection_missing` | Connect the provider first |
+| `provider_required` | The app has both providers. Name one |
+| `audience_unknown` | The audience does not exist at the provider |
+| `locale_not_in_app` | Add the language to your app, or remove that text |
+| `payload_too_large` | Shorten the message or its extra data |
+| `preview_changed` | Read the new preview and confirm again |
+| `validation_failed` | The answer names the fields to fix |
+| `rate_limited` | Try again shortly |

@@ -1,0 +1,99 @@
+---
+title: "Release manager"
+description: "Plan, submit, pause and roll out App Store and Google Play releases from one place, and follow their status."
+---
+
+The release manager lets you plan a release, send it to review, and control the rollout, for both the App Store and Google Play. It also keeps a timeline of what the stores report.
+
+<Note>Not live yet. There are no API operations or MCP tools for releases yet. Today the [API and MCP server](/convert/api/mcp) can quote and start builds with `quote_build` and `start_build`, and read them with `list_builds` and `get_build`. See [Builds](/convert/api/reference/builds).</Note>
+
+You need a saved App Store Connect key or Google Play service account linked to the app. If none is linked, the page asks you to link one in your [credentials](/convert/api/reference/credentials). The App Store key needs App Manager access.
+
+## Releases
+
+Each release shows its platform, version, what is new per language, and where it is in this order: planned, created at the store, submitted, in review, rejected, approved, rolling out, paused, live. A release can also be canceled, replaced by a newer one, or failed. The current state is marked on a timeline, and the store's own word for it is shown in small text underneath.
+
+Releases you created at the store outside Convert appear too, labelled "found at App Store Connect" or "found at Google Play". A release the store has told us about but Convert has not read yet shows "reading from the store" until the next check.
+
+If a release needs you to do something, such as forwarding a rejection email, a banner on the release says so. If the last action failed, the banner names the step that failed. If an action was started and some steps are done, you see how many (for example "create: 2 of 4 steps done") and a **Continue** button.
+
+### Plan a release
+
+The plan form asks for:
+
+- the platform and version
+- what is new, per language. The App Store allows 4000 characters. Google Play allows 500; that limit is shown as a soft warning
+- how to release: manually, automatically after approval, or on a date you pick
+- App Store only: a phased release
+- Google Play only: the track and the version codes
+
+Language codes must look like `en-US`.
+
+## Actions
+
+Which buttons you see depends on what the release can do right now. A button that is not available shows the reason when you hover over it.
+
+| Button | App Store | Google Play |
+|---|---|---|
+| Create at store | yes | yes |
+| Submit for review, or release on track | yes | yes |
+| Withdraw from review | yes | no |
+| Pause | yes | yes |
+| Resume | yes | yes |
+| Release to everyone | yes | yes |
+| Remove phased release | yes | no |
+| Raise the share | no | yes |
+
+If a store cannot do something, for example withdrawing an update that is already in Google review, the message says so and points you to Play Console.
+
+### Every store action asks you first
+
+Anything that changes your store account is two steps. The first shows a confirmation with the exact steps and the store calls it will make, any warnings, and a note. Nothing happens until you press **Confirm**. If the store fails part-way, the steps already done are kept and a retry continues from where it stopped.
+
+If Convert is not sure whether the store received a request, the page says "Check the store first". Retrying is then a separate button, so you never repeat a step by accident.
+
+When you submit, the confirmation also warns you if the [store guard](/convert/release/rejection-guard) found problems in its latest run, or if it has not run for this app. The warning does not block you. The decision is yours.
+
+On Google Play, submit also lets you choose a share of users (more than 0 and less than 100 percent) or a rollout schedule, and an option to commit the release now but send it for review only when you press publish in Play Console. That option cannot be combined with a schedule. The confirmation says which of the two you chose.
+
+<Warning>Google Play's API does not report the review result. After you submit, the state shown comes from the release track. If Google rejects the update, forward Google's email to your [rejection inbox](/convert/release/rejection-guard#the-rejection-inbox), and you can then confirm the rejection yourself.</Warning>
+
+### A reported rejection on Google Play
+
+When a forwarded email says Google rejected a release, Convert cannot verify who sent it, so it changes nothing on its own. A banner on the release says so and asks you to check Play Console. You can **Confirm it was rejected**, after which the release becomes rejected, or **Dismiss**. Other controls, such as pause and resume, keep working while the banner is shown.
+
+## Rollout schedule on Google Play
+
+Instead of raising the share by hand, you can set a schedule: a list of steps, each with a share of users and a wait in hours after the previous step (0 to 720). Shares must rise with each step, and the last step can be "everyone". You can add a schedule when you submit, or to a release that is already rolling out.
+
+A running schedule shows its state (running, halted, diverged, failed, done, canceled), the current step and when the next one is due.
+
+Each step runs only if the rollout is still where Convert left it. If you change it in Play Console, or Google halts it, the schedule stops. It never overrides you. When a schedule stops, a banner explains why and lets you resume or start a new one.
+
+- Pause stops the schedule, and Resume restarts it.
+- Release to everyone cancels the schedule.
+- Cancelling a schedule leaves the share where it is.
+- While a schedule is active, "Raise the share" is turned off.
+
+## Status and history
+
+A list of events records each change: the old and new state, and where the news came from ("from App Store Connect", "found by a check", "you confirmed a reported rejection"). On Google Play, a new share is shown as, for example, "rollout now at 20%".
+
+- **Check now** asks the store for the latest state straight away. It reports what it found and any problem, such as a key without App Manager access.
+- **App Store updates.** You can register Convert with App Store Connect so Apple tells it about changes at once, send a test, and remove it again. The card shows when the last event arrived. If it has been quiet for days, Convert is still checking regularly, so nothing is missed.
+
+## Access
+
+| Action | Token scope |
+|---|---|
+| See releases | `read` |
+| Plan a release | `write` |
+| Anything that changes a store | `publish` |
+
+If you do not have access to an app, its releases look the same as ones that do not exist. See [Access tokens](/convert/api/tokens).
+
+## Related
+
+- [Store guard and rejection help](/convert/release/rejection-guard)
+- [Builds](/convert/api/reference/builds)
+- [Reviews](/convert/insights/reviews) and [Analytics](/convert/insights/analytics), where your releases are marked

@@ -1,0 +1,101 @@
+---
+title: "RevenueCat"
+description: "Connect RevenueCat, manage products, entitlements and offerings, and read your subscription numbers."
+---
+
+<Note>Not live yet. The RevenueCat connection and every tool on this page are being built and are not available in production.</Note>
+
+RevenueCat tracks who has paid and what they can use. Connect it to your workspace and you can manage its products, entitlements, offerings and packages from Convert, and read your revenue and subscription numbers, without opening RevenueCat.
+
+## Connect
+
+One RevenueCat connection belongs to a workspace.
+
+1. Ask for a connect link (`revenuecat_connect_link`). It returns a RevenueCat sign-in address that is valid for 10 minutes.
+2. Open it, sign in to RevenueCat and approve access. You finish on a Convert editor page, signed in as the same Convert user. That last step can only be done in the editor, not through the API.
+3. Convert reads the projects you granted. Use `revenuecat_set_default_project` to choose the one the editor opens first.
+
+Your RevenueCat access is stored encrypted and never shown again, by the API or anyone.
+
+Connecting needs the `credentials` scope, which requires being freshly signed in to the editor. See [access tokens](/convert/api/tokens).
+
+### Disconnect
+
+`revenuecat_disconnect` takes two calls: the first previews what will happen, the second confirms. Products already in RevenueCat stay there. Convert cannot revoke RevenueCat's own access grant. To fully revoke it, open RevenueCat, then Account, Security, Active OAuth tokens.
+
+## What you can manage
+
+Products, entitlements, offerings and packages are shown as RevenueCat reports them.
+
+- **Product.** A product registered in RevenueCat. Creating one here registers it with RevenueCat. It does not create anything in the App Store or Google Play. To create the product in a store as well, define it once as described in [In-app purchases](/convert/purchases/overview), or push it to the App Store with `revenuecat_push_product_to_app_store` (App Store apps only; subscriptions need a period and a subscription group name).
+- **Entitlement.** What a customer unlocks by paying. Attach products to it.
+- **Offering.** The set of packages you show on a paywall. One offering can be current.
+- **Package.** A slot in an offering that holds products.
+
+Every change that creates, edits, archives, unarchives, deletes, attaches or detaches asks you to confirm first. The first call returns a preview of the exact request. The second call, with the confirmation id, makes the change.
+
+If RevenueCat does not answer in time during a change, Convert tells you the result is uncertain. Check in RevenueCat before trying again.
+
+## Numbers
+
+Read your active subscriptions, monthly recurring revenue, revenue and active trials, or any RevenueCat chart. Results are cached for 5 minutes. The default currency is USD.
+
+## Tools and operations
+
+These are API operations and MCP tools of the same name. Lists are paged with `limit` and `cursor`.
+
+| Tool | Scope | Two calls | What it does |
+|---|---|---|---|
+| `revenuecat_status` | `read` |  | Whether the workspace is connected, and what is granted |
+| `revenuecat_connect_link` | `credentials` |  | Start the connection |
+| `revenuecat_set_default_project` | `write` |  | Choose the default project |
+| `revenuecat_disconnect` | `credentials` | yes | Disconnect |
+| `revenuecat_list_projects` | `read` |  | List the projects you granted |
+| `revenuecat_list_apps` | `read` |  | List the apps in a project |
+| `revenuecat_list_products` | `read` |  | List products |
+| `revenuecat_create_product` | `write` | yes | Register a product |
+| `revenuecat_update_product` | `write` | yes | Edit a product |
+| `revenuecat_archive_product` | `write` | yes | Archive a product |
+| `revenuecat_unarchive_product` | `write` | yes | Unarchive a product |
+| `revenuecat_delete_product` | `write` | yes | Delete a product |
+| `revenuecat_push_product_to_app_store` | `publish` | yes | Create the product in App Store Connect |
+| `revenuecat_list_entitlements` | `read` |  | List entitlements |
+| `revenuecat_create_entitlement` | `write` | yes | Create an entitlement |
+| `revenuecat_update_entitlement` | `write` | yes | Edit an entitlement |
+| `revenuecat_archive_entitlement` | `write` | yes | Archive an entitlement |
+| `revenuecat_unarchive_entitlement` | `write` | yes | Unarchive an entitlement |
+| `revenuecat_delete_entitlement` | `write` | yes | Delete an entitlement |
+| `revenuecat_attach_entitlement_products` | `write` | yes | Attach products to an entitlement |
+| `revenuecat_detach_entitlement_products` | `write` | yes | Detach products from an entitlement |
+| `revenuecat_list_offerings` | `read` |  | List offerings |
+| `revenuecat_create_offering` | `write` | yes | Create an offering |
+| `revenuecat_update_offering` | `write` | yes | Edit an offering, including which one is current |
+| `revenuecat_archive_offering` | `write` | yes | Archive an offering |
+| `revenuecat_unarchive_offering` | `write` | yes | Unarchive an offering |
+| `revenuecat_delete_offering` | `write` | yes | Delete an offering and its packages |
+| `revenuecat_list_packages` | `read` |  | List an offering's packages |
+| `revenuecat_create_package` | `write` | yes | Create a package |
+| `revenuecat_update_package` | `write` | yes | Edit a package |
+| `revenuecat_delete_package` | `write` | yes | Delete a package |
+| `revenuecat_attach_package_products` | `write` | yes | Attach products to a package |
+| `revenuecat_detach_package_products` | `write` | yes | Detach products from a package |
+| `revenuecat_get_overview_metrics` | `read` |  | Subscriptions, revenue, trials and the other headline numbers |
+| `revenuecat_get_revenue` | `read` |  | Revenue for a date range |
+| `revenuecat_get_chart` | `read` |  | Data for any RevenueCat chart |
+| `revenuecat_get_chart_options` | `read` |  | What a chart supports (resolutions, segments, filters) |
+
+## Errors
+
+RevenueCat problems come back with a Convert error code and RevenueCat's own message under `details.revenuecat`. See [Errors](/convert/api/errors) for the shape.
+
+| Code | Meaning |
+|---|---|
+| `revenuecat_invalid` | RevenueCat refused the request as written |
+| `revenuecat_reauth_required` | Reconnect RevenueCat |
+| `revenuecat_forbidden` | The connection is not allowed to do this |
+| `revenuecat_not_found` | RevenueCat has no such object |
+| `revenuecat_conflict`, `revenuecat_locked` | The object already exists or is being changed |
+| `rate_limited` | Too many requests. Try again shortly |
+| `revenuecat_unavailable` | RevenueCat did not answer |
+
+<Note>The in-editor [agent](/convert/agent/overview) cannot reach your RevenueCat connection. Manage it yourself in the editor, or through an MCP client you have connected with a token.</Note>

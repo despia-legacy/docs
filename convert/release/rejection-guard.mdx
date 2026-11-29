@@ -1,0 +1,80 @@
+---
+title: "Store guard and rejection help"
+description: "Check your app against common store review rules before you submit, and get a clear plan and a reply to prepare if a review is rejected."
+---
+
+Two tools help you with app review. The **store guard** checks your app and listing against common App Store and Google Play rules before you submit. The **rejection assistant** helps you understand a rejection and prepare your reply.
+
+<Note>Not live yet. There are no API operations or MCP tools for the guard or the rejection assistant yet. Until they ship, use them in the editor.</Note>
+
+<Warning>Apple and Google decide. A clean guard run does not promise approval, and Convert never says a release will be approved. Neither tool sends anything to Apple or Google for you.</Warning>
+
+## Store guard
+
+Run the guard before you submit. You give it your website address, and links to your privacy policy, terms and support page. You also say whether a demo account is saved in the review notes (yes, no, or unknown) and which extra permissions the app asks for. Convert reads your built app for the rest.
+
+The check starts at once and takes a short time. The page waits and shows the report when it is ready. If it did not finish, it says so and offers **Run again**. It reads your site for no more than 25 seconds in total, and says so in the report if time ran out.
+
+### The report
+
+Findings are grouped so the most important come first: blockers, then risks, then questions for you, then what passed. Each finding shows:
+
+- a title and an explanation
+- the rule, such as an Apple guideline number or the name of a Google or Apple policy
+- how sure we are. A finding is marked as read from the store's own page on a given date, or as "from our knowledge, not re-read". Both are shown
+- evidence, such as the address or setting that triggered it
+- how to fix it, with the steps, how long it usually takes (minutes, hours or days), and a button to the Convert tool that can help. The guard never runs a fix for you
+- which store it applies to: Apple, Google or both
+
+The report always lists what it did not check, such as anything behind a sign-in and how a reviewer feels about your app. For the rule about minimum app functionality (Apple guideline 4.2), the guard can only warn. It shows these as "a risk we cannot judge for you".
+
+Some findings ask you a question and then re-run, for example whether a demo account is on file, or a different page address when your site blocks automated visitors. The guard will not fetch private or internal addresses, and says so rather than calling them broken.
+
+Past runs are kept, with a summary and the time of each.
+
+## Rejection assistant
+
+When a release is rejected, the release shows a banner. Apple and Google do not give the reason through their store interfaces, so the assistant asks you for the message.
+
+### The rejection inbox
+
+Each app has its own email address. Forward Apple's or Google's rejection email to it, with the **Copy** button next to the address. You can also paste the message into a box. Only the text is kept, and any line that gives a password is removed. You can rotate the address; the old one stops working immediately. If email is not set up on your deployment, only the paste box is shown.
+
+A forwarded email never changes a release by itself, and never sends a notification. Only your own confirmation does.
+
+### What you get
+
+For each guideline or policy the message names, the assistant shows what it found:
+
+- **The guard flagged it.** The matching findings are shown.
+- **The guard checked and found nothing.** Our checks saw nothing here, but the reviewer saw something they cannot show us, so read their words closely.
+- **The guard has not run yet.** A button runs it.
+- **We do not check this.** You get the steps to follow.
+
+You also get a fix plan: for each point, the steps, the tools that help and the effort. Tick the steps off as you go. After the fixes, run the guard again and compare. Messages about upload errors get a fix plan and no reply. If no guideline number is found, the page asks you to paste the full Resolution Center message.
+
+### Your reply
+
+The assistant prepares a reply you can send yourself.
+
+- Anything only you can answer is marked in the text, and a counter shows how many points remain. You cannot approve the reply until the counter is zero.
+- Do not put passwords in the reply. Put demo credentials in the App Review Information section of App Store Connect.
+- Each new version is saved. An approved version is locked, and a new version supersedes it.
+- For the rule about minimum functionality, the reply lists only the native features your project really has switched on. If there are none, it leaves a marker for you to describe them.
+
+Approving records your decision and nothing else. Nothing is sent: paste the text into the Resolution Center (App Store Connect, App Review) or Play Console (Publishing overview) yourself. After approval you get a Copy button, links to those places, and the next step.
+
+## Notifications
+
+<Note>Not live yet.</Note>
+
+Status changes such as "in review", "rejected", "approved", "live" and "paused" are meant to produce one notification each. A rejection notification asks you to forward the email or paste the message, and never contains the rejection text.
+
+## Access
+
+The guard and the rejection assistant need the `write` scope to run, and reading needs `read`. See [Access tokens](/convert/api/tokens).
+
+## Related
+
+- [Release manager](/convert/release/release-manager)
+- [Agent](/convert/agent/overview)

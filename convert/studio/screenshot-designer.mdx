@@ -1,0 +1,245 @@
+---
+title: "Screenshot designer"
+description: "Capture your app's screens, write store captions, design a full set of App Store and Google Play screenshots, check them against the store rules and put them in your listing."
+---
+
+The screenshot designer takes real screens of your app and turns them into the screenshots on your store pages. It has three parts that work together: **capture** (take the screens), **captions** (the text on them) and the **designer** (plan the set, edit it, draw every store size, check it and put it in your listing).
+
+<Note>Coming soon. The screenshot designer is being rolled out. There is no screenshot screen in the editor yet, and the tools and routes below are not available to everyone yet. Where a deployment is not connected to a part (the capture machines, the drawing machines or your store listing), the answer is `503 not_available_yet` and nothing is changed.</Note>
+
+## Where you can do it
+
+| | Editor | Agent | MCP server | API |
+|---|---|---|---|---|
+| Capture your live pages | Coming soon | Coming soon | `plan_screenshot_capture`, `start_screenshot_capture`, `get_screenshot_capture` | `POST` and `GET /apps/{app_id}/studio/captures...` |
+| Write and check captions | Coming soon | Coming soon | `draft_caption_brief`, `lint_screenshot_captions` | `POST /studio/captions/brief`, `POST /studio/captions/lint` |
+| Design the set | Coming soon | Coming soon | `create_shot_design`, `get_shot_design`, `list_shot_designs` | `POST` and `GET /apps/{app_id}/shot-designs` |
+| Edit the design | Coming soon | Coming soon | `edit_shot_design`, `edit_shot_design_by_words`, `undo_shot_design_edit` | `PATCH`, `POST .../words`, `POST .../undo` |
+| Draw and check | Coming soon | Coming soon | `render_shot_design`, `get_shot_design_render`, `get_shot_design_image` | `POST .../renders`, `GET /apps/{app_id}/shot-design-renders/{render_id}` |
+| Put the images in your listing | Coming soon | Coming soon, after you approve | `upload_shot_design`, two calls | `POST /apps/{app_id}/shot-design-renders/{render_id}/upload` |
+
+Paths are under `https://convert.despia.com/api/v1`. Every surface calls the same operations, so what the agent changes is what the editor and an MCP client see, and it is recorded in the same history.
+
+| Tool | Scope | Two calls |
+|---|---|---|
+| `list_screenshot_devices`, `plan_screenshot_capture`, `get_screenshot_capture` | `read` | no |
+| `start_screenshot_capture` | `write` | only when the capture uses a session you pasted |
+| `draft_caption_brief`, `lint_screenshot_captions` | `read` | no |
+| `list_shot_design_sizes`, `list_shot_designs`, `get_shot_design`, `get_shot_design_render`, `get_shot_design_image` | `read` | no |
+| `create_shot_design`, `edit_shot_design`, `edit_shot_design_by_words`, `undo_shot_design_edit`, `render_shot_design` | `write` | no |
+| `upload_shot_design` | `write` | yes, and it needs an `Idempotency-Key` |
+
+What each surface does not have:
+
+- The preview of a slide is drawn live in the editor as you edit. The API and MCP return the design as data and a drawn image after a render; they have no live preview.
+- `dry_run` on `edit_shot_design_by_words` (show a change without saving it) is for the agent, MCP and the API. The editor saves a change at once and offers Undo.
+- Nothing here sends anything to the stores. The designer fills your listing in Convert; sending it is the store listing's own step, with its own confirmation (see [Store listings and keywords](/convert/localization/store-listings)).
+
+## 1. Capture your pages
+
+The capture takes screenshots of your live pages in the sizes the stores ask for. In the editor it is a wizard, and you can go back and forth between steps.
+
+1. **Pages.** Add up to 10 page addresses (your live site or a staging link). Each can have a name, an element to wait for, a wait time in milliseconds, and a scroll position. Private, local and Despia addresses are refused, and the message appears under the field.
+2. **Devices.** The default set is an iPhone 6.3 inch, an iPhone 6.9 inch and an Android phone. Add an iPad 13 inch with one switch, pick from the full list of sizes (`list_screenshot_devices` returns them with the store page each size comes from), or enter a custom size for a Play tablet or an odd size. Choose light, dark, or both.
+3. **Logged in?** The default is "No, my pages are public". If your pages need a sign-in, choose "Yes, use a session I paste" and paste a cookie header or a bearer token. See below.
+4. **Captions.** Optional. Put the caption on top (the default), at the bottom, or leave it off for plain screenshots. This capture draws no device frame.
+5. **Review.** `plan_screenshot_capture` lists the files it will make, grouped by store, size and language, and shows any problem next to the page or caption that causes it. It starts nothing and opens none of your pages. **Start capture** is available only when everything is valid.
+
+`start_screenshot_capture` answers `202` with a capture id and the plan. Read progress with `get_screenshot_capture`: `queued`, `running`, `succeeded` or `failed`. On success you get the files grouped by store and language, each with its size, and on failure the reason. If a page returned a "not signed in" error, paste a fresh session and start again.
+
+A capture runs on its own machine, apart from the machines that build apps.
+
+### Pages behind a sign-in
+
+Pasting a session opens your pages as you.
+
+- The session is held encrypted for at most 15 minutes, until a build machine fetches it once, and then it is deleted.
+- It is never logged and never written to the build machine's disk. The private browser that uses it is destroyed when the capture ends, and the session is wiped.
+- The confirmation shows only the cookie names, and where the session will be sent: only the addresses of your pages.
+- A bearer token goes to the exact page address only, never after a redirect. Use the final address of the page.
+- Pages are opened from a machine that cannot reach private networks.
+- Paste a session you can sign out of afterwards. Never paste a password: it will not work and is not accepted.
+
+A capture with a session takes two calls. The first answers `428 confirmation_required` with a preview that holds exactly the text above. Repeat it with `confirm` set to the `confirmation_id`. A capture without a session needs no confirmation. In the editor, leaving the page drops the pasted value.
+
+## 2. Captions
+
+The captions editor has one column per language (your main language first) and one row per screenshot, with an optional alt text under each. Nothing is final until you save.
+
+Ask the agent to write captions for one language or all of them. `draft_caption_brief` gives it the store rules and the shape of the answer, and the agent fills the grid; you edit it.
+
+`lint_screenshot_captions` checks captions against the store rules, and the editor runs the same check as you type. Errors block **Save** and **Start capture**. Warnings do not. A line per language shows coverage, for example "3 of 3 captions".
+
+Errors:
+
+- a superlative, a call to action or a store ranking claim, such as "best", "download now" or "#1"
+- a price or the word "free"
+- an emoji
+- all capital letters
+- a store badge
+- text that is too long (60 characters, counting wide scripts such as Chinese as two), or alt text over 140
+- a missing language, or a different number of captions in a language
+
+Words such as "new" and "popular" are checked too, and "new" is only a warning. Each message links to the store's rule.
+
+The banned-word list is in English. For other languages the check covers structure only (prices, emoji, capitals, badges, length) and says so. Right-to-left languages (Arabic, Hebrew, Persian, Urdu) are shown right to left.
+
+## 3. Design the set
+
+The designer starts from a finished capture of your app's screens. It plans a set that looks designed: the order of the story, a headline per slide in every language, a layout per slide, and colours taken from your app's brand.
+
+<Note>Coming soon: the designer is not yet connected to a source of captures on every deployment. It uses only a capture whose screens are marked ready and settled, never another store's or another device's screens. If there is none yet, `create_shot_design` answers `409 no_capture`: capture your app's screens first.</Note>
+
+`create_shot_design` makes the design. It takes a few seconds, spends no credits, and archives your previous design (one design is active; earlier ones stay in history and can be read, not changed). It uses your newest finished capture, or one you name with `capture_run`.
+
+- If the capture is still running, the answer is `409 capture_not_ready`.
+- If a screen is not fit for the stores, the answer is `409 capture_not_designable` and lists each problem, for example a screen that was not marked settled or a real-looking email address visible on it. Capture again.
+
+Convert tells you whether it planned the story and headlines, or made them automatically from each screen's own title because planning was not available or its free daily limit was reached. Either way you can edit everything.
+
+The designer never invents what your app shows. Every picture is a real capture, every lifted card is a card that was recorded, and a headline may only use words from that screen, your store listing text, the app name or your own request. A headline that is not grounded is refused with the reason.
+
+### The slides
+
+Each slide has a layout: **brand** (the first slide: your app's name and icon), **headline and device**, **pop-out** (one real card lifted out of the screen), **callouts** (labels that point at real things on the screen) and **two devices**. A slide may offer a pop-out or callouts only when the capture recorded the cards or text boxes they need.
+
+On App Store sizes the screen is drawn in a generic device frame. On Google Play sizes the screen is shown alone, because Google recommends no device frame.
+
+### Edit with fields
+
+`edit_shot_design` changes:
+
+- **Order**: send the full order of slide ids.
+- **Style** for the whole set: the accent colour (taken from your app's brand, your store listing, or a default purple), the background (a soft wash by default, a solid colour, or a gradient with two colours and an angle), the device frame on or off, and the font (a Google Fonts family name; the default is Inter Tight).
+- **Per slide**: the headline in each language, which captured screen it shows, pop-out on or off, callouts on or off, and hidden or not. A set needs at least the store's minimum number of images.
+
+A headline is one or two lines of at most 40 characters each. The second line is drawn in the accent colour. It follows the copy rules: 7 words at most, no dashes, no exclamation marks, no emoji.
+
+A `null` removes an edit. `reset_slides` puts slides back to automatic and `reset_all` goes back to the automatic design. Send the `base_rev` you read with every change: if the design changed in the meantime, the answer is `409 edit_conflict` with the current revision, and nothing is overwritten.
+
+### Edit with words
+
+`edit_shot_design_by_words` takes a request in your own words, for example "make the second headline shorter" or "use a dark background". Convert turns it into a small change and checks every piece on its own. The change is saved at once, and the answer lists what was changed, a one-sentence note, and any pieces that were refused with the reason, for example "it uses words that are not on the screen, in the listing, in the app name or in your request". If the request cannot be done with these edits, nothing changes and the note says so. Editing by words has a free daily limit (`429 llm_capped` when it is reached) and answers `503 llm_unavailable` where it is not available: use the fields.
+
+### Headlines written for you
+
+A headline Convert or the agent wrote for you is marked until you read and approve it (`review` in `edit_shot_design`). A headline you type yourself counts as yours. A direct `edit_shot_design` call made by the agent also leaves the headline marked, so an agent can never pass its words off as yours. Unapproved headlines are allowed in a render: the check notes them and does not block.
+
+A language that has no headline of its own for a slide shows the main language's lines until one is written.
+
+### Undo, history and conflicts
+
+Every saved change is a revision. `undo_shot_design_edit` takes back the last change by writing the previous revision's edits as a new revision, so undoing twice redoes. With nothing to undo it answers `409 nothing_to_undo`. `get_shot_design` lists the revisions with a summary and where each came from: the editor, the agent, MCP or the API.
+
+Changes from the agent show up on the next read of the design. In the editor, a change that someone or something else made first is reported, your last change is not saved, and you see the reloaded design.
+
+## 4. Draw and check
+
+`render_shot_design` draws the design at every store size and language, or only the sizes, languages or slides you name. It answers `202` and runs in the background: read it with `get_shot_design_render` until its state is `done` or `failed`. It takes about a minute. A render belongs to one revision of the design. If you change the design afterwards, the render is marked stale and cannot be put in your listing.
+
+<Note>Coming soon: drawing needs the drawing machines to be connected. Until then, `render_shot_design` answers `503 not_available_yet`.</Note>
+
+`list_shot_design_sizes` lists every size the designer draws, with its store, pixels, the count rule, whether it is required, and the store page it was read from:
+
+- **Default set**: iPhone 6.3 inch (1206 x 2622), iPhone 6.9 inch (1290 x 2796) and Android phone (1080 x 1920).
+- **Add**: iPad 13 inch (2064 x 2752) for apps that run on iPad, Android 7-inch and 10-inch tablets, and the other accepted iPhone and iPad sizes.
+
+`get_shot_design_image` returns one drawn image as a base64 PNG with its size, language, slide and SHA-256, so an editor or an agent can look at it. Rendered images are private and are only read through this tool.
+
+### The quality check
+
+A render comes with a verdict. It passes only when there are no errors. Each issue is a sentence that names the size, language and slide. The check is worked out by Convert from the drawn files, not taken from the drawing machine's own report.
+
+Per image:
+
+- **size**: not the store's exact size
+- **format**: the image has transparency or is not a 24-bit PNG, which the stores refuse
+- **file_size**: over 8 MB
+- **text_size**: text drawn too small to read in a store thumbnail (headline 4.5 percent of the width, sub line 2.6 percent, label 2.2 percent)
+- **safe_area**: text too close to the edge
+- **headline_overlap**: the headline runs into the device
+- **play_headline_share**: on Google Play the headline may take at most 20 percent of the image
+- **render**: a problem the page itself found, such as a label covering app content
+
+For the whole set:
+
+- **count**: the store's count rule per size and language (App Store 1 to 10, Google Play phone 2 to 8, tablets 4 to 8)
+- the stores' text rules on every word the designer wrote: no price or "free", Google's banned words, store badges, emoji and repeated symbols on Google Play, and all capitals
+- **truth**: an image shows a capture that is not part of this run or was not ready and settled, or a visible address that could be real
+
+Notes, which do not block: headlines nobody has read yet, prices or store badges inside your app's own screens (the designer never edits your app's content, so you decide whether the screen is right for the store), and corners drawn as plain round corners. The word list is English, so for other languages the check reports that it covered structure only.
+
+Fix errors by editing (shorten a headline, hide a slide, change the background) and render again. The render is the verdict.
+
+## 5. Put it in your listing
+
+`upload_shot_design` puts the images of a finished render into your store listing's screenshot slots. It needs a render of the current revision of the design whose check passed.
+
+It takes two calls and an `Idempotency-Key`:
+
+1. The first call changes nothing and answers `428 confirmation_required` with a preview: how many images, which store, language and slot each goes to, how many earlier screenshots from the designer are replaced, any size left out because a larger size already fills the same slot, and a reminder that this fills the listing in Convert and the store receives it only when you push the listing. If some headlines were never approved, it says how many.
+2. Repeat it with `confirm` set to the `confirmation_id`. It answers what was uploaded. Repeating it adds nothing and needs no confirmation.
+
+Options: `stores` (default every store the render has images for), `locale_map` where the design's language code is not the store's (for example `en-US` to `en-GB`), and `replace_existing`. Screenshots the designer did not make are never replaced unless you set `replace_existing`. If a slot already holds other screenshots, the answer is `409 slot_has_screenshots` and names the store, language and slot.
+
+Other refusals: `409 render_not_ready` (still drawing), `409 render_stale` (you changed the design: render again), `409 gate_failed` (with the errors) and `409 design_archived` (a newer design replaced this one).
+
+The listing then holds ordinary screenshots that you can reorder, delete or replace like any upload. To send them to the stores, use the listing's own push, which asks for its own confirmation (`push_store_listing`).
+
+## With the agent
+
+<Note>Coming soon. The agent does not offer these tools in chat yet.</Note>
+
+The [agent](/convert/agent/overview) uses the same tools. A good turn for "make my store screenshots" is:
+
+1. `create_shot_design`, then `get_shot_design` to tell you the story in a sentence or two. If there is no capture yet, it tells you to capture first.
+2. Your requests, through `edit_shot_design_by_words` or `edit_shot_design`.
+3. `render_shot_design`, then `get_shot_design_render` for the verdict. It fixes every error and renders again, and can look at an image with `get_shot_design_image` before it reports.
+4. `upload_shot_design`. It reads you the preview of the first call in a sentence, for example "12 screenshots into the iPhone and Android slots of your listing, replacing 4 earlier ones", and confirms only after you approve.
+
+It then tells you the listing is filled in Convert and still has to be pushed. The agent never writes a headline that the checks refuse, and it tells you what was refused.
+
+## Example
+
+Start a capture of two pages:
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/studio/captures \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"version":1,"pages":[{"url":"https://example.com/"},{"url":"https://example.com/settings","name":"settings"}],"devices":["iphone_6_3","play_phone"]}'
+```
+
+Design the set and draw it, with MCP:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "create_shot_design",
+    "arguments": { "app_id": "<app id>" }
+  }
+}
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "render_shot_design",
+    "arguments": { "app_id": "<app id>", "design_id": "<design id>" }
+  }
+}
+```
+
+## Related
+
+- [Store listings and keywords](/convert/localization/store-listings): where the screenshots land, and the push to the stores
+- [Localizing the app interface](/convert/localization/interface): the languages of your app
+- [Icon studio](/convert/studio/icon-studio)
+- [Test install](/convert/studio/test-install)
+- [MCP server](/convert/api/mcp) and [Access tokens](/convert/api/tokens)

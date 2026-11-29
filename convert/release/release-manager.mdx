@@ -5,92 +5,148 @@ description: "Plan, submit, pause and roll out App Store and Google Play release
 
 The release manager lets you plan a release, send it to review, and control the rollout, for both the App Store and Google Play. It also keeps a timeline of what the stores report.
 
-<Note>Not live yet. There are no API operations or MCP tools for releases yet. Today the [API and MCP server](/convert/api/mcp) can quote and start builds with `quote_build` and `start_build`, and read them with `list_builds` and `get_build`. See [Builds](/convert/api/reference/builds).</Note>
+<Note>Coming soon. The release tools below are built but are not switched on yet, so they are not available in production. Today the [API and MCP server](/convert/api/mcp) can quote and start builds with `quote_build` and `start_build`, and read them with `list_builds` and `get_build`. See [Builds](/convert/api/reference/builds).</Note>
 
-You need a saved App Store Connect key or Google Play service account linked to the app. If none is linked, the page asks you to link one in your [credentials](/convert/api/reference/credentials). The App Store key needs App Manager access.
+You need a saved App Store Connect key or Google Play service account linked to the app. If none is linked, the call answers that the store is not linked and does nothing; link one in your [credentials](/convert/api/reference/credentials). The App Store key needs the App Manager or Admin role.
+
+## Where you can do it
+
+| | Editor | Agent | MCP server | API |
+|---|---|---|---|---|
+| Plan, list and read releases | Coming soon | Coming soon | `plan_release`, `list_releases`, `get_release` | Routes below |
+| Create at the store, submit, pause, resume, release, withdraw | Coming soon | Coming soon | Tools below, each two calls | Routes below |
+| Google Play rollout schedule | Coming soon | Coming soon | `schedule_rollout`, `cancel_rollout_schedule` | Routes below |
+| Status history, Check now, App Store updates | Coming soon | Coming soon | Tools below | Routes below |
+| Notifications | Not available | Not available | Not available | Not available |
+
+- **Editor.** There are no release screens yet.
+- **Agent.** The agent does not have these tools yet. When it does, every action that changes a store will appear as an approval card that shows the steps first, and nothing happens until you press **Approve**. See [Agent](/convert/agent/overview).
+- **MCP server and API.** Every tool is also an API operation of the same name, under `https://convert.despia.com/api/v1`. See [access tokens](/convert/api/tokens).
+- **Notifications.** Status changes are recorded as events. Sending a notification for them is not built yet.
 
 ## Releases
 
-Each release shows its platform, version, what is new per language, and where it is in this order: planned, created at the store, submitted, in review, rejected, approved, rolling out, paused, live. A release can also be canceled, replaced by a newer one, or failed. The current state is marked on a timeline, and the store's own word for it is shown in small text underneath.
+Each release shows its platform, version, what is new per language, and where it is in this order: `draft` (planned), `prepared` (created at the store), `submitted`, `in_review`, `rejected`, `approved`, `rolling_out`, `paused`, `live`. A release can also be `canceled`, `replaced` by a newer one, or `failed`. The store's own word for the state is kept beside it.
 
-Releases you created at the store outside Convert appear too, labelled "found at App Store Connect" or "found at Google Play". A release the store has told us about but Convert has not read yet shows "reading from the store" until the next check.
+Releases you created at the store outside Convert appear too, with `origin` showing that they were found at App Store Connect or Google Play.
 
-If a release needs you to do something, such as forwarding a rejection email, a banner on the release says so. If the last action failed, the banner names the step that failed. If an action was started and some steps are done, you see how many (for example "create: 2 of 4 steps done") and a **Continue** button.
+Every release carries `allowed_actions`: the tools that make sense for it right now. Use that list instead of working it out from the state word. If an action failed part-way, the release shows which steps are done (`in_progress`) and the error, so you can continue.
 
 ### Plan a release
 
-The plan form asks for:
+`plan_release` records a release you intend to make. It changes only Convert. It takes:
 
-- the platform and version
-- what is new, per language. The App Store allows 4000 characters. Google Play allows 500; that limit is shown as a soft warning
-- how to release: manually, automatically after approval, or on a date you pick
-- App Store only: a phased release
-- Google Play only: the track and the version codes
+- `platform` (`ios` or `android`), `store` (`app_store` or `play_store`, taken from the platform if you leave it out) and the version people see, `version_string`
+- what is new, per language, written as `en-US`. The App Store allows 4,000 characters. Google Play allows 500; that limit is from our own knowledge of Google's rules and has not been re-read from Google's page. Text over the limit, or empty text, is refused
+- how to release on the App Store: `manual`, `after_approval`, or `scheduled` with `earliest_release_at`
+- App Store only: `phased`, a release over 7 days
+- Google Play only: the `track` (production unless you say otherwise) and the `version_codes` of the uploaded bundles
+- the build to attach (`build_ref`)
 
-Language codes must look like `en-US`.
+Recording the same version twice for a platform is refused.
 
 ## Actions
 
-Which buttons you see depends on what the release can do right now. A button that is not available shows the reason when you hover over it.
+Which actions a release allows depends on its state and its store.
 
-| Button | App Store | Google Play |
-|---|---|---|
-| Create at store | yes | yes |
-| Submit for review, or release on track | yes | yes |
-| Withdraw from review | yes | no |
-| Pause | yes | yes |
-| Resume | yes | yes |
-| Release to everyone | yes | yes |
-| Remove phased release | yes | no |
-| Raise the share | no | yes |
+| Action | MCP tool | App Store | Google Play |
+|---|---|---|---|
+| Create at store | `create_store_version` | yes | yes (a draft release on the track) |
+| Submit for review, or release on track | `submit_release` | yes | yes |
+| Withdraw from review | `cancel_submission` | yes | no |
+| Pause | `pause_rollout` | yes | yes (halts the staged rollout) |
+| Resume | `resume_rollout` | yes | yes |
+| Release to everyone | `release_to_everyone` | yes | yes |
+| Remove phased release | `cancel_phased_release` | yes, before it starts | no |
+| Raise the share | `set_rollout_fraction` | no | yes |
 
 If a store cannot do something, for example withdrawing an update that is already in Google review, the message says so and points you to Play Console.
 
 ### Every store action asks you first
 
-Anything that changes your store account is two steps. The first shows a confirmation with the exact steps and the store calls it will make, any warnings, and a note. Nothing happens until you press **Confirm**. If the store fails part-way, the steps already done are kept and a retry continues from where it stopped.
+Anything that changes your store account is two calls. The first changes nothing and answers with the exact steps and the store calls it will make, any warnings, and a note, plus a confirmation id. The second call carries that id (`confirm`) and runs them. If the store fails part-way, the steps already done are kept and a retry continues from where it stopped. These calls need an idempotency key.
 
-If Convert is not sure whether the store received a request, the page says "Check the store first". Retrying is then a separate button, so you never repeat a step by accident.
+If Convert is not sure whether the store received a request, the answer says `uncertain` and "Check the store first". Retrying is then a separate step: call again with `retry_uncertain` set to true, so you never repeat a step by accident.
 
-When you submit, the confirmation also warns you if the [store guard](/convert/release/rejection-guard) found problems in its latest run, or if it has not run for this app. The warning does not block you. The decision is yours.
+### Before you submit
 
-On Google Play, submit also lets you choose a share of users (more than 0 and less than 100 percent) or a rollout schedule, and an option to commit the release now but send it for review only when you press publish in Play Console. That option cannot be combined with a schedule. The confirmation says which of the two you chose.
+When you submit, the preview shows what Convert knows about the release's checks:
+
+- the latest [store guard](/convert/release/rejection-guard) run: how many blockers it found, or that it has not run for this app. These warnings do not block you.
+- the latest [guideline review](/convert/release/rejection-guard#guideline-review-before-you-submit) of the last 14 days for this store. If it found blockers, the submit is held. To go ahead anyway, send `submit_anyway` as true and confirm. The choice is recorded against the review. A review without blockers, or no review, never holds the submit. No review says so in the preview.
+
+On Google Play, `submit_release` also takes a share of users (`fraction`, more than 0 and less than 1, so 0.05 is 5 percent) or a rollout schedule (`rollout_steps`), and `hold_for_console` to commit the release now but send it for review only when you press publish in Play Console. `hold_for_console` cannot be combined with a schedule, and `fraction` and `rollout_steps` cannot both be given. These three are Google Play options and are refused for the App Store, where a phased release is chosen when the version is created.
 
 <Warning>Google Play's API does not report the review result. After you submit, the state shown comes from the release track. If Google rejects the update, forward Google's email to your [rejection inbox](/convert/release/rejection-guard#the-rejection-inbox), and you can then confirm the rejection yourself.</Warning>
 
 ### A reported rejection on Google Play
 
-When a forwarded email says Google rejected a release, Convert cannot verify who sent it, so it changes nothing on its own. A banner on the release says so and asks you to check Play Console. You can **Confirm it was rejected**, after which the release becomes rejected, or **Dismiss**. Other controls, such as pause and resume, keep working while the banner is shown.
+When a forwarded email says Google rejected a release, Convert cannot verify who sent it, so it changes nothing on its own. The release shows a `reported_rejection` and asks you to check Play Console. `confirm_reported_rejection` (two calls) turns the release to rejected. `dismiss_reported_rejection` leaves it as it is. Other controls, such as pause and resume, keep working in the meantime.
 
 ## Rollout schedule on Google Play
 
-Instead of raising the share by hand, you can set a schedule: a list of steps, each with a share of users and a wait in hours after the previous step (0 to 720). Shares must rise with each step, and the last step can be "everyone". You can add a schedule when you submit, or to a release that is already rolling out.
+Instead of raising the share by hand, you can set a schedule: a list of up to 20 steps, each with a share of users and a wait in hours after the previous step (0 to 720). Shares must rise with each step, and only the last step can be everyone (1). You can add a schedule when you submit (the first step must wait 0 hours: it is where the release starts), or to a release that is already rolling out with `schedule_rollout`, where the first wait counts from now.
 
 A running schedule shows its state (running, halted, diverged, failed, done, canceled), the current step and when the next one is due.
 
-Each step runs only if the rollout is still where Convert left it. If you change it in Play Console, or Google halts it, the schedule stops. It never overrides you. When a schedule stops, a banner explains why and lets you resume or start a new one.
+Each step runs only if the rollout is still where Convert left it. If you change it in Play Console, or Google halts it, the schedule stops. It never overrides you. When a schedule stops, the release says why.
 
-- Pause stops the schedule, and Resume restarts it.
+- Pause stops the schedule, and Resume restarts it with its next step.
 - Release to everyone cancels the schedule.
-- Cancelling a schedule leaves the share where it is.
-- While a schedule is active, "Raise the share" is turned off.
+- Cancelling a schedule (`cancel_rollout_schedule`, two calls) leaves the share where it is.
+- While a schedule is active, `set_rollout_fraction` is refused.
 
 ## Status and history
 
-A list of events records each change: the old and new state, and where the news came from ("from App Store Connect", "found by a check", "you confirmed a reported rejection"). On Google Play, a new share is shown as, for example, "rollout now at 20%".
+`list_status_events` returns the events that record each change: the old and new state, and where the news came from (the App Store, a check, your own action, or a forwarded email). Read it from a cursor: pass `after` with the id of the last event you have seen.
 
-- **Check now** asks the store for the latest state straight away. It reports what it found and any problem, such as a key without App Manager access.
-- **App Store updates.** You can register Convert with App Store Connect so Apple tells it about changes at once, send a test, and remove it again. The card shows when the last event arrived. If it has been quiet for days, Convert is still checking regularly, so nothing is missed.
+- **Check now** (`refresh_release_status`) asks the store for the latest state straight away, records each change as one event, and reports what it found and any problem, such as a key without App Manager access. It only reads.
+- **App Store updates.** `register_status_webhook` (two calls) registers Convert with App Store Connect so Apple tells it about changes within seconds. `ping_status_webhook` asks Apple to send a test message, `get_status_webhook` shows whether it is registered and when the last event arrived, and `remove_status_webhook` (two calls) removes it. The message from Apple carries no reason text; a rejection's reason comes from the email you forward or the text you paste. Convert also checks open releases on a schedule, so a quiet webhook does not mean you miss a change.
+
+## Tools and operations
+
+Paths are under `https://convert.despia.com/api/v1`.
+
+| MCP tool | Route | Scope | Two calls |
+|---|---|---|---|
+| `plan_release` | `POST /apps/{app_id}/releases` | `write` |  |
+| `list_releases` | `GET /apps/{app_id}/releases` | `read` |  |
+| `get_release` | `GET /apps/{app_id}/releases/{release_id}` | `read` |  |
+| `refresh_release_status` | `POST /apps/{app_id}/releases/refresh` | `write` |  |
+| `list_status_events` | `GET /apps/{app_id}/release-events` | `read` |  |
+| `create_store_version` | `POST /apps/{app_id}/releases/{release_id}/create-in-store` | `publish` | yes |
+| `submit_release` | `POST /apps/{app_id}/releases/{release_id}/submit` | `publish` | yes |
+| `pause_rollout` | `POST /apps/{app_id}/releases/{release_id}/pause` | `publish` | yes |
+| `resume_rollout` | `POST /apps/{app_id}/releases/{release_id}/resume` | `publish` | yes |
+| `release_to_everyone` | `POST /apps/{app_id}/releases/{release_id}/release-to-everyone` | `publish` | yes |
+| `cancel_submission` | `POST /apps/{app_id}/releases/{release_id}/cancel-submission` | `publish` | yes |
+| `cancel_phased_release` | `POST /apps/{app_id}/releases/{release_id}/cancel-phased` | `publish` | yes |
+| `set_rollout_fraction` | `POST /apps/{app_id}/releases/{release_id}/rollout-fraction` | `publish` | yes |
+| `schedule_rollout` | `PUT /apps/{app_id}/releases/{release_id}/rollout-schedule` | `publish` | yes |
+| `cancel_rollout_schedule` | `DELETE /apps/{app_id}/releases/{release_id}/rollout-schedule` | `publish` | yes |
+| `register_status_webhook` | `POST /apps/{app_id}/status-webhook` | `publish` | yes |
+| `remove_status_webhook` | `DELETE /apps/{app_id}/status-webhook` | `publish` | yes |
+| `ping_status_webhook` | `POST /apps/{app_id}/status-webhook/ping` | `write` |  |
+| `get_status_webhook` | `GET /apps/{app_id}/status-webhook` | `read` |  |
+
+`list_releases` takes `state`, `limit` and `before` to page; it returns `next_before` when there are more. The two-call tools also take `retry_uncertain`.
 
 ## Access
 
 | Action | Token scope |
 |---|---|
-| See releases | `read` |
-| Plan a release | `write` |
-| Anything that changes a store | `publish` |
+| See releases and status | `read` |
+| Plan a release, Check now, ping the webhook | `write` |
+| Anything that changes a store, and the rollout schedule | `publish` |
 
 If you do not have access to an app, its releases look the same as ones that do not exist. See [Access tokens](/convert/api/tokens).
+
+## What each surface lacks
+
+- **Editor:** every screen on this page.
+- **Agent:** every tool on this page.
+- **MCP server and API:** nothing in the list is missing, but the set is not switched on yet. Google Play's review outcome is never available, and Google Play updates already in review cannot be withdrawn here.
+- **Every surface:** no notification is sent when a status changes.
 
 ## Related
 

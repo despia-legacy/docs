@@ -1,0 +1,44 @@
+---
+title: "Superwall"
+description: "Connect Superwall so your products are registered there when you create them."
+---
+
+<Note>Not live yet. The Superwall connection and every tool on this page are being built and are not available in production.</Note>
+
+Superwall shows the paywall. Convert's part is to register your products with it, so you do not enter them a second time. Building paywalls and campaigns stays in Superwall.
+
+## Connect
+
+Superwall is connected with an organization API key that you create in Superwall. The key is only ever typed into a secure page, never into a chat or a tool call.
+
+1. Create a key in Superwall under Settings, then API Keys. Give it access to products, and to the projects you want to use.
+2. Ask Convert for a connect link (`create_iap_connect_link`, scope `credentials`). It returns a single-use address that is valid for 30 minutes. Give it to the person who holds the key and to nobody else.
+3. Paste the key on that page. Convert first checks it with Superwall, read only. If Superwall refuses it, the page says so and you can try again with the same link.
+4. Check the result with `get_iap_connect_link`. It reports whether the link is pending, completed or expired, and whether the workspace is connected.
+
+The key is stored encrypted and never returned.
+
+## Choose where products go
+
+Tell Convert which Superwall project and application receive the products for each store with `set_iap_targets`. Set it for the App Store and for Google Play separately.
+
+## Register products
+
+Products are registered when you run `create_in_stores`, after the store itself has the product. See [In-app purchases](/convert/purchases/overview). Convert sends the product id, price, period and any introductory offer. Superwall describes an introductory offer as a number of free days (a month counts as 30 days, a year as 365), so Convert converts it that way.
+
+## Disconnect
+
+`disconnect_iap_provider` removes the stored key and takes two calls: a preview, then confirm. Products already registered in Superwall stay there.
+
+## Tools and operations
+
+| Tool | Scope | Two calls | What it does |
+|---|---|---|---|
+| `create_iap_connect_link` | `credentials` |  | Make the secure page for the key |
+| `get_iap_connect_link` | `read` |  | Check the link and the connection |
+| `set_iap_targets` | `write` |  | Choose the Superwall project and application per store |
+| `create_in_stores` | `publish` | yes | Create products in the stores, then register them |
+| `sync_products` | `write` |  | Read product status back |
+| `disconnect_iap_provider` | `credentials` | yes | Remove the stored key |
+
+These are API operations and MCP tools of the same name. See the [MCP server](/convert/api/mcp) and [access tokens](/convert/api/tokens).

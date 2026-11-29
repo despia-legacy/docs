@@ -3,28 +3,49 @@ title: "Superwall"
 description: "Connect Superwall so your products are registered there when you create them."
 ---
 
-<Note>Not live yet. The Superwall connection and every tool on this page are being built and are not available in production.</Note>
+Superwall shows the paywall. Convert's part is to register your products and their entitlements with it, so you do not enter them a second time. Building paywalls and campaigns stays in Superwall.
 
-Superwall shows the paywall. Convert's part is to register your products with it, so you do not enter them a second time. Building paywalls and campaigns stays in Superwall.
+<Note>Coming soon. The Superwall connection and its tools are built but are not switched on yet, so they are not available in production.</Note>
+
+## Where you can do it
+
+| | Editor | Agent | MCP server | API |
+|---|---|---|---|---|
+| Make the secure page for the key | Coming soon | Not available | `create_iap_connect_link` | `POST /workspaces/{workspace_id}/iap/connect-links` |
+| Paste the key | On the secure page, in a browser | Not available | Not available | The page's own call, not a tool |
+| Check the link and the connection | Coming soon | Not available | `get_iap_connect_link` | `GET /iap-connect-links/{link_id}` |
+| Choose project and application | Coming soon | Coming soon | `set_iap_targets` | `PUT /apps/{app_id}/iap/targets/superwall/{store}` |
+| Register products | Coming soon | Coming soon | `create_in_stores` (two calls) | `POST /apps/{app_id}/iap/products/{product_key}/create-in-stores` |
+| Read status back | Coming soon | Coming soon | `sync_products` | `POST /apps/{app_id}/iap/sync` |
+| Remove the stored key | Coming soon | Not available | `disconnect_iap_provider` (two calls) | `DELETE /workspaces/{workspace_id}/iap/connections/superwall` |
+
+- **Editor.** There is no Superwall screen yet.
+- **Agent.** The agent never handles a provider key, so it cannot connect or disconnect Superwall. The product tools are not offered to it yet. See [Agent](/convert/agent/overview).
+- **MCP server and API.** Every tool is also an API operation of the same name, under `https://convert.despia.com/api/v1`. See the [MCP server](/convert/api/mcp) and [access tokens](/convert/api/tokens).
 
 ## Connect
 
-Superwall is connected with an organization API key that you create in Superwall. The key is only ever typed into a secure page, never into a chat or a tool call.
+Superwall is connected with an organization API key that you create in Superwall. The key is only ever typed into a secure page, never into a chat or a tool call. Superwall has no sign-in-with-Superwall flow for apps like Convert, so a key is the only way to connect.
 
-1. Create a key in Superwall under Settings, then API Keys. Give it access to products, and to the projects you want to use.
-2. Ask Convert for a connect link (`create_iap_connect_link`, scope `credentials`). It returns a single-use address that is valid for 30 minutes. Give it to the person who holds the key and to nobody else.
-3. Paste the key on that page. Convert first checks it with Superwall, read only. If Superwall refuses it, the page says so and you can try again with the same link.
-4. Check the result with `get_iap_connect_link`. It reports whether the link is pending, completed or expired, and whether the workspace is connected.
+1. Create a key in Superwall under Settings, then API Keys. Give it access to products and entitlements, and to the projects you want to use.
+2. Ask Convert for a connect link (`create_iap_connect_link`, scope `credentials`, with `provider` set to `superwall`). It returns a single-use address that is valid for 30 minutes. Give it to the person who holds the key and to nobody else. The secret part of the address sits after a `#`, so it never reaches a server log.
+3. Paste the key on that page. Convert first checks it with Superwall, read only, by listing your projects. If Superwall refuses it, the page says so and you can try again with the same link.
+4. Check the result with `get_iap_connect_link`. It reports whether the link is `pending`, `completed` or `expired`, and whether the workspace is connected.
 
-The key is stored encrypted and never returned.
+The key is stored encrypted and never returned. The link only works while the token or person that made it is still allowed to change the workspace's credentials.
 
 ## Choose where products go
 
-Tell Convert which Superwall project and application receive the products for each store with `set_iap_targets`. Set it for the App Store and for Google Play separately.
+Tell Convert which Superwall project and application receive the products for each store with `set_iap_targets` (`remote_project` and `remote_app`). Set it for the App Store and for Google Play separately. Until you do, registering products is blocked and the preview says so.
 
 ## Register products
 
-Products are registered when you run `create_in_stores`, after the store itself has the product. See [In-app purchases](/convert/purchases/overview). Convert sends the product id, price, period and any introductory offer. Superwall describes an introductory offer as a number of free days (a month counts as 30 days, a year as 365), so Convert converts it that way.
+Products are registered when you run `create_in_stores`, after the store itself has the product. See [In-app purchases](/convert/purchases/overview). If the store step has not happened, the Superwall step is blocked and names it.
+
+Convert creates each entitlement of the product in Superwall first, then the product with its id, name, price, period, entitlements and any introductory offer. Running it again changes what changed and leaves the rest. For a Google Play subscription Convert tells Superwall which base plan to use.
+
+- **Price.** Superwall takes whole units of the currency's smallest denomination. A price that is not one, for example a fractional yen amount, is blocked.
+- **Introductory offer.** Superwall describes an offer as a number of free days (a month counts as 30 days, a year as 365), so Convert converts it that way. A paid offer sends its price as the trial price, and needs that price.
 
 ## Disconnect
 
@@ -32,13 +53,19 @@ Products are registered when you run `create_in_stores`, after the store itself 
 
 ## Tools and operations
 
-| Tool | Scope | Two calls | What it does |
-|---|---|---|---|
-| `create_iap_connect_link` | `credentials` |  | Make the secure page for the key |
-| `get_iap_connect_link` | `read` |  | Check the link and the connection |
-| `set_iap_targets` | `write` |  | Choose the Superwall project and application per store |
-| `create_in_stores` | `publish` | yes | Create products in the stores, then register them |
-| `sync_products` | `write` |  | Read product status back |
-| `disconnect_iap_provider` | `credentials` | yes | Remove the stored key |
+| Tool | Route | Scope | Two calls | What it does |
+|---|---|---|---|---|
+| `create_iap_connect_link` | `POST /workspaces/{workspace_id}/iap/connect-links` | `credentials` |  | Make the secure page for the key |
+| `get_iap_connect_link` | `GET /iap-connect-links/{link_id}` | `read` |  | Check the link and the connection |
+| `set_iap_targets` | `PUT /apps/{app_id}/iap/targets/{provider}/{store}` | `write` |  | Choose the Superwall project and application per store |
+| `create_in_stores` | `POST /apps/{app_id}/iap/products/{product_key}/create-in-stores` | `publish` | yes | Create products in the stores, then register them |
+| `sync_products` | `POST /apps/{app_id}/iap/sync` | `write` |  | Read product status back |
+| `disconnect_iap_provider` | `DELETE /workspaces/{workspace_id}/iap/connections/{provider}` | `credentials` | yes | Remove the stored key |
 
-These are API operations and MCP tools of the same name. See the [MCP server](/convert/api/mcp) and [access tokens](/convert/api/tokens).
+For Superwall, `{provider}` is `superwall` and `{store}` is `app_store` or `play_store`. These are API operations and MCP tools of the same name.
+
+## What each surface lacks
+
+- **Editor:** every screen on this page. The key page is the only place a key is entered.
+- **Agent:** connecting and disconnecting, always. The product tools are not offered yet.
+- **MCP server and API:** nothing in the list is missing, but the set is not switched on yet. There is no tool to create or publish a Superwall paywall or campaign, or to remove a product from Superwall.

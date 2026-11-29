@@ -1,0 +1,24 @@
+---
+title: "Workspaces"
+description: "Workspaces hold your apps, credits and access tokens."
+---
+
+A workspace is the container for your apps and your credits. A workspace is created for you when you sign up, and you can create more.
+
+## What belongs to a workspace
+
+- **Apps.** Every app lives in one workspace.
+- **Credits.** Builds and agent turns use the credits of the workspace. Top up from the editor.
+- **Access tokens.** A [token](/convert/api/tokens) can be limited to specific workspaces, so it cannot see or change anything else.
+
+## Manage workspaces
+
+| Action | API | MCP tool |
+|---|---|---|
+| List | `GET /workspaces` | `list_workspaces` |
+| Open one | `GET /workspaces/{workspace_id}` | `get_workspace` |
+| Create | `POST /workspaces` | `create_workspace` |
+| Rename | `PATCH /workspaces/{workspace_id}` | `update_workspace` |
+| Delete | `DELETE /workspaces/{workspace_id}` | `delete_workspace` |
+
+Only an empty workspace can be deleted: move or archive its apps first, or the call answers `workspace_not_empty`. Deleting asks you to confirm first. See the [account reference](/convert/api/reference/account) for details.

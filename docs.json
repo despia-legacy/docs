@@ -15,6 +15,7 @@
         "pages": [
           "convert/introduction",
           "convert/quickstart",
+          "convert/workspaces",
           {
             "group": "Editor",
             "icon": "window",

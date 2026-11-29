@@ -1,0 +1,88 @@
+---
+title: "Signing tools"
+description: "Read your app's signing fingerprints, upload certificate and iOS profile facts, without ever seeing a key."
+---
+
+Services such as Firebase, Google sign-in and your deep links ask for the fingerprints of the key that signs your app. Signing tools give you those facts for an app, ready to copy.
+
+<Warning>Signing tools expose only public data: fingerprints, certificate facts and profile facts. They never return a private key, a keystore file or a password, and an error never repeats one. Keys stay write-only, as described in [Credentials](/convert/api/reference/credentials).</Warning>
+
+There are three tools. They are available through the API and the MCP server, and they only read: nothing about your app or your store accounts changes. They are not an editor screen. All three use the `read` scope, so they work with a token that has only `read` (see [Access tokens](/convert/api/tokens)).
+
+| What | API operation | MCP tool |
+|---|---|---|
+| Android upload key fingerprints and certificate facts | `getAndroidSigning`, `GET /api/v1/apps/{app_id}/signing/android` | `get_android_signing` |
+| The Android upload certificate as a file | `getAndroidUploadCertificate`, `GET /api/v1/apps/{app_id}/signing/android/certificate` | `get_android_upload_certificate` |
+| iOS provisioning profiles and certificates | `getIosSigning`, `GET /api/v1/apps/{app_id}/signing/ios` | `get_ios_signing` |
+
+## Android upload key
+
+`get_android_signing` answers with:
+
+| Field | What it is |
+|---|---|
+| `fingerprints` | The SHA-1 and SHA-256 of your upload key. |
+| `certificate` | Subject, issuer, serial number, the dates it is valid between, and whether it has expired. |
+| `alias`, `aliases` | The key alias in use, and every alias in the keystore. |
+| `source` | `generated` if Despia generated the keystore, or `uploaded` if you added your own. |
+| `use_for` | Where each fingerprint goes: Firebase (add SHA-1 and SHA-256 under your Android app), Google sign-in (the package name and SHA-1 in your Android OAuth client), and a ready `assetlinks.json` statement for your package. See [Deep links](/convert/deep-links/overview). |
+| `play_app_signing` | A note on Play App Signing, below. |
+
+### Play App Signing
+
+If your app uses Play App Signing, Google signs the version people download from the store with its own app signing key. That key has different fingerprints from your upload key. Firebase, Google sign-in and `assetlinks.json` need the app signing key's fingerprints for the store build, and the upload key's for local or internal builds.
+
+Google does not give the app signing certificate to Convert, so Convert cannot show it. Read it yourself in Play Console: your app, **Test and release**, **App integrity**, **App signing**, **App signing key certificate**. It shows SHA-1 and SHA-256.
+
+### The certificate as a file
+
+`get_android_upload_certificate` returns the public certificate as text (PEM), the file name to save it under (`upload_certificate.pem`), its fingerprints and when it ends. Save the text as that file name when a service asks you to upload a certificate.
+
+## iOS profiles and certificates
+
+`get_ios_signing` reads from App Store Connect with the key you linked to the app. It answers with:
+
+- **Profiles** for the app's bundle id: name, team, app id, profile type (such as development, ad hoc or App Store), state, dates, expiry, and entitlements.
+- **Certificates** those profiles use: type, name, subject, validity, expiry and fingerprints.
+
+Device identifiers are never returned. If the bundle id is not registered in your Apple developer account yet, you get an empty list and a note. It is registered at the first build.
+
+The key needs App Manager access in App Store Connect.
+
+## Example
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/signing/android \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_android_signing",
+    "arguments": { "app_id": "<app id>" }
+  }
+}
+```
+
+## When it cannot answer
+
+| You see | Meaning |
+|---|---|
+| `404` for Android | The app has no Android keystore yet. Generate or upload one first (see [Credentials](/convert/api/reference/credentials)). |
+| `409 no_apple_key` | No App Store Connect key is linked to the app yet, so there is nothing to read. |
+| `409 no_bundle_id` | The app has no bundle id yet. |
+| `422 keystore_unreadable` | The keystore could not be opened with the password stored for it. Upload it again with the right password and alias. |
+| `502 apple_unavailable` | App Store Connect did not answer. Check that the key is active and has App Manager access. |
+
+See [Errors](/convert/api/errors) for the common error shape.
+
+## Related
+
+- [Deep links](/convert/deep-links/overview): uses these fingerprints in `assetlinks.json`
+- [MCP server](/convert/api/mcp) and [Access tokens](/convert/api/tokens)

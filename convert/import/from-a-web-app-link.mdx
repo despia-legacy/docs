@@ -1,0 +1,78 @@
+---
+title: "Import from a web app link"
+description: "Give Convert the address of the web app your current mobile app opens, and get a plan of what carries over."
+---
+
+<Note>Not live yet. Importing from a web app link is still being finished. This page describes how it is meant to work, and some details may change.</Note>
+
+If you already have a mobile app that opens your website, you do not have to set everything up again. Give Convert the address of that site. Convert reads the public pages, works out which [extensions](/convert/extensions/overview) your app needs, and shows you one plan to approve.
+
+Nothing in your project changes until you approve the plan.
+
+## What you give
+
+- **Your site address.** The https address your current app opens, for example `https://your-shop.com`.
+
+Import works for one app at a time and works before the app's first build.
+
+## What Convert reads
+
+Convert reads only public pages: your site, and the page the app would see when it opens the site. It does not log in to anything, and it does not ask for access to your old builder.
+
+If the pages show signs of the builder you used before, the plan says so, for example "Looks like" followed by the builder's name. When Convert is less sure, it says "Might be".
+
+Reading takes up to about 25 seconds. If something cannot be read, the import still shows what it did find, and you can try again.
+
+## The plan
+
+The plan has three groups. Each shows how many items it holds.
+
+| Group | What it means |
+|---|---|
+| **Will carry over** | Extensions Convert can set up for you. Each one has a checkbox, switched on by default. Open "Where we saw it" to see what led to it. Items you switch off are not installed. |
+| **Needs you** | Extensions that need something only you have, such as an account key. Each one asks for it in a secure field. The item can be selected only after you fill the field. |
+| **Not supported** | Things your current app does that Convert has no extension for yet. They are listed with the reason. Use **Ask for this** to send a [feature request](/convert/feature-requests/native-features). |
+
+Above the button you may see warnings, for example that your old builder still holds your developer account.
+
+"Carry over" means the setting is copied into the matching Convert extension. Nothing is shared with your old builder.
+
+## Secrets are never copied
+
+Anything that looks like a secret, such as a token or a password, is never copied into the plan or saved. If an extension needs one, it appears under **Needs you** and you type it into the extension's own secure field. Public identifiers that your app already carries, such as an ad network app id, are shown with the middle hidden.
+
+## Approve and install
+
+The button says how many extensions it will install. It stays off while there is nothing to install.
+
+When you press it, Convert installs the checked extensions one by one and shows progress for each. If one fails, the others carry on and the failure is listed with its reason. An extension that is already installed is marked "Already installed".
+
+Each install is the same operation as installing an extension by hand, so it appears in the change history like any other change.
+
+## Your store listing
+
+If your current app is already in the App Store or Google Play, the plan includes a section called **Keep your store listing?** with two options:
+
+- **Transfer the app to your account.** You keep the existing listing, which depends on being able to start a transfer from the account that publishes it today.
+- **Start a new app with a new bundle id.** You start a fresh listing.
+
+For each option the section lists what you keep, what you lose or need, and the steps. It is information only: choosing does not change your project. If your old builder holds the developer account, you will need them to start the transfer. Store transfer rules are set by Apple and Google, so check their pages before you decide.
+
+## Agent, API and MCP
+
+You can ask the agent to import your current app. The agent shows you the same plan and waits for your approval. It never installs an item from **Needs you** until you have answered what it asks.
+
+| What | API operation | MCP tool | Scope |
+|---|---|---|---|
+| Start an import | `createImport`, `POST /api/v1/apps/{app_id}/imports` | `create_import` | `write` |
+| Get an import and its plan | `getImport`, `GET /api/v1/apps/{app_id}/imports/{import_id}` | `get_import` | `read` |
+| List an app's imports | `listImports`, `GET /api/v1/apps/{app_id}/imports` | `list_imports` | `read` |
+| Install an approved item | `installFeature` (see [Extensions reference](/convert/api/reference/extensions)) | `install_feature` | `write` |
+
+The import tools only read and plan. Installing is always a separate call that you or the agent make after approval. The approval card itself is part of the editor and the agent chat.
+
+## Related
+
+- [Extensions](/convert/extensions/overview)
+- [Agent](/convert/agent/overview)
+- [Deep links](/convert/deep-links/overview): open your site's links in the app

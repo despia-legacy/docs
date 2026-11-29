@@ -870,7 +870,7 @@ icon: "clock-rotate-left"
 
   Available on all modern iPhones from XS onwards and most Android phones with NFC hardware. On devices without an NFC chip, scheme calls resolve silently.
 
-  Documentation: [NFC](/native-features/nfc).
+  Documentation: NFC.
 
   **Packages:**
 
@@ -1028,7 +1028,7 @@ icon: "clock-rotate-left"
   - **Android refund fallback.** Google Play does not allow in-app refund requests, so configure a `customUrl` management option in the RevenueCat dashboard and route Android users to a `mailto:` link or your support page from the `managementOptionSelected` event. iOS continues to use the native flow.
   - **Fully safe restore pattern.** On `restoreCompleted`, `refundCompleted`, and `dismissed`, re-query the native store with the existing `getpurchasehistory://` scheme and re-run your entitlement check. The event payload's `activeEntitlements` array is informational, the native store query is authoritative.
 
-  Full implementation details, event field reference, and Android refund routing examples are documented in the [in-app purchases reference](/docs/in-app-purchases/reference).
+  Full implementation details, event field reference, and Android refund routing examples are documented in the [in-app purchases reference](/native-features/purchases).
 
   **Packages:**
 

@@ -38,6 +38,81 @@
             ]
           },
           {
+            "group": "Localization",
+            "icon": "language",
+            "pages": [
+              "convert/localization/interface",
+              "convert/localization/store-listings"
+            ]
+          },
+          {
+            "group": "In-app purchases",
+            "icon": "credit-card",
+            "pages": [
+              "convert/purchases/overview",
+              "convert/purchases/revenuecat",
+              "convert/purchases/superwall"
+            ]
+          },
+          {
+            "group": "Push",
+            "icon": "bell",
+            "pages": [
+              "convert/push/broadcasts"
+            ]
+          },
+          {
+            "group": "Insights",
+            "icon": "chart-line",
+            "pages": [
+              "convert/insights/analytics",
+              "convert/insights/reviews"
+            ]
+          },
+          {
+            "group": "Release",
+            "icon": "rocket",
+            "pages": [
+              "convert/release/rejection-guard",
+              "convert/release/release-manager"
+            ]
+          },
+          {
+            "group": "Studio",
+            "icon": "image",
+            "pages": [
+              "convert/studio/screenshots-and-icons"
+            ]
+          },
+          {
+            "group": "Import",
+            "icon": "download",
+            "pages": [
+              "convert/import/from-a-web-app-link"
+            ]
+          },
+          {
+            "group": "Deep links",
+            "icon": "link",
+            "pages": [
+              "convert/deep-links/overview"
+            ]
+          },
+          {
+            "group": "Signing",
+            "icon": "signature",
+            "pages": [
+              "convert/signing/signing-tools"
+            ]
+          },
+          {
+            "group": "Feature requests",
+            "icon": "lightbulb",
+            "pages": [
+              "convert/feature-requests/native-features"
+            ]
+          },
+          {
             "group": "API",
             "icon": "code",
             "pages": [

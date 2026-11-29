@@ -81,7 +81,9 @@
             "group": "Studio",
             "icon": "image",
             "pages": [
-              "convert/studio/screenshots-and-icons"
+              "convert/studio/icon-studio",
+              "convert/studio/screenshot-designer",
+              "convert/studio/test-install"
             ]
           },
           {
@@ -110,6 +112,41 @@
             "icon": "lightbulb",
             "pages": [
               "convert/feature-requests/native-features"
+            ]
+          },
+          {
+            "group": "Team",
+            "icon": "users",
+            "pages": [
+              "convert/team/overview"
+            ]
+          },
+          {
+            "group": "AI for your app",
+            "icon": "sparkle",
+            "pages": [
+              "convert/ai/overview"
+            ]
+          },
+          {
+            "group": "Native files and keys",
+            "icon": "file",
+            "pages": [
+              "convert/native/file-preview-and-plist-keys"
+            ]
+          },
+          {
+            "group": "Custom plugins",
+            "icon": "plug",
+            "pages": [
+              "convert/plugins/custom-native-plugins"
+            ]
+          },
+          {
+            "group": "Web simulator",
+            "icon": "browser",
+            "pages": [
+              "convert/simulator/web-simulator"
             ]
           },
           {

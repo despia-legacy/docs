@@ -1,0 +1,97 @@
+---
+title: "Test install"
+description: "Get testers onto your app with TestFlight on iPhone or Google Play testing on Android, after Convert checks your store account and shows you every step."
+---
+
+The test install tool sets up testers for an iPhone app (TestFlight) or an Android app (Google Play). Each one starts by reading your store account and listing what it would do. You confirm before anything in your store account changes.
+
+<Note>Coming soon. There is no test install page in the editor yet, and the tools below are not available to everyone yet. Where a deployment is not connected to your store account, the answer is `503 not_available_yet` and nothing is changed. One tool exists today that is related: `start_build` uploads a build to TestFlight or Google Play internal testing (see [Builds](/convert/api/reference/builds)).</Note>
+
+You need an App Store Connect key or a Google Play service account linked to the app. See [Credentials](/convert/api/reference/credentials). The App Store key needs App Manager access.
+
+## Where you can do it
+
+| | Editor | Agent | MCP server | API |
+|---|---|---|---|---|
+| Plan TestFlight testing | Coming soon | Coming soon | `plan_testflight_install` | `POST /apps/{app_id}/test-install/testflight/plan` |
+| Start TestFlight testing | Coming soon | Coming soon, after you approve | `start_testflight_install`, two calls | `POST /apps/{app_id}/test-install/testflight` |
+| Plan Google Play testing | Coming soon | Coming soon | `plan_play_install` | `POST /apps/{app_id}/test-install/play/plan` |
+| Start Google Play testing | Coming soon | Coming soon, after you approve | `start_play_install`, two calls | `POST /apps/{app_id}/test-install/play` |
+| Check the personal-account rule | Coming soon | Coming soon | `check_play_testing_requirements` | `POST /studio/play/testing-requirements` |
+
+Paths are under `https://convert.despia.com/api/v1`.
+
+| Tool | Scope | Two calls |
+|---|---|---|
+| `plan_testflight_install`, `plan_play_install`, `check_play_testing_requirements` | `read` | no |
+| `start_testflight_install`, `start_play_install` | `publish` | yes |
+
+A plan reads your store account and changes nothing. A start changes your store account, so it needs a token with `publish` (see [Access tokens](/convert/api/tokens)). The first call answers `428 confirmation_required` and the preview is the plan: every step it would take. Repeat the call with `confirm` set to the `confirmation_id` to apply it.
+
+What each surface does not have:
+
+- The MCP server and the API return the link and the QR data. They do not draw a QR code: draw it yourself, or use the editor.
+- No surface can return the opt-in link of Google Play's internal testing track, because Google's API does not give it out. See below.
+
+## iPhone (TestFlight)
+
+`plan_testflight_install` shows:
+
+- your newest build and its processing state
+- the tester groups found
+- the steps it would take, each in a sentence
+- blockers, which stop it: no app in App Store Connect, no build, an expired build, missing export compliance, a missing beta description, or a build that failed processing
+- warnings
+
+The status tells you what to do: ready, waiting for Apple to process the build (about 10 to 15 minutes, then check again), blocked, or nothing to do because it is already set up.
+
+Options:
+
+- **Internal testers.** Their emails, up to 100. They must already be users of your App Store Connect account. If one is not, the refusal text from the store is shown. You can name the group.
+- **Public link.** Switch it on, with an optional limit of 1 to 10,000 testers. You get a link you can copy and QR data to draw a code that the iPhone camera can scan, and a status of waiting for review, in review or approved.
+- A specific build or pre-release version, if you do not want the newest.
+
+<Note>A public link goes to an external group. Apple reviews the first build (Beta App Review) before outside testers can install it, usually within a day. Internal testers get the build at once, with no review.</Note>
+
+`start_testflight_install` creates the internal group, adds the build and the testers, and, if you asked, opens the public link and submits the build for Beta App Review. If the build is still processing it answers `409 build_processing`; if a blocker remains it answers `409 install_blocked`. Both carry the plan.
+
+## Android (Google Play)
+
+Choose a route in `plan_play_install` and `start_play_install` with `route`:
+
+- **Internal testing track** (`internal_track`). Releases a version already uploaded to Play (`version_code`) to the internal testing track, for testers you list by Google Group email (up to 20 groups). You can add release notes per language. Convert cannot return the opt-in link. Open Play Console, go to Testing, Internal testing, then the Testers tab, and copy the link there. Convert never makes one up.
+- **Instant link** (`internal_app_sharing`). Uploads the build from Despia (give the `build_id`) and returns a download link and QR data now. There is no review. The link is valid for 60 days and up to 100 people can download. Testers must be signed in to Google Play and have internal app sharing turned on in the Play Store settings.
+
+You can say whether this is a personal Google Play developer account (`account` with `type` personal or organization, and when it was created). Personal accounts created after 13 Nov 2023 need 12 testers opted in for 14 days in a row before you can apply for production access. The instant link and internal testers do not count towards this. The plan shows this as the first warning. `check_play_testing_requirements` answers whether the rule applies without contacting your store account.
+
+If the store refuses part of the change, you see its message and the steps already applied, and you plan again to check everything.
+
+## Example
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/test-install/testflight/plan \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"internal":{"testers":[{"email":"tester@example.com"}]},"public_link":{"limit":100}}'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "plan_play_install",
+    "arguments": { "app_id": "<app id>", "route": "internal_app_sharing", "build_id": "<build id>" }
+  }
+}
+```
+
+## Related
+
+- [Builds](/convert/api/reference/builds)
+- [Release manager](/convert/release/release-manager)
+- [Screenshot designer](/convert/studio/screenshot-designer) and [Icon studio](/convert/studio/icon-studio)
+- [Agent](/convert/agent/overview)

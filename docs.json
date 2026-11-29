@@ -42,7 +42,19 @@
             "pages": [
               "convert/api/overview",
               "convert/api/tokens",
-              "convert/api/mcp"
+              "convert/api/errors",
+              "convert/api/mcp",
+              {
+                "group": "Reference",
+                "icon": "book",
+                "pages": [
+                  "convert/api/reference/apps",
+                  "convert/api/reference/extensions",
+                  "convert/api/reference/builds",
+                  "convert/api/reference/credentials",
+                  "convert/api/reference/account"
+                ]
+              }
             ]
           }
         ]

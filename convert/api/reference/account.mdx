@@ -1,0 +1,577 @@
+---
+title: "Account, tokens and audit"
+description: "The caller, workspaces, access tokens, the audit log and reseller customers."
+---
+
+All paths are under `https://convert.despia.com/api/v1`. See [errors](/convert/api/errors) for the error shape and codes.
+
+## Who is calling
+
+`GET /api/v1/me`  
+Scope: `read`. MCP tool: `whoami`. Operation id: `getMe`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The caller. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/me \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "whoami",
+    "arguments": {}
+  }
+}
+```
+
+## List workspaces
+
+`GET /api/v1/workspaces`  
+Scope: `read`. MCP tool: `list_workspaces`. Operation id: `listWorkspaces`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of workspaces. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_workspaces",
+    "arguments": {}
+  }
+}
+```
+
+## Create a workspace
+
+`POST /api/v1/workspaces`  
+Scope: `write`. MCP tool: `create_workspace`. Operation id: `createWorkspace`.
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | yes |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `201` | Created. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "create_workspace",
+    "arguments": {}
+  }
+}
+```
+
+## Get a workspace
+
+`GET /api/v1/workspaces/{workspace_id}`  
+Scope: `read`. MCP tool: `get_workspace`. Operation id: `getWorkspace`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The workspace. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_workspace",
+    "arguments": {}
+  }
+}
+```
+
+## Rename a workspace
+
+`PATCH /api/v1/workspaces/{workspace_id}`  
+Scope: `write`. MCP tool: `update_workspace`. Operation id: `updateWorkspace`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | yes |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | Renamed. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+
+```bash
+curl -X PATCH https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "update_workspace",
+    "arguments": {}
+  }
+}
+```
+
+## Delete an empty workspace
+
+`DELETE /api/v1/workspaces/{workspace_id}`  
+Scope: `admin`. MCP tool: `delete_workspace`. Operation id: `deleteWorkspace`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "delete_workspace",
+    "arguments": {}
+  }
+}
+```
+
+## List access tokens
+
+`GET /api/v1/tokens`  
+Scope: `admin`. MCP tool: `list_tokens`. Operation id: `listTokens`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of tokens. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/tokens \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_tokens",
+    "arguments": {}
+  }
+}
+```
+
+## Create an access token
+
+`POST /api/v1/tokens`  
+Scope: `admin (fresh editor session for credentials, publish, admin)`. MCP tool: none (REST only). Operation id: `createToken`.
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | yes |
+| `scopes` | array of enum: read, write, credentials, publish, admin | yes |
+| `workspace_ids` | array of string | no |
+| `expires_at` | string | no |
+| `reseller_id` | string | no |
+
+Send an `Idempotency-Key` header (required).
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `201` | Created. `token` is shown only here. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `429` | `rate_limited`. |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/tokens \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+## Rotate an access token
+
+`POST /api/v1/tokens/{token_id}/rotate`  
+Scope: `admin`. MCP tool: none (REST only). Operation id: `rotateToken`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `token_id` | path | string | yes |
+
+Send an `Idempotency-Key` header (required).
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `201` | The new token, shown once. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/tokens/$TOKEN_ID/rotate \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)"
+```
+
+## Revoke an access token
+
+`DELETE /api/v1/tokens/{token_id}`  
+Scope: `admin`. MCP tool: `revoke_token`. Operation id: `revokeToken`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `token_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+| `reason` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `204` | Revoked. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/tokens/$TOKEN_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revoke_token",
+    "arguments": {}
+  }
+}
+```
+
+## Revoke every token of the principal
+
+`POST /api/v1/tokens/revoke-all`  
+Scope: `admin`. MCP tool: `revoke_all_tokens`. Operation id: `revokeAllTokens`.
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | How many were revoked. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/tokens/revoke-all \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revoke_all_tokens",
+    "arguments": {}
+  }
+}
+```
+
+## List audit events
+
+`GET /api/v1/audit`  
+Scope: `admin`. MCP tool: `list_audit_events`. Operation id: `listAuditEvents`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+| `token_id` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of audit events, newest first. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/audit \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_audit_events",
+    "arguments": {}
+  }
+}
+```
+
+## List the reseller's customer workspaces
+
+`GET /api/v1/reseller/customers`  
+Scope: `read (reseller token)`. MCP tool: `list_reseller_customers`. Operation id: `listResellerCustomers`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of customer workspaces. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/reseller/customers \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_reseller_customers",
+    "arguments": {}
+  }
+}
+```
+
+## Create a customer workspace
+
+`POST /api/v1/reseller/customers`  
+Scope: `write (reseller token)`. MCP tool: `create_reseller_customer`. Operation id: `createResellerCustomer`.
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | yes |
+| `external_ref` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `201` | Created. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/reseller/customers \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "create_reseller_customer",
+    "arguments": {}
+  }
+}
+```

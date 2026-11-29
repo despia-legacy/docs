@@ -1,0 +1,259 @@
+---
+title: "Builds"
+description: "Quotes, store pre-checks and builds."
+---
+
+All paths are under `https://convert.despia.com/api/v1`. See [errors](/convert/api/errors) for the error shape and codes.
+
+## List the app's builds
+
+`GET /api/v1/apps/{app_id}/builds`  
+Scope: `read`. MCP tool: `list_builds`. Operation id: `listBuilds`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of builds, newest first. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/builds \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_builds",
+    "arguments": {}
+  }
+}
+```
+
+## Start a build (the store upload)
+
+`POST /api/v1/apps/{app_id}/builds`  
+Scope: `publish`. MCP tool: `start_build`. Operation id: `startBuild`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `platform` | enum: ios, android | yes |
+| `version` | string | no |
+| `bypass_version` | string/null | no |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header (required).
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `202` | Started. Follow it with `getBuild` or the job events. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `402` | `insufficient_credits`. `details` has the balance and the charge. |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/builds \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "start_build",
+    "arguments": {}
+  }
+}
+```
+
+## Quote a build
+
+`GET /api/v1/apps/{app_id}/builds/quote`  
+Scope: `read`. MCP tool: `quote_build`. Operation id: `quoteBuild`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `platform` | query | enum: ios, android | yes |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The quote. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/builds/quote \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "quote_build",
+    "arguments": {}
+  }
+}
+```
+
+## Get a build with its steps
+
+`GET /api/v1/builds/{build_id}`  
+Scope: `read`. MCP tool: `get_build`. Operation id: `getBuild`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `build_id` | path | string | yes |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The build. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/builds/$BUILD_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_build",
+    "arguments": {}
+  }
+}
+```
+
+## Check the store listing exists
+
+`GET /api/v1/apps/{app_id}/checks/listing`  
+Scope: `read`. MCP tool: `check_store_listing`. Operation id: `checkStoreListing`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `platform` | query | enum: ios, android | yes |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The check. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/checks/listing \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "check_store_listing",
+    "arguments": {}
+  }
+}
+```
+
+## Check the Apple bundle IDs and capabilities
+
+`GET /api/v1/apps/{app_id}/checks/bundles`  
+Scope: `read`. MCP tool: `check_bundles`. Operation id: `checkBundles`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `platform` | query | enum: ios, android | yes |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The check. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/checks/bundles \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "check_bundles",
+    "arguments": {}
+  }
+}
+```

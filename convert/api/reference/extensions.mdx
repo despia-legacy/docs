@@ -1,0 +1,299 @@
+---
+title: "Extensions"
+description: "Install and configure extension packages on an app."
+---
+
+All paths are under `https://convert.despia.com/api/v1`. See [errors](/convert/api/errors) for the error shape and codes.
+
+## List the feature library
+
+`GET /api/v1/features`  
+Scope: `read`. MCP tool: `list_feature_catalog`. Operation id: `listFeatureCatalog`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of catalog features, by sort_order. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/features \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_feature_catalog",
+    "arguments": {}
+  }
+}
+```
+
+## List the app's installed features
+
+`GET /api/v1/apps/{app_id}/features`  
+Scope: `read`. MCP tool: `list_app_features`. Operation id: `listAppFeatures`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of installed features. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/features \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_app_features",
+    "arguments": {}
+  }
+}
+```
+
+## Install a feature
+
+`POST /api/v1/apps/{app_id}/features/{key}`  
+Scope: `write`. MCP tool: `install_feature`. Operation id: `installFeature`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `key` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `config` | object | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `201` | Installed. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `410` | `feature_retired`, or an expired or used upload link (`upload_expired`). |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `503` | `not_available_yet`: the backend for this operation is not built yet (features until D's functions land), or `audit_unavailable`: the pre-action audit row could not be written, so nothing was done. |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/features/$KEY \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "install_feature",
+    "arguments": {}
+  }
+}
+```
+
+## Change an installed feature's values
+
+`PATCH /api/v1/apps/{app_id}/features/{key}`  
+Scope: `write`. MCP tool: `update_feature`. Operation id: `updateFeature`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `key` | path | string | yes |
+| `If-Match` | header | string | no |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `config` | object | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | Changed. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `412` | `etag_mismatch`: someone changed it since your GET. Read again and retry. |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `503` | `not_available_yet`: the backend for this operation is not built yet (features until D's functions land), or `audit_unavailable`: the pre-action audit row could not be written, so nothing was done. |
+
+```bash
+curl -X PATCH https://convert.despia.com/api/v1/apps/$APP_ID/features/$KEY \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "update_feature",
+    "arguments": {}
+  }
+}
+```
+
+## Uninstall a feature
+
+`DELETE /api/v1/apps/{app_id}/features/{key}`  
+Scope: `write`. MCP tool: `uninstall_feature`. Operation id: `uninstallFeature`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `key` | path | string | yes |
+| `If-Match` | header | string | no |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | Uninstalled. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `412` | `etag_mismatch`: someone changed it since your GET. Read again and retry. |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `503` | `not_available_yet`: the backend for this operation is not built yet (features until D's functions land), or `audit_unavailable`: the pre-action audit row could not be written, so nothing was done. |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/apps/$APP_ID/features/$KEY \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "uninstall_feature",
+    "arguments": {}
+  }
+}
+```
+
+## Move a native feature to a newer version
+
+`POST /api/v1/apps/{app_id}/features/{key}/upgrade`  
+Scope: `write`. MCP tool: `upgrade_feature`. Operation id: `upgradeFeature`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `key` | path | string | yes |
+| `If-Match` | header | string | no |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `to_version` | integer | yes |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | Upgraded. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `412` | `etag_mismatch`: someone changed it since your GET. Read again and retry. |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `503` | `not_available_yet`: the backend for this operation is not built yet (features until D's functions land), or `audit_unavailable`: the pre-action audit row could not be written, so nothing was done. |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/features/$KEY/upgrade \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "upgrade_feature",
+    "arguments": {}
+  }
+}
+```

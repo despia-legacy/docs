@@ -39,3 +39,9 @@ The response contains the token once. Never put a token in a URL or query string
 - `DELETE /tokens/{token_id}` revokes a token and every token it created. From a token this takes two calls (preview, then confirm).
 - `POST /tokens/revoke-all` revokes all of them.
 - `GET /audit` lists what each token did.
+
+## Reference
+
+- Operations: [Account, tokens and audit](/convert/api/reference/account) covers creating, listing, rotating and revoking tokens and reading the audit log.
+- Errors: [Errors](/convert/api/errors).
+- MCP: tokens cannot be created through the MCP server. Create them in the editor or with the REST API.

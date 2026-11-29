@@ -1,0 +1,371 @@
+---
+title: "Apps"
+description: "Create and change apps, their settings and assets."
+---
+
+All paths are under `https://convert.despia.com/api/v1`. See [errors](/convert/api/errors) for the error shape and codes.
+
+## List apps
+
+`GET /api/v1/apps`  
+Scope: `read`. MCP tool: `list_apps`. Operation id: `listApps`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | query | string | no |
+| `archived` | query | boolean | no |
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of apps. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/apps \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_apps",
+    "arguments": {}
+  }
+}
+```
+
+## Create an app
+
+`POST /api/v1/apps`  
+Scope: `write`. MCP tool: `create_app`. Operation id: `createApp`.
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | yes |
+| `start_url` | string | yes |
+| `built_with` | enum: base44, lovable, replit, other | no |
+| `built_with_other` | string | no |
+| `workspace_id` | string | yes |
+| `bundle_id` | string | yes |
+| `sanitize_bundle` | boolean | no |
+
+Send an `Idempotency-Key` header (required).
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `201` | Created; the full config. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "create_app",
+    "arguments": {}
+  }
+}
+```
+
+## Get an app's config
+
+`GET /api/v1/apps/{app_id}`  
+Scope: `read`. MCP tool: `get_app`. Operation id: `getApp`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The config. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_app",
+    "arguments": {}
+  }
+}
+```
+
+## Change an app's config
+
+`PATCH /api/v1/apps/{app_id}`  
+Scope: `write`. MCP tool: `update_app`. Operation id: `updateApp`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `If-Match` | header | string | no |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | no |
+| `version` | string | no |
+| `bundle_id` | string | no |
+| `package_name` | string | no |
+| `apple_app_id` | string/number/null | no |
+| `start_url` | string | no |
+| `host_url` | string | no |
+| `platforms` | object | no |
+| `splash_screen` | object | no |
+| `offline_config` | object | no |
+| `link_handling_config` | object | no |
+| `fullscreen` | boolean | no |
+| `safearea_zone` | boolean | no |
+| `prevent_zoom` | boolean | no |
+| `prevent_sleep` | boolean | no |
+| `swipe_navigation` | boolean | no |
+| `app_feedback` | boolean | no |
+| `disable_tracking` | boolean | no |
+| `ui_theme_config` | object | no |
+| `view_config` | object | no |
+| `pull_to_refresh` | object | no |
+| `loading_spinner_color` | string | no |
+| `welcome_dialog` | object | no |
+| `environment` | object | no |
+| `in_app_purchase_config` | object | no |
+| `usage_descriptions` | object | no |
+| `smart_widget` | object | no |
+| `appclip` | object | no |
+| `onesignal_config` | object | no |
+| `revenuecat` | object | no |
+| `admob` | object | no |
+| `posthog` | object | no |
+| `appsflyer` | object | no |
+| `clerk` | object | no |
+| `health_data` | object | no |
+| `nfc` | object | no |
+| `bluetooth` | object | no |
+| `shortcuts` | array of object | no |
+| `storage_config` | object | no |
+| `built_with` | enum: base44, lovable, replit, other | no |
+| `built_with_other` | string | no |
+| `icon` | any | no |
+| `round_icon` | any | no |
+| `android_push_icon` | any | no |
+| `ios_dev_team` | any | no |
+| `android_dev_team` | any | no |
+| `android_keystore` | any | no |
+| `tv` | object | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The saved config. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `412` | `etag_mismatch`: someone changed it since your GET. Read again and retry. |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+
+```bash
+curl -X PATCH https://convert.despia.com/api/v1/apps/$APP_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "update_app",
+    "arguments": {}
+  }
+}
+```
+
+## Archive an app
+
+`DELETE /api/v1/apps/{app_id}`  
+Scope: `write`. MCP tool: `archive_app`. Operation id: `deleteApp`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `204` | Archived. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/apps/$APP_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "archive_app",
+    "arguments": {}
+  }
+}
+```
+
+## Replace the icon, splash GIF or Android round icon
+
+`PUT /api/v1/apps/{app_id}/assets/{kind}`  
+Scope: `write`. MCP tool: `upload_app_asset`. Operation id: `uploadAppAsset`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `kind` | path | enum: icon, splash, round_icon | yes |
+
+**Body** (`multipart/form-data`)
+
+| Field | Type | Required |
+|---|---|---|
+| `file` | string | yes |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The stored file. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+
+```bash
+curl -X PUT https://convert.despia.com/api/v1/apps/$APP_ID/assets/$KIND \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "upload_app_asset",
+    "arguments": {}
+  }
+}
+```
+
+## List the editable settings
+
+`GET /api/v1/settings/catalog`  
+Scope: `read`. MCP tool: `get_settings_catalog`. Operation id: `getSettingsCatalog`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of setting definitions. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/settings/catalog \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_settings_catalog",
+    "arguments": {}
+  }
+}
+```

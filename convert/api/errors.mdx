@@ -1,0 +1,43 @@
+---
+title: "Errors"
+description: "The one error shape and every stable error code."
+---
+
+Every error has the same shape:
+
+```json
+{
+  "code": "validation_failed",
+  "message": "The request is not valid.",
+  "errors": [{ "path": "/body/name", "message": "is required" }],
+  "request_id": "..."
+}
+```
+
+`code` is stable: write your code against it, not against `message`. `errors` points at the fields at fault. `preview` and `confirmation_id` come with `confirmation_required` and `preview_changed`. `details` carries code-specific facts, for example the balance and the charge with `insufficient_credits`.
+
+| Status | Codes |
+|---|---|
+| 400 | `invalid_json`, `invalid_body`, `invalid_path`, `rejected` |
+| 401 | `unauthenticated`, `fresh_session_required` (sign in to the editor again, then retry) |
+| 402 | `insufficient_credits` |
+| 403 | `insufficient_scope` (names the missing scope), `scope_escalation` (a token asked for more than it holds), `forbidden`, `session_required`, `session_only`, `staff_account`, `not_reseller_member`, `not_reseller_token` |
+| 404 | `not_found` (also returned for things the token cannot see) |
+| 405 | `method_not_allowed` |
+| 409 | `already_installed`, `already_issued`, `app_has_licenses`, `build_running`, `confirmation_invalid`, `preview_changed`, `idempotency_in_flight`, `idempotency_uncertain`, `keystore_exists`, `workspace_not_empty` |
+| 410 | `upload_expired` |
+| 412 | `etag_mismatch` (read again, then retry with the new ETag) |
+| 413 | `too_large` |
+| 415 | `unsupported_media_type` |
+| 422 | `validation_failed`, `idempotency_mismatch`, `apple_key_rejected`, `play_key_rejected`, `credential_leaf_refused`, `file_leaf_refused` |
+| 428 | `confirmation_required` |
+| 429 | `rate_limited` (wait `Retry-After` seconds) |
+| 500 | `internal_error` |
+| 503 | `audit_unavailable` (the action is refused when it cannot be recorded), `not_available_yet` |
+
+## Retrying safely
+
+- Send an `Idempotency-Key` on writes. The same key with the same request returns the first result with `Idempotent-Replayed: true`. The same key with a different request is `422 idempotency_mismatch`.
+- `409 idempotency_in_flight`: the first request is still running; wait and retry.
+- `409 idempotency_uncertain`: an outside effect started and the call then failed. Check the result (for a build, list the builds) before trying again. It never starts a second build.
+- A response that issued a token is stored without the token, so a replay answers `409 already_issued`.

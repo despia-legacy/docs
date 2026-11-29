@@ -3,71 +3,104 @@ title: "In-app purchases"
 description: "Define your products once and create them in the App Store, Google Play, RevenueCat and Superwall."
 ---
 
-<Note>Not live yet. Everything on this page is being built and is not available in production.</Note>
-
 In-app purchases normally mean entering the same product several times: once in App Store Connect, once in Google Play, and again in RevenueCat or Superwall. Convert lets you describe each product once and then creates it everywhere you choose.
+
+<Note>Coming soon. The product tools on this page are built but are not switched on yet, so they are not available in production. The [RevenueCat](/convert/purchases/revenuecat) connection and its own tools are separate and are available.</Note>
+
+## Where you can do it
+
+| | Editor | Agent | MCP server | API |
+|---|---|---|---|---|
+| List and define products | Coming soon | Coming soon | `list_products`, `define_product` | `GET` and `PUT` routes below |
+| Create in the stores and providers | Coming soon | Coming soon | `create_in_stores` (two calls) | `POST` route below |
+| Read status back, bring in existing products | Coming soon | Coming soon | `sync_products`, `pull_iap_products` | `POST` routes below |
+| Export a StoreKit file | Not available | Not available | `export_storekit` | `GET` route below |
+| Choose RevenueCat and Superwall targets | Coming soon | Coming soon | `set_iap_targets` | `PUT` route below |
+| Connect or disconnect Superwall | Coming soon | Not available | `create_iap_connect_link`, `get_iap_connect_link`, `disconnect_iap_provider` | routes below |
+
+- **Editor.** There is no products screen yet.
+- **Agent.** The agent does not have these tools yet. It is never given store credentials or a provider key, so connecting Superwall stays with you, see [Agent](/convert/agent/overview). When the agent can create products, the two-call confirmation will appear as an approval card.
+- **MCP server and API.** Every tool is also an API operation of the same name. See the [MCP server](/convert/api/mcp) and [access tokens](/convert/api/tokens).
 
 ## How it works
 
 1. **Define a product.** Give it an id, a type, a price and a name and description for each language your app supports. This changes only Convert. Nothing reaches a store yet.
-2. **Preview.** Ask Convert to create the product in the stores. The first call changes nothing and returns a preview of every step and anything that is blocked.
+2. **Preview.** Ask Convert to create the product. The first call changes nothing and returns a preview of every step for every destination, and anything that is blocked.
 3. **Confirm.** Send the same call again with the confirmation id. Convert creates the product in App Store Connect and Google Play, then registers it with RevenueCat and Superwall, in that order, because those two need the product to exist in the store first.
 4. **Sync.** Read the status of every product back from the stores and providers whenever you like. Sync writes nothing to a store.
 
-Anything Convert cannot send is blocked and named in the preview. It is never guessed. Examples are a missing store app id, a price the store has no price point for, or a change the store does not allow on an existing product.
+Anything Convert cannot send is blocked and named in the preview. It is never guessed. Examples are a missing store app id, a price the store has no price point for, a RevenueCat or Superwall project that has not been chosen yet, or a change the store does not allow on an existing product.
+
+Steps already done are remembered. Asking again with nothing changed sends nothing, and a product that stopped part-way continues from where it stopped. A product is created only for the destinations you name (`targets`). If you name none, Convert uses the stores that have linked credentials, plus every RevenueCat and Superwall target you have set up.
 
 ## What a product has
 
 | Field | Notes |
 |---|---|
-| Product id | Your own key for the product. |
-| Type | Auto-renewing subscription, non-renewing subscription, consumable or non-consumable. |
-| Period | For subscriptions only: 1 week, 1 month, 2 months, 3 months, 6 months or 1 year. One-time products have no period. |
-| Subscription group | Auto-renewing subscriptions need a group. The first time you use a group you also give the name App Store Connect shows. |
-| Price | A base price in one currency, plus optional prices for particular countries. |
-| Texts | A display name and description for each language. They follow the languages your app has enabled. |
-| Introductory offer | Optional. |
+| Product id (`product_key`) | Your own key for the product. Letters, digits, `.`, `_` and `-`, up to 200 characters. Google Play is stricter: lowercase letters, digits, `_` and `.`, and up to 40 characters for a subscription. |
+| Type | `auto_renewable`, `non_renewing`, `consumable` or `non_consumable`. Fixed once the product exists. |
+| Period | For auto-renewing subscriptions: 1 week, 1 month, 2 months, 3 months, 6 months or 1 year. One-time products have no period. Fixed once the product exists in a store. |
+| Subscription group | Auto-renewing subscriptions need a group key. The first time you use a group you also give the name App Store Connect shows. |
+| Price | A base price in one currency (`amount_micros`: 9.99 is 9990000), plus optional prices for particular countries. Other countries keep the base price: Google Play converts it, and the App Store prices a base country and equalizes the rest. |
+| Texts | A display name and description for each language. They must include the default language and, when your app declares its languages, only those. Google Play limits: a description of 200 characters, and a one-time product title of 55. |
+| Introductory offer | Optional, auto-renewing subscriptions only: a free trial, pay as you go or pay up front. A paid offer needs its price and the country it is in. |
 | Family sharing and review note | Optional. |
-| Entitlements and offerings | Optional. They are created in RevenueCat when you have connected it. |
+| Entitlements and offerings | Optional. They are created in RevenueCat, and the entitlements in Superwall, when those are set up. |
+
+A price must be a whole number of the currency's smallest unit for Superwall, which takes whole units only.
 
 ## Stores and providers
 
 | Destination | What Convert does there | Needs |
 |---|---|---|
-| App Store Connect | Creates the subscription or product, its texts and its price. | Your Apple store credentials linked to the app |
-| Google Play | Creates the subscription or product, its texts and its prices. | Your Google store credentials linked to the app |
-| RevenueCat | Registers the product and creates entitlements and offerings. | A [RevenueCat connection](/convert/purchases/revenuecat) |
-| Superwall | Registers the product. | A [Superwall connection](/convert/purchases/superwall) |
+| App Store Connect | Creates the subscription group, subscription or purchase, its texts, its prices, its availability and any introductory offer. | Your Apple store credentials linked to the app, and the app's App Store app id |
+| Google Play | Creates the subscription or one-time product, its texts and prices, turns on its base plan or purchase option, and adds any introductory offer. | Your Google store credentials linked to the app, and the app's package name |
+| RevenueCat | Registers the product, and creates its entitlements, offerings and packages. | A [RevenueCat connection](/convert/purchases/revenuecat), and a project and app chosen with `set_iap_targets` |
+| Superwall | Registers the product and its entitlements. | A [Superwall connection](/convert/purchases/superwall), and a project and application chosen with `set_iap_targets` |
 
 Store credentials are managed as described in [Credentials](/convert/api/reference/credentials). Without a linked store credential, Convert does not call that store.
 
-<Warning>Google Play only shows billing features and products after a build that includes billing has been published to a track, internal testing included. Publish one first.</Warning>
+Things the preview tells you about:
+
+- Changing the countries a live subscription is available in can remove it from some of them. The preview names the territories before you confirm.
+- Google Play describes an introductory offer as an offer on the base plan with one phase. Superwall describes it as a number of free days. Convert converts it and notes this in the preview.
+- A prepaid Google Play product cannot have an introductory offer.
+- Something already created with other values and that the store does not let you change in place is blocked. Change it in the store.
+
+<Warning>Google only shows billing features and products in Play Console after a build that includes billing has been published to a track, internal testing included. Convert does not check this. Publish one first.</Warning>
 
 ## Bring in products you already have
 
-If your products already exist in the stores, you can read them into Convert. A new key creates the product in Convert. Any product is linked to its store object, so the next create changes it instead of creating a second copy. This never overwrites a product you already defined in Convert and writes nothing to a store. A dry run reports what would happen without saving anything.
+If your products already exist in the stores, `pull_iap_products` reads them into Convert. A new key creates the product in Convert. Any product is linked to its store object, so the next create changes it instead of creating a second copy. This never overwrites a product you already defined in Convert and writes nothing to a store. A dry run reports what would happen without saving anything.
 
 ## Test on your own device
 
-Convert can export your products as an Xcode StoreKit configuration file for local testing. It is read only.
+`export_storekit` returns your products as an Xcode StoreKit configuration file for local testing. It is read only.
 
 ## Tools and operations
 
-Each tool below is both an API operation and an MCP tool of the same name. See the [MCP server](/convert/api/mcp) and [access tokens](/convert/api/tokens).
+Each tool below is both an API operation and an MCP tool of the same name. Paths are under `https://convert.despia.com/api/v1`.
 
-| Tool | Scope | Two calls | What it does |
-|---|---|---|---|
-| `list_products` | `read` |  | List products with their texts, entitlements, offerings and sync state at each store and provider |
-| `define_product` | `write` |  | Define or change a product in Convert only |
-| `create_in_stores` | `publish` | yes | Create a product in the stores, then in RevenueCat and Superwall |
-| `sync_products` | `write` |  | Read status back from the stores and providers |
-| `pull_iap_products` | `write` |  | Bring in the products the stores already hold |
-| `export_storekit` | `read` |  | Export a StoreKit configuration file |
-| `set_iap_targets` | `write` |  | Choose which RevenueCat or Superwall project and app receive a store's products |
-| `create_iap_connect_link` | `credentials` |  | Make a secure page where you paste a Superwall key |
-| `get_iap_connect_link` | `read` |  | Check whether that page was used |
-| `disconnect_iap_provider` | `credentials` | yes | Remove the stored Superwall key |
+| Tool | Route | Scope | Two calls | What it does |
+|---|---|---|---|---|
+| `list_products` | `GET /apps/{app_id}/iap/products` | `read` |  | List products with their texts, entitlements, offerings and sync state at each store and provider |
+| `define_product` | `PUT /apps/{app_id}/iap/products/{product_key}` | `write` |  | Define or change a product in Convert only |
+| `create_in_stores` | `POST /apps/{app_id}/iap/products/{product_key}/create-in-stores` | `publish` | yes | Create a product in the stores, then in RevenueCat and Superwall |
+| `sync_products` | `POST /apps/{app_id}/iap/sync` | `write` |  | Read status back from the stores and providers |
+| `pull_iap_products` | `POST /apps/{app_id}/iap/import` | `write` |  | Bring in the products the stores already hold |
+| `export_storekit` | `GET /apps/{app_id}/iap/export/storekit` | `read` |  | Export a StoreKit configuration file |
+| `set_iap_targets` | `PUT /apps/{app_id}/iap/targets/{provider}/{store}` | `write` |  | Choose which RevenueCat or Superwall project and app receive a store's products |
+| `create_iap_connect_link` | `POST /workspaces/{workspace_id}/iap/connect-links` | `credentials` |  | Make a secure page where you paste a Superwall key |
+| `get_iap_connect_link` | `GET /iap-connect-links/{link_id}` | `read` |  | Check whether that page was used |
+| `disconnect_iap_provider` | `DELETE /workspaces/{workspace_id}/iap/connections/{provider}` | `credentials` | yes | Remove the stored Superwall key |
+
+`create_in_stores` needs an `idempotency_key` (the `Idempotency-Key` header in the API). `{provider}` is `revenuecat` or `superwall` for targets, and `superwall` for disconnecting. `{store}` is `app_store` or `play_store`.
 
 The RevenueCat connection and its products, entitlements and offerings have their own tools, listed on the [RevenueCat page](/convert/purchases/revenuecat).
 
-<Note>The in-editor [agent](/convert/agent/overview) is never given store credentials or your RevenueCat connection. Connect those yourself.</Note>
+## What each surface lacks
+
+- **Editor:** every screen on this page.
+- **Agent:** every tool on this page, and it can never connect a provider or touch store credentials.
+- **MCP server and API:** nothing in the list is missing, but the whole set is not switched on yet.
+- **Every surface:** there is no operation to delete or archive a product, to change a product's period or type after it exists in a store, or to create a Superwall paywall or campaign.

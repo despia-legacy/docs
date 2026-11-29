@@ -1,33 +1,52 @@
 ---
 title: "Deep links"
-description: "Make links to your website open your app. Convert writes the two files and checks your domain; you publish them on your own site."
+description: "Make links to your website open your app, on any host. Convert writes the two files and checks your domain; you publish them on your own site."
 ---
-
-<Note>Not live yet. Deep links setup and the domain check are still being finished. This page describes how they are meant to work, and some details may change.</Note>
 
 A deep link is a normal web link, such as `https://your-shop.com/products/42`, that opens your app instead of the browser when the app is installed. Apple calls them universal links and Google calls them app links. Both work the same way: your website publishes a small file that says which app may open its links.
 
+<Note>Coming soon. Deep link setup, the domain check and the route recommendation are built but are not switched on yet, so they are not available in production. Opening a pull request on your repository needs a GitHub connection that is not set up on this deployment yet.</Note>
+
 ## Despia does not host these files
 
-Convert writes the exact files for your app. **You publish them on your own domain.** Despia hosts nothing for you and never asks for access to your DNS. You do not need a code repository: you only need a way to put two files at fixed addresses on your site.
+Convert writes the exact files for your app. **You publish them on your own domain.** Despia hosts nothing for you and never asks for access to your DNS. You do not need a code repository: you only need a way to put two files at fixed addresses on your site, on any host that can serve them.
+
+## Where you can do it
+
+| | Editor | Agent | MCP server | API |
+|---|---|---|---|---|
+| Recommend which paths open the app | Coming soon | Coming soon | `recommend_app_links` | `POST /apps/{app_id}/app-links/recommend` |
+| Get the two files, the app lines and the steps | Coming soon | Coming soon | `get_app_link_files` | `POST /apps/{app_id}/app-links/files` |
+| Check your live domain | Coming soon | Coming soon | `check_app_links` | `POST /apps/{app_id}/app-links/check` |
+| Open a pull request on your repository | Coming soon | Coming soon | The GitHub tools below | The GitHub routes below |
+
+- **Editor.** There is no **Open links in your app** panel yet. It is planned in the app's settings under **Links**.
+- **Agent.** The agent does not have these tools yet. When it does, it can do all of this in chat: recommend paths, get the files, hand you a prompt for your own coding tool, and check the domain until both files pass. Making files changes nothing in your project and nothing on your site. See [Agent](/convert/agent/overview).
+- **MCP server and API.** Each operation is both. Paths are under `https://convert.despia.com/api/v1`. See [access tokens](/convert/api/tokens).
 
 ## 1. Get your files
 
-Open the **Open links in your app** panel in the editor (in the app's settings, under **Links**), or ask the agent. Enter:
+Call `get_app_link_files` with your domain, or ask the agent. You give:
 
-- **Your domain.** If you paste a full address, Convert keeps only the host.
-- **Paths that open the app** and **paths that never do**, optional. Each path starts with a slash. Leave both empty to open the app for every path.
-- **Also for passwords and passkeys**, optional. Switch it on if the app uses saved passwords or passkeys for this domain.
-- **More SHA-256 fingerprints**, optional. If you use Play App Signing, add the app signing key from Play Console, because Google signs the store build with its own key. See [Signing tools](/convert/signing/signing-tools).
+- **Your domain** (`domain`). If you pass a full address, Convert keeps only the host.
+- **Paths that open the app** (`paths`) and **paths that never do** (`exclude_paths`), optional. Each path starts with a slash. Leave both empty to open the app for every path. Apple reads the rules in order and the first match wins, so exclusions are written first.
+- **Also for passwords and passkeys** (`webcredentials`), optional. Switch it on if the app uses saved passwords or passkeys for this domain.
+- **More SHA-256 fingerprints** (`sha256`), optional. If you use Play App Signing, add the app signing key from Play Console, because Google signs the store build with its own key. See [Signing tools](/convert/signing/signing-tools).
+- **Other apps** (`extra_app_ids`), optional: other iOS apps of yours that may open these links, written `TEAMID.bundle.id`.
+- **Your site's stack**, optional (`stack` with the framework, host and tool, or the `import_id` of an [import](/convert/import/from-a-web-app-link) that already read it). Without it, Convert gives the plain rule that works anywhere.
 
-Convert answers with two files, each with a copy button, a download button and the exact address it must be served at:
+Convert answers with two files, each with the exact address it must be served at, and nothing is written anywhere:
 
 | File | Address |
 |---|---|
 | `apple-app-site-association` (no file extension) | `https://your-domain/.well-known/apple-app-site-association` |
 | `assetlinks.json` | `https://your-domain/.well-known/assetlinks.json` |
 
-If something is missing, Convert says what it needs instead of guessing. For the Apple file it needs your Apple team connected to the app (or the 10-character Team ID). For the Android file it needs the app's signing certificate (or a SHA-256 fingerprint).
+If something is missing, the answer lists it under `needs` instead of guessing. For the Apple file it needs your Apple team connected to the app (or the 10-character Team ID, `team_id`). For the Android file it needs the app's signing certificate (or a SHA-256 fingerprint).
+
+### Which paths should open the app
+
+`recommend_app_links` reads your live site for up to 20 seconds and stores nothing. It reads the links on the page, the sitemap, `robots.txt` and the route paths a single-page app keeps in its scripts. It groups them into patterns such as `/blog/*`, and recommends which paths should stay in the browser, such as `/api/*`, sign-in and checkout, each with its reason. It also reads the files your site serves today into the same settings, so you can start from what is live, and returns a short brief the agent can refine with you. It is a first answer, never applied for you.
 
 ## 2. Publish them on your site
 
@@ -38,42 +57,80 @@ Both files must be served like this:
 - with the content type `application/json`
 - the Apple file with no `.json` ending in its name
 
-Pick the site builder you use. Convert shows steps for the common ones, and picks one for you when your site shows which builder it uses. When Convert cannot confirm how to do it on a builder, it says so and points you to the options below.
+Whatever your host, that rule is all it takes. If you give Convert your site's framework and host, the answer also holds:
 
-If your site builder cannot serve the files, use one of these:
+- **Plain steps** for that framework and host: where the static folder is, which setting to add so the files are served with the right type, redeploy, then check.
+- **The edits** to your host's settings file, one for each file, ready to copy.
+- **A prompt for your own coding tool.** Paste it into the tool you build with. It already contains both files and the exact paths. This is the main way when you have no repository.
+- **Warnings and hints** for that host, with where each came from.
+
+Convert recognises many frameworks (for example Next.js, Nuxt, SvelteKit, Astro, Remix, Angular, plain Vite apps and static site generators) and many hosts (for example Vercel, Netlify, Cloudflare, Firebase, GitHub Pages, AWS, Azure, Render, Railway and the built-in hosting of app builders). A builder only changes the wording of the steps, never the recipe.
+
+Two cases need special handling:
+
+- **A platform that answers `/.well-known` itself.** Files put there are not served. Today Convert knows of one: Base44's own hosting. The answer says so, with the reason, and puts the two options below first.
+- **Website builders** such as Webflow, Framer and Wix get only the plain rule and then the live check, with no step-by-step guide.
+
+If your host cannot serve the files, use one of these:
 
 - **A link host you own.** Use a separate host such as `link.your-site.com` that can serve the files. The trade-off is that only links on that host open the app.
-- **A Cloudflare Worker.** If your site is on Cloudflare, Convert gives you the Worker code and the route to add on your own zone.
+- **A Cloudflare Worker.** Convert gives you the Worker code to put in front of your own domain, with both files inside it.
 - **If Android cannot verify.** Android can still let people approve your domain themselves in **Settings, Apps, Open by default**. Convert shows the short steps.
 
 ## 3. Check your domain
 
-After you publish, press **Check my domain**. Convert looks at your live domain, which can take up to 20 seconds, and reports on three things:
+After you publish, call `check_app_links`. Convert looks at your live domain, which can take up to 20 seconds, and reports on each file:
 
-| Row | What it checks |
+| Check | What it looks at |
 |---|---|
 | **Apple** | The file is reachable, is not redirected, is valid, and lists your app. |
-| **Android** | The file is reachable, is not redirected, has the right content type, and lists your package and fingerprints. With the passwords toggle on, it also checks the sign-in relation. |
+| **Android** | The file is reachable, is not redirected, has the right content type, and lists your package and fingerprints. With the passwords option on, it also checks the sign-in relation. |
 | **Apple's copy** | What Apple's own server holds for your domain. |
 
-Each check shows pass, warning, fail or skipped, with a plain sentence. The overall result is one of "Your links are set up", "Almost there" or "Your links do not work yet". When it fails, you get the next steps, a guess at your site builder, and a button to get the files again.
+Each file gets a status: `ok`, `missing`, `wrong_content_type`, `redirected`, `wrong_app_id`, `not_json` or `unreachable`, with each issue's exact fix worded for your host. The overall result says whether your links are set up. When it fails, the answer carries the next steps and points back to `get_app_link_files` to regenerate the files.
 
 <Note>A warning on "Apple's copy" is normal for a new domain. It means Apple has not fetched your file yet. It does not block you. Apple keeps its own copy, so a change can take about a day to show up there. Get the files right before you submit your app.</Note>
 
+A screen or the agent that keeps checking while you work can set `watch`. A result that is the same as the last one is then not stored again and the answer says `unchanged`. Convert never reads the same domain for the same app more often than once every 10 seconds: inside that time it answers the stored result with `throttled` and the wait it needs (`retry_after_ms`). Without `watch`, the check always reads the site. The latest check is kept for the app.
+
 ## In the app
 
-The panel also shows the two pieces that go into the app itself: the associated domain line for iOS and the link rule for Android. Convert applies the same domain to the iOS and Android builds. You keep the domain stable between releases.
+The answer also holds the two pieces that go into the app itself: the associated domain line for iOS and the link rule for Android. Convert applies the same domain to the iOS and Android builds. You keep the domain stable between releases.
 
-## Agent, API and MCP
+## Optional: a pull request on your repository
 
-The agent can do all of this in chat. Making files changes nothing in your project and nothing on your site.
+If your code is on GitHub, Convert can open a pull request that adds the two files in your framework's static folder and the one host setting that serves them with the right type, and nothing else. It never changes app code and never pushes to your main branch or to a branch you use: the pull request comes from a new branch whose name starts with `despia/`.
 
-| What | API operation | MCP tool | Scope |
-|---|---|---|---|
-| Get the two files, the app lines and the steps | `getAppLinkFiles`, `POST /api/v1/apps/{app_id}/app-links/files` | `get_app_link_files` | `read` |
-| Check your live domain | `checkAppLinks`, `POST /api/v1/apps/{app_id}/app-links/check` | `check_app_links` | `write` |
+1. Connect one repository with the Despia GitHub App (`get_github_connection`, `start_github_authorization`, `connect_github_repo`). Each repository needs its own fresh sign-in with GitHub to prove your account can see it. The GitHub App needs only read access to metadata, and read and write access to contents and pull requests, on that one repository.
+2. Call `open_app_link_pull_request`. It takes two calls. The first changes nothing and answers with what was recognised, the exact diff and the only files it can touch. The second call, with the confirmation id, opens the pull request. If the repository changed in between, you are asked to read the new preview.
+3. Merge it, let your site deploy, then check your domain.
 
-The **Open links in your app** panel is part of the editor. Checking a domain makes outside requests to your site and to Apple, so it uses the `write` scope and is rate limited. The latest check is kept for the app.
+When a pull request is not possible, for example the framework needs a code change, the host cannot serve it, or the repository is archived or read-only for the App, the answer says why and gives the same plain steps as above. `list_app_link_pull_requests` shows the pull requests Convert has opened. `disconnect_github_repo` forgets the repository without changing it; remove the GitHub App on GitHub to take the access away.
+
+Until the GitHub App is set up on this deployment, connecting and opening a pull request answer `not_available_yet`. The plain path above does not need it.
+
+## Operations
+
+| What | MCP tool | Route | Scope | Two calls |
+|---|---|---|---|---|
+| Recommend paths | `recommend_app_links` | `POST /apps/{app_id}/app-links/recommend` | `read` |  |
+| Get the two files, the app lines and the steps | `get_app_link_files` | `POST /apps/{app_id}/app-links/files` | `read` |  |
+| Check your live domain | `check_app_links` | `POST /apps/{app_id}/app-links/check` | `write` |  |
+| See the connected repository | `get_github_connection` | `GET /apps/{app_id}/github` | `read` |  |
+| Start the GitHub sign-in | `start_github_authorization` | `POST /apps/{app_id}/github/authorize` | `write` |  |
+| Connect a repository | `connect_github_repo` | `POST /apps/{app_id}/github` | `write` |  |
+| Forget the repository | `disconnect_github_repo` | `DELETE /apps/{app_id}/github` | `write` |  |
+| Open the pull request | `open_app_link_pull_request` | `POST /apps/{app_id}/app-links/pull-request` | `write` | yes |
+| List the pull requests | `list_app_link_pull_requests` | `GET /apps/{app_id}/app-links/pull-requests` | `read` |  |
+
+Getting the files and recommending paths only read and are `read`. Checking a domain makes outside requests to your site and to Apple, so it uses the `write` scope and is rate limited. `start_github_authorization` returns the sign-in address for you to open; the agent never receives or sends a GitHub code itself.
+
+## What each surface lacks
+
+- **Editor:** the **Open links in your app** panel.
+- **Agent:** every tool on this page. It never handles the GitHub code.
+- **MCP server and API:** nothing in the list is missing, but the set is not switched on yet. The pull request needs the GitHub App, which is not set up yet.
+- **Every surface:** Convert cannot publish the files for you or change your site, and cannot test how a phone behaves: Apple keeps its own copy of your file, and Android may verify again later.
 
 ## Related
 

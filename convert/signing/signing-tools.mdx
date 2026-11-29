@@ -1,19 +1,28 @@
 ---
 title: "Signing tools"
-description: "Read your app's signing fingerprints, upload certificate and iOS profile facts, without ever seeing a key."
+description: "Upload or generate your Android keystore, then read your app's signing fingerprints, PEM certificate and iOS profile facts, without ever seeing a key."
 ---
 
-Services such as Firebase, Google sign-in and your deep links ask for the fingerprints of the key that signs your app. Signing tools give you those facts for an app, ready to copy.
+Services such as Firebase, Google sign-in and your deep links ask for the fingerprints of the key that signs your app. Signing tools give you those facts for an app, ready to copy: the SHA-1 and SHA-256 fingerprints, the certificate as a PEM file, and the facts of your iOS profiles and certificates. They also cover how the Android keystore that produces them gets onto your app.
 
 <Warning>Signing tools expose only public data: fingerprints, certificate facts and profile facts. They never return a private key, a keystore file or a password, and an error never repeats one. Keys stay write-only, as described in [Credentials](/convert/api/reference/credentials).</Warning>
 
-There are three tools. They are available through the API and the MCP server, and they only read: nothing about your app or your store accounts changes. They are not an editor screen. All three use the `read` scope, so they work with a token that has only `read` (see [Access tokens](/convert/api/tokens)).
+## Where you can do it
 
-| What | API operation | MCP tool |
-|---|---|---|
-| Android upload key fingerprints and certificate facts | `getAndroidSigning`, `GET /api/v1/apps/{app_id}/signing/android` | `get_android_signing` |
-| The Android upload certificate as a file | `getAndroidUploadCertificate`, `GET /api/v1/apps/{app_id}/signing/android/certificate` | `get_android_upload_certificate` |
-| iOS provisioning profiles and certificates | `getIosSigning`, `GET /api/v1/apps/{app_id}/signing/ios` | `get_ios_signing` |
+| | Editor | Agent | MCP server | API |
+|---|---|---|---|---|
+| Android fingerprints and certificate facts | No screen | Coming soon | `get_android_signing` | `GET /apps/{app_id}/signing/android` |
+| Android certificate as PEM | No screen | Coming soon | `get_android_upload_certificate` | `GET /apps/{app_id}/signing/android/certificate` |
+| iOS profiles and certificates | No screen | Coming soon | `get_ios_signing` | `GET /apps/{app_id}/signing/ios` |
+| See the keystore (alias and SHA-256 only) | Coming soon | Not available | `get_app_keystore` | `GET /apps/{app_id}/keystore` |
+| Have Despia generate a keystore | Coming soon | Not available | `generate_app_keystore` | `POST /apps/{app_id}/keystore/generate` |
+| Upload your own keystore | Coming soon | Not available | Through an upload link: `create_credential_upload_link`, `get_credential_upload` | `POST /apps/{app_id}/keystore`, or the upload link routes |
+
+- The three signing tools only read. Nothing about your app or your store accounts changes. They all use the `read` scope, so they work with a token that has only `read` (see [Access tokens](/convert/api/tokens)). None of them needs a second confirming call.
+- Putting a keystore on an app is a credentials action. It needs a token with the `credentials` scope, and the agent has no access to store credentials or keystores, as described in [Agent](/convert/agent/overview). The MCP server has no tool that takes a keystore file, so that a key never passes through a chat.
+- The editor has no signing tools screen. Reading fingerprints is done through MCP or the API for now.
+
+<Note>Coming soon: the three signing tools in the agent's chat. They are not offered there yet.</Note>
 
 ## Android upload key
 
@@ -21,12 +30,14 @@ There are three tools. They are available through the API and the MCP server, an
 
 | Field | What it is |
 |---|---|
-| `fingerprints` | The SHA-1 and SHA-256 of your upload key. |
+| `fingerprints` | The SHA-1 and SHA-256 of your upload key, as uppercase hex pairs separated by colons. |
 | `certificate` | Subject, issuer, serial number, the dates it is valid between, and whether it has expired. |
 | `alias`, `aliases` | The key alias in use, and every alias in the keystore. |
 | `source` | `generated` if Despia generated the keystore, or `uploaded` if you added your own. |
 | `use_for` | Where each fingerprint goes: Firebase (add SHA-1 and SHA-256 under your Android app), Google sign-in (the package name and SHA-1 in your Android OAuth client), and a ready `assetlinks.json` statement for your package. See [Deep links](/convert/deep-links/overview). |
 | `play_app_signing` | A note on Play App Signing, below. |
+
+The fingerprints are taken from the certificate itself, so they match what `keytool -list -v` prints. Every key type works, including RSA and EC keys.
 
 ### Play App Signing
 
@@ -34,20 +45,48 @@ If your app uses Play App Signing, Google signs the version people download from
 
 Google does not give the app signing certificate to Convert, so Convert cannot show it. Read it yourself in Play Console: your app, **Test and release**, **App integrity**, **App signing**, **App signing key certificate**. It shows SHA-1 and SHA-256.
 
-### The certificate as a file
+### The certificate as a PEM file
 
-`get_android_upload_certificate` returns the public certificate as text (PEM), the file name to save it under (`upload_certificate.pem`), its fingerprints and when it ends. Save the text as that file name when a service asks you to upload a certificate.
+`get_android_upload_certificate` returns the public certificate as text in PEM form, the file name to save it under (`upload_certificate.pem`), its fingerprints and when it ends. Save the text as that file name when a service asks you to upload a certificate. The PEM holds the certificate only: never the private key.
 
 ## iOS profiles and certificates
 
 `get_ios_signing` reads from App Store Connect with the key you linked to the app. It answers with:
 
 - **Profiles** for the app's bundle id: name, team, app id, profile type (such as development, ad hoc or App Store), state, dates, expiry, and entitlements.
-- **Certificates** those profiles use: type, name, subject, validity, expiry and fingerprints.
+- **Certificates** those profiles use: type, name, subject, validity, expiry and fingerprints (SHA-1 and SHA-256).
 
-Device identifiers are never returned. If the bundle id is not registered in your Apple developer account yet, you get an empty list and a note. It is registered at the first build.
+Device identifiers are never returned. If the bundle id is not registered in your Apple developer account yet, you get an empty list and a note. It is registered at the first build. If there are more profiles than one answer holds, the answer says it is cut short.
 
-The key needs App Manager access in App Store Connect.
+The key needs App Manager access in App Store Connect. Apple limits how many requests a key can make per hour, and builds and publishing use the same limit, so this tool may use at most 90 requests per workspace per hour (one call costs up to three). Over that, you get `429 rate_limited` with a `Retry-After` header.
+
+## Your Android keystore
+
+An Android app is signed with one keystore, and Google Play accepts only updates signed with the first key. For that reason an app can have one keystore, and adding a second is refused with `409 keystore_exists`. There are two ways to give your app one:
+
+- **Have Despia generate it.** `generate_app_keystore` (`POST /apps/{app_id}/keystore/generate`, scope `credentials`) creates the keystore. Its passwords are kept by Convert and never returned.
+- **Upload your own.** Use this if you already have a keystore from an earlier release. It must be a JKS or PKCS12 file of at most 64 KB.
+
+To upload your own, send the file and its details to `POST /apps/{app_id}/keystore` as `multipart/form-data` with an `Idempotency-Key` header (REST only):
+
+| Field | What it is |
+|---|---|
+| `keystore` | The keystore file. |
+| `keystore_password` | The password of the keystore. |
+| `alias` | The alias of the signing key. |
+| `alias_password` | The password of that key. It may differ from the keystore password. |
+
+### With an upload link
+
+When you do not want the file or its passwords to travel through a script or a chat, ask for a link. `create_credential_upload_link` (scope `credentials`) with `provider: "android_keystore"` and the `app_id` returns a link that is valid for 30 minutes. Open it in your own browser, choose the file and type the passwords there. They go straight to Convert and are not shown again. The person or tool that asked for the link only sees the state: `get_credential_upload` answers `pending`, `completed` (with the id of the result) or `expired`. If the upload is refused, for example because of a wrong password, the link stays open until it ends so you can correct it, and the reason is kept as an error code on the link.
+
+The link page uses the same checks and the same limits as the direct upload.
+
+### What the keystore view shows
+
+`get_app_keystore` (`read`) shows the alias, the SHA-256 fingerprint, when it was added, and whether it was `generated` or `uploaded`. The file and the passwords are shown only as `{ "set": true }`.
+
+<Note>Coming soon: checks when you upload. Convert opens the keystore before it keeps it, with the keystore password, the alias and the key password, and refuses a keystore it could not read later. The refusals are: `keystore_too_large` (over 64 KB), `keystore_too_costly` (the file asks for more password-stretching work than is allowed), `keystore_password_incorrect`, `keystore_unreadable` (not a readable JKS or PKCS12 file), `alias_not_found` (the answer lists the aliases in the file), `no_key_entry` (the alias holds only a certificate), and `alias_password_incorrect`. Each is a `422`, and no password is repeated in the message. A keystore of another team, or one that belongs to nobody on your app's team, is also not shown for your app: you get `404`.</Note>
 
 ## Example
 
@@ -70,19 +109,46 @@ MCP call:
 }
 ```
 
+Save the PEM certificate:
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/signing/android/certificate \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+Ask for a keystore upload link with MCP:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "create_credential_upload_link",
+    "arguments": { "provider": "android_keystore", "app_id": "<app id>", "idempotency_key": "any-unique-string" }
+  }
+}
+```
+
 ## When it cannot answer
 
 | You see | Meaning |
 |---|---|
-| `404` for Android | The app has no Android keystore yet. Generate or upload one first (see [Credentials](/convert/api/reference/credentials)). |
+| `404` for Android | The app has no Android keystore yet. Generate or upload one first. |
 | `409 no_apple_key` | No App Store Connect key is linked to the app yet, so there is nothing to read. |
 | `409 no_bundle_id` | The app has no bundle id yet. |
+| `409 keystore_exists` | The app already has a keystore, so a new one is refused. |
+| `410 upload_expired` | The upload link was used or has ended. Ask for a new link. |
 | `422 keystore_unreadable` | The keystore could not be opened with the password stored for it. Upload it again with the right password and alias. |
+| `422 alias_not_found` | The alias you named is not in the keystore. |
+| `429 rate_limited` | The hourly allowance of App Store Connect requests for signing reads is used up. Wait for `Retry-After` seconds. |
+| `502 storage_unavailable` | The stored certificate or keystore could not be read. Try again shortly. |
 | `502 apple_unavailable` | App Store Connect did not answer. Check that the key is active and has App Manager access. |
 
 See [Errors](/convert/api/errors) for the common error shape.
 
 ## Related
 
+- [Credentials](/convert/api/reference/credentials): the keystore and upload link routes in full
 - [Deep links](/convert/deep-links/overview): uses these fingerprints in `assetlinks.json`
 - [MCP server](/convert/api/mcp) and [Access tokens](/convert/api/tokens)

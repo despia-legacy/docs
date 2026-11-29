@@ -3,11 +3,12 @@ title: "Workspaces"
 description: "Workspaces hold your apps, credits and access tokens."
 ---
 
-A workspace is the container for your apps and your credits. A workspace is created for you when you sign up, and you can create more.
+A workspace is the container for your apps and your credits. A workspace is created for you when you sign up, and you can create more, up to 25 that you own. You are the owner of every workspace you create.
 
 ## What belongs to a workspace
 
 - **Apps.** Every app lives in one workspace.
+- **People.** Invite [team members](/convert/team/overview) and give each a role: viewer, editor, admin or owner.
 - **Credits.** Builds and agent turns use the credits of the workspace. Top up from the editor.
 - **Access tokens.** A [token](/convert/api/tokens) can be limited to specific workspaces, so it cannot see or change anything else.
 
@@ -21,4 +22,4 @@ A workspace is the container for your apps and your credits. A workspace is crea
 | Rename | `PATCH /workspaces/{workspace_id}` | `update_workspace` |
 | Delete | `DELETE /workspaces/{workspace_id}` | `delete_workspace` |
 
-Only an empty workspace can be deleted: move or archive its apps first, or the call answers `workspace_not_empty`. Deleting asks you to confirm first. See the [account reference](/convert/api/reference/account) for details.
+Only the owner can delete a workspace, and only an empty one: it must have no apps, no credits and no running build, or the call answers `workspace_not_empty`. Move or archive its apps first. Deleting asks you to confirm first. Renaming needs the admin role or higher. See the [account reference](/convert/api/reference/account) for details.

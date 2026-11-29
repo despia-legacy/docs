@@ -1,0 +1,105 @@
+---
+title: "Reviews"
+description: "Read your App Store and Google Play reviews in one inbox, and reply with one click after you check the exact text."
+---
+
+The reviews inbox collects the reviews of your app from the App Store and Google Play in one place. You read them, write a reply (or ask the agent to), and publish it. Nothing is ever published until you have seen the exact text and clicked **Publish reply**.
+
+<Note>Not live yet. There are no API operations or MCP tools for reviews yet. Until they ship, use the inbox in the editor.</Note>
+
+## Connect your stores
+
+Open the app's settings and find one card per store.
+
+**App Store.** Pick an App Store Connect key you already saved (the same keys you use to build), enter the numeric Apple app id, and optionally choose which storefronts to count daily ratings for. By default Convert uses the app's main storefronts.
+
+**Google Play.** Enter the package name and add a service account file. The service account needs "View app information and reply to reviews" under Users and permissions in Play Console. To also read history and reports it needs read access to the Play reports storage. The file is never shown back to you.
+
+If Google Play reports need your developer account id, a small field on the card lets you add it on its own. You do not upload the file again.
+
+<Warning>Connecting a different store app (another Apple id or another package name) starts a fresh connection and deletes the reviews and history stored for the old one. The dialog tells you how many reviews will be removed before you confirm.</Warning>
+
+### What the card tells you
+
+- **Needs to be connected again.** The store no longer accepts the key. A red banner shows on the inbox with a **Connect** button.
+- **Out of date.** Convert has not read the store for 3 days. An amber banner shows on the inbox and on Analytics. For Google Play it adds that Google lists only the last 7 days of reviews, so a longer gap loses reviews.
+- **A feature that cannot run.** If reports are blocked (for example the developer account id is missing, or Google has not shared the reports with your service account), the card shows an amber line with the fix. Your reviews keep working.
+- **App Store reports.** A line such as "3 reports waiting, 1 expires within 5 days" appears. Apple deletes report files after 35 days.
+
+New reviews show up within one check, which runs every 15 to 30 minutes. The first App Store analytics arrive 1 to 2 days after you connect. While the first history is still loading, the card shows a progress indicator.
+
+## The inbox
+
+Three tabs, each with a count: **Open** (no reply yet), the tab for reviews that have a saved reply waiting to be sent, and **Replied**. You can filter by store, stars and language. Newest reviews come first, and **Load more** brings older ones. The inbox refreshes every minute while the tab is visible.
+
+Each row shows the store, stars, title and text, author, language (left out when the store does not give one), territory, app version, device and date. An "edited" tag marks reviews the author changed. A "Rule" tag appears when one of your [reply rules](#reply-rules) matches the review. If the store already shows a reply, it appears under the review. On the App Store a new reply shows as "Publishing" first, then published.
+
+What the stores do not give us:
+
+- App Store reviews have no language and no device.
+- Google Play reviews have no territory, and only the last 7 days of reviews are available live.
+- Star-only ratings, with no written review, never appear in either store's review list.
+
+If a store has no reviews yet, the inbox says so. For Google Play it reminds you that only reviews with a comment from the last 7 days are shown.
+
+## Replying
+
+Open a review to reply. Write the text yourself, or ask the agent to write one. The agent writes in the reviewer's language when it is known. The page itself never translates.
+
+While you type, Convert checks the reply against the store's rules:
+
+| Store | Rule |
+|---|---|
+| Google Play | 350 characters at most, counted after any HTML is removed. A reply may not ask for a higher rating. |
+| App Store | No hard limit, but a warning above 1000 characters. The reply is plain text. Asking for a higher rating gives a warning. |
+| Both | The reply cannot be empty or contain control characters. It should be in the reviewer's language; if the review has no language, Convert asks you to choose one. |
+
+Saving a new reply replaces your earlier one on that review.
+
+### Publishing is two steps
+
+Pressing **Send** opens a confirmation sheet that shows:
+
+- the exact text and the store
+- whether this is a first reply or replaces the reply the store shows now (and the old text)
+- whether the reviewer is notified: yes for a first App Store reply and App Store edits, no for Google Play edits, and "not stated by the store" when the store does not say
+
+Press **Publish reply** to send it. The sheet is never skipped, not even for a reply you wrote yourself.
+
+After you publish, the reply is either sent, queued, or retried:
+
+- **Sent.** On the App Store it can take a short while to appear.
+- **Queued.** The store's request limit is used up for now. The reply is sent automatically.
+- **Retrying.** Convert tries a few more times by itself.
+- **Rejected by the store.** Edit the text and try again.
+- **Key refused.** Connect the store again.
+
+## Reply rules
+
+Rules tell the agent how to answer certain reviews, and can optionally answer them for you. A rule can match by store, star range, language, and words the review contains or must not contain. Each rule has instructions for the agent, optional reply texts per language (with `{author}` as the only placeholder), and a daily limit.
+
+Each rule has a mode:
+
+- **Guide only.** The rule is a guide for the agent when it writes a reply for a matching review. Saving it needs no confirmation. Nothing is published.
+- **Auto-send** (when switched on). The reply text is published with no one checking each reply. Saving it asks you to confirm first. The sheet shows the rule, which reviews it applies to, and the daily limit. Auto-send only answers reviews first seen after you save the rule. Old reviews are never answered by it. Changing the text or turning auto-send on again resets that start date to now.
+
+The reply text is checked against every store the rule applies to, using a long sample author name, so a text that only fits short names is refused when you save it.
+
+<Warning>An auto-send rule answers new reviews on its own. Turn it on only for texts you are happy to publish unchanged.</Warning>
+
+## Who can do what
+
+| Action | Token scope |
+|---|---|
+| Read reviews | `read` |
+| Save a reply | `write` |
+| Publish a reply, save a rule | `publish` |
+| Connect a store | `credentials` |
+
+See [Access tokens](/convert/api/tokens). A control you cannot use is disabled and names the scope it needs.
+
+## Related
+
+- [Analytics](/convert/insights/analytics) shows downloads, ratings and crashes next to your releases.
+- [Agent](/convert/agent/overview) is the chat that can write replies for you.
+- To save store keys, see [Credentials](/convert/api/reference/credentials). The keys can be listed with the `list_apple_credentials` and `list_google_credentials` tools.

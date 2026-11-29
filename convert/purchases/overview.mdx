@@ -1,0 +1,73 @@
+---
+title: "In-app purchases"
+description: "Define your products once and create them in the App Store, Google Play, RevenueCat and Superwall."
+---
+
+<Note>Not live yet. Everything on this page is being built and is not available in production.</Note>
+
+In-app purchases normally mean entering the same product several times: once in App Store Connect, once in Google Play, and again in RevenueCat or Superwall. Convert lets you describe each product once and then creates it everywhere you choose.
+
+## How it works
+
+1. **Define a product.** Give it an id, a type, a price and a name and description for each language your app supports. This changes only Convert. Nothing reaches a store yet.
+2. **Preview.** Ask Convert to create the product in the stores. The first call changes nothing and returns a preview of every step and anything that is blocked.
+3. **Confirm.** Send the same call again with the confirmation id. Convert creates the product in App Store Connect and Google Play, then registers it with RevenueCat and Superwall, in that order, because those two need the product to exist in the store first.
+4. **Sync.** Read the status of every product back from the stores and providers whenever you like. Sync writes nothing to a store.
+
+Anything Convert cannot send is blocked and named in the preview. It is never guessed. Examples are a missing store app id, a price the store has no price point for, or a change the store does not allow on an existing product.
+
+## What a product has
+
+| Field | Notes |
+|---|---|
+| Product id | Your own key for the product. |
+| Type | Auto-renewing subscription, non-renewing subscription, consumable or non-consumable. |
+| Period | For subscriptions only: 1 week, 1 month, 2 months, 3 months, 6 months or 1 year. One-time products have no period. |
+| Subscription group | Auto-renewing subscriptions need a group. The first time you use a group you also give the name App Store Connect shows. |
+| Price | A base price in one currency, plus optional prices for particular countries. |
+| Texts | A display name and description for each language. They follow the languages your app has enabled. |
+| Introductory offer | Optional. |
+| Family sharing and review note | Optional. |
+| Entitlements and offerings | Optional. They are created in RevenueCat when you have connected it. |
+
+## Stores and providers
+
+| Destination | What Convert does there | Needs |
+|---|---|---|
+| App Store Connect | Creates the subscription or product, its texts and its price. | Your Apple store credentials linked to the app |
+| Google Play | Creates the subscription or product, its texts and its prices. | Your Google store credentials linked to the app |
+| RevenueCat | Registers the product and creates entitlements and offerings. | A [RevenueCat connection](/convert/purchases/revenuecat) |
+| Superwall | Registers the product. | A [Superwall connection](/convert/purchases/superwall) |
+
+Store credentials are managed as described in [Credentials](/convert/api/reference/credentials). Without a linked store credential, Convert does not call that store.
+
+<Warning>Google Play only shows billing features and products after a build that includes billing has been published to a track, internal testing included. Publish one first.</Warning>
+
+## Bring in products you already have
+
+If your products already exist in the stores, you can read them into Convert. A new key creates the product in Convert. Any product is linked to its store object, so the next create changes it instead of creating a second copy. This never overwrites a product you already defined in Convert and writes nothing to a store. A dry run reports what would happen without saving anything.
+
+## Test on your own device
+
+Convert can export your products as an Xcode StoreKit configuration file for local testing. It is read only.
+
+## Tools and operations
+
+Each tool below is both an API operation and an MCP tool of the same name. See the [MCP server](/convert/api/mcp) and [access tokens](/convert/api/tokens).
+
+| Tool | Scope | Two calls | What it does |
+|---|---|---|---|
+| `list_products` | `read` |  | List products with their texts, entitlements, offerings and sync state at each store and provider |
+| `define_product` | `write` |  | Define or change a product in Convert only |
+| `create_in_stores` | `publish` | yes | Create a product in the stores, then in RevenueCat and Superwall |
+| `sync_products` | `write` |  | Read status back from the stores and providers |
+| `pull_iap_products` | `write` |  | Bring in the products the stores already hold |
+| `export_storekit` | `read` |  | Export a StoreKit configuration file |
+| `set_iap_targets` | `write` |  | Choose which RevenueCat or Superwall project and app receive a store's products |
+| `create_iap_connect_link` | `credentials` |  | Make a secure page where you paste a Superwall key |
+| `get_iap_connect_link` | `read` |  | Check whether that page was used |
+| `disconnect_iap_provider` | `credentials` | yes | Remove the stored Superwall key |
+
+The RevenueCat connection and its products, entitlements and offerings have their own tools, listed on the [RevenueCat page](/convert/purchases/revenuecat).
+
+<Note>The in-editor [agent](/convert/agent/overview) is never given store credentials or your RevenueCat connection. Connect those yourself.</Note>

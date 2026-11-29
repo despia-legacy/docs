@@ -1,0 +1,148 @@
+---
+title: "Native file preview and custom keys"
+description: "See the Info.plist, AndroidManifest.xml and strings files your build writes, and add your own plist keys, manifest entries and strings."
+---
+
+Every Convert build writes a few native text files into your app: `Info.plist` for iOS, `AndroidManifest.xml` for Android, and the strings files for each language. Two things on this page work with them:
+
+- **Native file preview** shows you those files before you build. Nothing is built, nothing is written and nothing is charged.
+- **Custom native keys** is an extension that adds your own keys to them: any `Info.plist` key, any manifest entry or attribute, and any Android string.
+
+<Note>Coming soon: the **Source** tab in the editor that shows the preview. Today the preview is available to the agent, MCP and the API.</Note>
+
+## Native file preview
+
+The preview returns:
+
+| Field | What it holds |
+|---|---|
+| `files` | Each file, with its path, its kind, the platform, the language where it has one, and its full text |
+| `fileList` | Every path the build puts in the app. Files the preview cannot show are marked as not generated |
+| `warnings` | A custom key that overrides a value an extension or the build template sets, and other findings (below) |
+| `errors` | Custom keys that are not valid. The build refuses to start while there are any |
+| `notGenerated` | What the preview does not render, with the reason. For example iOS entitlements and sounds |
+
+The preview is made by the same code the build runs, on the same settings, so what you see is what Convert writes. Add `l10n` to the request to try a different set of language texts without changing your app.
+
+<Note>The preview shows the files Convert writes into your build. The build's later steps can still adjust the finished app, for example the permission texts, so treat the preview as the input of the build, not a copy of the store file.</Note>
+
+### Preview from each surface
+
+| Surface | How |
+|---|---|
+| Editor | Coming soon: the **Source** tab. It lists the files by platform, shows warnings beside each file, and updates when settings change |
+| Agent | The `preview_native_files` tool. It reads and changes nothing |
+| MCP | `preview_native_files`, scope `read`, one call |
+| API | `POST /api/v1/apps/{app_id}/native-files/preview`, scope `read` |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/native-files/preview \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"platform":"ios"}'
+```
+
+`platform` is `ios` or `android`. A build engine without a preview answers `501`.
+
+## Custom native keys
+
+Install the **Custom native keys** extension (key `native_keys`, in the Advanced group) and add what you need. Convert checks only that the result is well formed. It does not keep a list of allowed keys.
+
+| Setting | Platform | What it holds |
+|---|---|---|
+| `infoPlist` | iOS | Extra `Info.plist` keys |
+| `manifest` | Android | Attributes on manifest elements, and new elements |
+| `strings` | Android | String resources, one text for all languages or one per language |
+| `confirmed` | Both | The overrides you have approved (see below) |
+
+<Warning>These values are written into your app as plain text, and shown in the preview. Do not put secrets in them.</Warning>
+
+### Info.plist keys
+
+`infoPlist` is an object of key and value. A value can be text, a number, `true` or `false`, a list, or an object, nested up to 8 levels. Two special objects make other types: `{"$data": "<base64>"}` for a data value and `{"$date": "<ISO 8601>"}` for a date. A value of `null` removes a key that the build sets, after you confirm it.
+
+```json
+{
+  "infoPlist": {
+    "LSApplicationQueriesSchemes": ["whatsapp", "tg"],
+    "UIFileSharingEnabled": true
+  }
+}
+```
+
+### Manifest entries
+
+`manifest` has two parts. `attributes` maps an element, or `element[attribute=value]` to pick one, to the attributes to set on it. `elements` lists new elements to add; each has a `tag`, and optionally a `parent` (it defaults to `manifest`), `attributes`, and either `text` or `children`.
+
+```json
+{
+  "manifest": {
+    "attributes": { "application": { "android:largeHeap": "true" } },
+    "elements": [
+      { "tag": "uses-permission", "attributes": { "android:name": "android.permission.VIBRATE" } }
+    ]
+  }
+}
+```
+
+### Strings
+
+`strings` maps a name to a text, or to an object with `default` and a text per language tag such as `fr`, `pt-BR` or `zh-Hans`. A name uses letters, digits, `_` and `.`.
+
+```json
+{
+  "strings": {
+    "support_email": "help@example.com",
+    "welcome": { "default": "Welcome", "fr": "Bienvenue" }
+  }
+}
+```
+
+For the app name and permission prompts in each language, use [localization](/convert/localization/interface) instead.
+
+### What happens when a key already exists
+
+| Your key | Result |
+|---|---|
+| The build does not set it | It is added |
+| The build already has the same value | Nothing changes, and the preview says so |
+| An extension or the build template sets a different value | A warning names who sets it. Your value is **not** applied until you confirm that exact key |
+| An attribute or parent that is not in the manifest | A warning, and it is not applied |
+| `null` for a key that is not set | A warning. There is nothing to remove |
+
+To confirm an override, add its id to `confirmed`. The preview shows the id beside each warning. The ids look like this:
+
+| Kind | Id |
+|---|---|
+| Info.plist key | `infoPlist:KEY` |
+| Manifest attribute | `manifest:attribute:TARGET@NAME` |
+| Manifest element | `manifest:element:PARENT/TAG[ID]` |
+| String | `string:NAME`, or `string:NAME@LOCALE` for one language |
+
+When the key belongs to an extension, prefer that extension's own setting, so the extension and the app agree. Override only when you need to.
+
+Escaping is done for you: keys, values and texts are escaped for the file they land in. A character that XML cannot carry is refused, and so is a plist number that is not finite.
+
+### From each surface
+
+| Surface | How |
+|---|---|
+| Editor | Install Custom native keys from the extensions list. Coming soon: from a warning in the **Source** tab, **Use the package setting** and **Override anyway** |
+| Agent | Installs and changes it with its extension tools, and you approve the card. It can run the preview to check the result |
+| MCP | `install_feature`, `update_feature` (scope `write`) and `uninstall_feature` (scope `write`, two calls), with `key: "native_keys"` |
+| API | `POST`, `PATCH` and `DELETE` on `/api/v1/apps/{app_id}/features/native_keys`. `DELETE` is two calls |
+
+```bash
+curl -X PATCH https://convert.despia.com/api/v1/apps/$APP_ID/features/native_keys \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"config":{"infoPlist":{"LSApplicationQueriesSchemes":["whatsapp"]}}}'
+```
+
+New values merge onto the ones you already have. Read [Extensions](/convert/api/reference/extensions) for the full shapes, and [Access tokens](/convert/api/tokens) for scopes.
+
+## What a surface does not have
+
+- **Preview:** no editor tab yet. It never builds, never writes and never charges.
+- **Custom keys:** no list of allowed keys, and they reach only `Info.plist`, `AndroidManifest.xml` and the strings files. Anything else comes from an extension, or from a [custom native plugin](/convert/plugins/custom-native-plugins) (Coming soon).
+- **iOS strings per language:** set the permission texts and the app name through localization, not through `strings`, which is for Android.

@@ -1,0 +1,61 @@
+---
+title: "Analytics"
+description: "See downloads, ratings and crash rates from both stores, with your releases marked on every chart."
+---
+
+Analytics brings the numbers the stores give you into one page, so you can see how downloads, ratings and crashes moved after a release.
+
+<Note>Not live yet. There are no API operations or MCP tools for analytics yet. Until they ship, use the Analytics page in the editor.</Note>
+
+Connect your stores first, as described in [Reviews](/convert/insights/reviews#connect-your-stores). The first App Store analytics arrive 1 to 2 days after you connect.
+
+## What you see
+
+**A date range and filters.** Choose 7, 28 or 90 days, or a custom range of up to 400 days. Filter by store, and switch **By territory** to split the numbers by country.
+
+**One card per metric the stores report.** Convert shows only what the stores actually give it, and nothing is invented.
+
+- App Store: downloads, impressions, product page views, sessions, crashes and the other metrics Apple's reports contain.
+- Google Play: installs, uninstalls, active devices, crash rate, and ANR rate (user-perceived and overall).
+
+**A ratings strip.** The average rating and the number of ratings per store, and per storefront when several are recorded, with the change since the start of the range. Google Play gives an average only, so no count is shown for it.
+
+**Release markers.** A vertical line on every chart for each release, labelled on hover with the platform and version.
+
+**Push results.** When your app uses push notifications, their results appear under the charts. If there are none, the section is hidden.
+
+## Data arrives late
+
+Stores report with a delay: an App Store day is complete two days later, and Google Play reports arrive 3 to 7 days late. Each chart says "data through" with a date. Days that have not arrived yet are left as a gap, never drawn as zero.
+
+If analytics are missing, the page tells you why:
+
+- **No analytics yet.** Wait for the first report (1 to 2 days on the App Store).
+- **Google Play needs the developer account id.** Add it on the store's card.
+- **Google blocks the reports.** Share the reports storage with your service account, or switch the API on. The page shows Google's message.
+
+## What changed?
+
+Click a point on a chart or a release marker, then **What changed?**. Convert compares the days before and after and shows:
+
+- the releases inside both windows
+- the metrics with the biggest change, with before and after averages, the percentage, and how many days of data each side has
+- metrics that could not be compared, and why
+- the rating change and review counts before and after
+- words that rise in 1 and 2 star reviews, and up to five low-star reviews that link to the inbox
+
+You can choose a window of 1 to 28 days (7 by default). The page always shows a reminder that this is correlation, not proof of cause, plus the data delay. It does not write an explanation of why something happened. Press **Ask the agent to explain** to open the agent with the same facts.
+
+## Export and accessibility
+
+**Export** gives you a CSV of the series you are looking at. Every chart also has a table view of the same points.
+
+## Access
+
+Reading analytics needs the `read` scope, and connecting a store needs `credentials`. See [Access tokens](/convert/api/tokens).
+
+## Related
+
+- [Reviews](/convert/insights/reviews)
+- [Release manager](/convert/release/release-manager), where the releases on your charts come from
+- [Agent](/convert/agent/overview)

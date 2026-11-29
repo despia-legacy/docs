@@ -4,6 +4,16 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="November 29, 2026" description="More reliable offline recovery in Despia Legacy">
+  ## More reliable offline recovery in Legacy Android apps
+
+  Returning to a Legacy app during a connection change should keep the current page available wherever possible. Android staging now keeps the main app visible when an individual resource or a popup fails to load. If foreground auto-refresh is enabled, Android also skips reloading a remote page when you resume the app offline. Legacy iOS already checks connectivity before a foreground refresh and keeps a rendered page visible during qualifying navigation failures.
+
+  PWA offline support still uses your existing service worker. An active worker can serve its cached page or offline screen for supported URLs. The native “Connection down?” screen is still available when the main Android page cannot load. Local apps can still refresh from their bundled files or local server.
+
+  These improvements are for Despia Legacy (V3). They reach installed Android apps through a new native build once the updated runtime is available for customer builds.
+</Update>
+
 <Update label="November 25, 2026" description="Custom native extensions are no longer offered">
   The Extensions pages are removed. Custom native extensions are no longer offered. Customers with 2 or more licenses can request first-party support for a feature by asking in the in-app Support chat. See [Custom native extensions](/introduction#custom-native-extensions).
 </Update>

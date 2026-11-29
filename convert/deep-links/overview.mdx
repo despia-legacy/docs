@@ -1,0 +1,82 @@
+---
+title: "Deep links"
+description: "Make links to your website open your app. Convert writes the two files and checks your domain; you publish them on your own site."
+---
+
+<Note>Not live yet. Deep links setup and the domain check are still being finished. This page describes how they are meant to work, and some details may change.</Note>
+
+A deep link is a normal web link, such as `https://your-shop.com/products/42`, that opens your app instead of the browser when the app is installed. Apple calls them universal links and Google calls them app links. Both work the same way: your website publishes a small file that says which app may open its links.
+
+## Despia does not host these files
+
+Convert writes the exact files for your app. **You publish them on your own domain.** Despia hosts nothing for you and never asks for access to your DNS. You do not need a code repository: you only need a way to put two files at fixed addresses on your site.
+
+## 1. Get your files
+
+Open the **Open links in your app** panel in the editor (in the app's settings, under **Links**), or ask the agent. Enter:
+
+- **Your domain.** If you paste a full address, Convert keeps only the host.
+- **Paths that open the app** and **paths that never do**, optional. Each path starts with a slash. Leave both empty to open the app for every path.
+- **Also for passwords and passkeys**, optional. Switch it on if the app uses saved passwords or passkeys for this domain.
+- **More SHA-256 fingerprints**, optional. If you use Play App Signing, add the app signing key from Play Console, because Google signs the store build with its own key. See [Signing tools](/convert/signing/signing-tools).
+
+Convert answers with two files, each with a copy button, a download button and the exact address it must be served at:
+
+| File | Address |
+|---|---|
+| `apple-app-site-association` (no file extension) | `https://your-domain/.well-known/apple-app-site-association` |
+| `assetlinks.json` | `https://your-domain/.well-known/assetlinks.json` |
+
+If something is missing, Convert says what it needs instead of guessing. For the Apple file it needs your Apple team connected to the app (or the 10-character Team ID). For the Android file it needs the app's signing certificate (or a SHA-256 fingerprint).
+
+## 2. Publish them on your site
+
+Both files must be served like this:
+
+- over https with a valid certificate, on exactly the host you entered
+- with a normal answer (status 200) at the exact address, and **no redirect**
+- with the content type `application/json`
+- the Apple file with no `.json` ending in its name
+
+Pick the site builder you use. Convert shows steps for the common ones, and picks one for you when your site shows which builder it uses. When Convert cannot confirm how to do it on a builder, it says so and points you to the options below.
+
+If your site builder cannot serve the files, use one of these:
+
+- **A link host you own.** Use a separate host such as `link.your-site.com` that can serve the files. The trade-off is that only links on that host open the app.
+- **A Cloudflare Worker.** If your site is on Cloudflare, Convert gives you the Worker code and the route to add on your own zone.
+- **If Android cannot verify.** Android can still let people approve your domain themselves in **Settings, Apps, Open by default**. Convert shows the short steps.
+
+## 3. Check your domain
+
+After you publish, press **Check my domain**. Convert looks at your live domain, which can take up to 20 seconds, and reports on three things:
+
+| Row | What it checks |
+|---|---|
+| **Apple** | The file is reachable, is not redirected, is valid, and lists your app. |
+| **Android** | The file is reachable, is not redirected, has the right content type, and lists your package and fingerprints. With the passwords toggle on, it also checks the sign-in relation. |
+| **Apple's copy** | What Apple's own server holds for your domain. |
+
+Each check shows pass, warning, fail or skipped, with a plain sentence. The overall result is one of "Your links are set up", "Almost there" or "Your links do not work yet". When it fails, you get the next steps, a guess at your site builder, and a button to get the files again.
+
+<Note>A warning on "Apple's copy" is normal for a new domain. It means Apple has not fetched your file yet. It does not block you. Apple keeps its own copy, so a change can take about a day to show up there. Get the files right before you submit your app.</Note>
+
+## In the app
+
+The panel also shows the two pieces that go into the app itself: the associated domain line for iOS and the link rule for Android. Convert applies the same domain to the iOS and Android builds. You keep the domain stable between releases.
+
+## Agent, API and MCP
+
+The agent can do all of this in chat. Making files changes nothing in your project and nothing on your site.
+
+| What | API operation | MCP tool | Scope |
+|---|---|---|---|
+| Get the two files, the app lines and the steps | `getAppLinkFiles`, `POST /api/v1/apps/{app_id}/app-links/files` | `get_app_link_files` | `read` |
+| Check your live domain | `checkAppLinks`, `POST /api/v1/apps/{app_id}/app-links/check` | `check_app_links` | `write` |
+
+The **Open links in your app** panel is part of the editor. Checking a domain makes outside requests to your site and to Apple, so it uses the `write` scope and is rate limited. The latest check is kept for the app.
+
+## Related
+
+- [Signing tools](/convert/signing/signing-tools): the fingerprints the Android file needs
+- [Import from a web app link](/convert/import/from-a-web-app-link)
+- [Agent](/convert/agent/overview)

@@ -1,0 +1,64 @@
+---
+title: "Request a native feature"
+description: "Ask for a native capability Convert does not have yet. The agent checks what exists, writes a plan with you, and sends it to Despia Support when you approve."
+---
+
+<Note>Not live yet. Feature requests are still being finished. This page describes how they are meant to work, and some details may change.</Note>
+
+If your app needs a native capability that no [extension](/convert/extensions/overview) covers, you can ask for it from the editor. The [agent](/convert/agent/overview) helps you describe it, and nothing is sent until you approve.
+
+## How it works
+
+1. **You describe what you want** to the agent, for example "I need my app to read NFC tags". You can also press **Ask for this** next to an item under **Not supported** in an [import plan](/convert/import/from-a-web-app-link).
+2. **The agent checks what already exists.** It searches the extension library and the documentation for your words, and tells you which extensions match and whether each one is installed in your app. If something fits, you may not need a request at all.
+3. **The agent writes a plan** and shows it to you. The plan holds:
+   - a short title
+   - what you want, in your words
+   - how it should behave, in plain words
+   - the platforms it is for: iOS, Android, or both
+   - links to the official documentation it rests on, if any
+   - open questions that are still unknown
+4. **You approve.** Only then is the plan sent to Despia Support, who turn it into a ticket.
+5. **You are told when it ships.** The agent tells you in the chat, and links to the new extension when there is one.
+
+Building the feature is Despia's work. The plan says what is wanted. It never contains or asks for code, and a code block in a plan is refused.
+
+## What a plan must not contain
+
+- **Secrets.** A key, token or password in a plan is refused. Describe what is needed and leave the value out.
+- **Code.** Plans describe behaviour, not code.
+- **Links that are not public.** Documentation links must be https links to public sites, with no sign-in details, no port and no address numbers.
+
+## Limits
+
+- A workspace can have up to 10 open requests at a time. Wait for some to ship before sending more.
+- A request with the same title as one already open in your workspace is refused.
+- A request needs a signed-in person behind it, so use the editor or a token created by a signed-in person.
+
+## Priority and backlog
+
+Every request goes into one of two lines, and Despia decides which. A request from an app or workspace with two or more licences (for example an app licensed for both iOS and Android) goes to the **priority** line, which goes straight to engineering. Any other request goes to the **backlog**. When the agent shows you the plan, it tells you which line it would take. This page makes no promise about timing.
+
+## Follow your requests
+
+You can ask the agent for your app's requests, open or shipped. A shipped request shows the note from Despia and, if one was built, the extension.
+
+## Agent, API and MCP
+
+| What | API operation | MCP tool | Scope |
+|---|---|---|---|
+| Search what Convert already ships | `checkExistingFeature`, `GET /api/v1/apps/{app_id}/feature-requests/check` | `check_existing_feature` | `read` |
+| Check a plan and see its line and any duplicate (changes nothing) | `draftFeatureRequest`, `POST /api/v1/apps/{app_id}/feature-requests/draft` | `draft_feature_request` | `read` |
+| Send the approved plan | `submitFeatureRequest`, `POST /api/v1/apps/{app_id}/feature-requests` | `submit_feature_request` | `write` |
+| List the app's requests | `listFeatureRequests`, `GET /api/v1/apps/{app_id}/feature-requests` | `list_feature_requests` | `read` |
+| Mark news of a shipped request as told | `acknowledgeFeatureRequest`, `POST /api/v1/apps/{app_id}/feature-requests/{request_id}/acknowledge` | `acknowledge_feature_request` | `write` |
+
+The last tool is used by the editor after it has shown you the news, and only the person who made the request can use it. You do not need to call it yourself. The **Ask for this** button and the chat are part of the editor.
+
+An agent working for you should show you the plan and wait for your approval before it submits. Submitting sends your text to Despia Support.
+
+## Related
+
+- [Agent](/convert/agent/overview)
+- [Extensions](/convert/extensions/overview)
+- [Import from a web app link](/convert/import/from-a-web-app-link)

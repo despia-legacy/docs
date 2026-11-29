@@ -1,10 +1,41 @@
 ---
 title: "Agent"
-description: "Chat with an agent that edits your project."
+description: "Chat with an agent that proposes changes to your project, and you approve each one."
 ---
 
-The agent is a chat inside Convert. Describe what you want, for example "add OneSignal push and turn on background audio", and it makes the change to your project.
+The Agent tab is a chat inside the editor. Describe what you want, for example "turn on push notifications" or "set the app version to 2.1", and the agent works out the change and proposes it.
 
-The agent uses the same operations as the [API and MCP server](/convert/api/mcp), so it can do what a token with the same permissions can do, and no more. Anything destructive or publishing still shows a preview and asks you to confirm.
+## You approve every change
 
-Agent messages use credits from your workspace. Your balance is shown in the editor, and you can top it up from there.
+The agent reads your project freely, but it never changes it on its own. When it wants to change something, it shows an **approval card** that spells out exactly what will happen: the setting or extension, the new values, or for a build the platform, version and cost. Nothing changes until you press **Approve**.
+
+- Approving runs only what the card showed.
+- Approving twice never repeats the change or charges you twice.
+- If the price or the app changed while the card was open, the card is refused and the agent proposes it again.
+- Dismiss a card to leave your project as it is.
+
+## What the agent can do
+
+- Read your app, its settings and its extensions
+- Change app settings
+- Install, configure, upgrade and uninstall [extensions](/convert/extensions/overview)
+- Check your store listing and bundles
+- Quote and start builds, after you approve the card that names the cost
+
+## What the agent cannot do
+
+For your safety the agent has no access to access tokens, store credentials, workspaces, archiving apps or your RevenueCat connection. Manage those yourself in the editor.
+
+The agent also never reads secrets. Anything that looks like a key or password in your message is removed before the agent sees it, and secret settings are refused. Add secrets through the extension's own secure field in **Manual**.
+
+## Credits and the free allowance
+
+Starting a build uses credits, and the card tells you the cost first. Chatting with the agent needs a workspace with credits or a plan.
+
+New accounts can try the agent before buying credits: you get a free allowance of **10 turns per 30 days**, counted per person across all your workspaces and apps. When it runs out, add credits to keep going. Turns on a workspace with credits or a plan never use the free allowance.
+
+To keep the service fair there is also a daily limit on turns per workspace. If you reach it, try again later.
+
+## Same tools as the API
+
+The agent changes your project through the same operations as the [API and MCP server](/convert/api/mcp), so everything it does is recorded in the same change history and audit log.

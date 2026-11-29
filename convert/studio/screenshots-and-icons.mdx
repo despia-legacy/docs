@@ -1,0 +1,89 @@
+---
+title: "Screenshots, icons and test installs"
+description: "Capture store screenshots of your pages, write captions, make your app icons, and get testers onto a test build."
+---
+
+The studio has four tools: a screenshot capture wizard, a captions editor, an icon maker, and a test install page that sets up TestFlight or Google Play testing.
+
+<Note>Not live yet. There are no API operations or MCP tools for capture, captions, icons or test installs yet. Two existing tools are related: `upload_app_asset` replaces the app icon (see [Apps](/convert/api/reference/apps)), and `start_build` uploads a build to TestFlight or Google Play internal testing (see [Builds](/convert/api/reference/builds)). Everything else on this page is in the editor only.</Note>
+
+If a studio tool is not switched on for your deployment yet, the page says "Not connected on this deployment yet."
+
+## Screenshots
+
+The capture wizard takes screenshots of your live pages in the sizes the stores ask for. Go back and forth between steps as you like.
+
+1. **Pages.** Add up to 10 page addresses (your live site or a staging link). Each can have a name, an element to wait for, a wait time in milliseconds, and a scroll position. Private or local addresses are refused, and the message appears under the field.
+2. **Devices.** The default set is an iPhone 6.9 inch, an iPhone 6.3 inch and a Google phone. Add an iPad 13 inch with one switch, pick from the full list of sizes, or enter a custom size for a Play tablet or an odd size. Choose light, dark, or both.
+3. **Logged in?** The default is "No, my pages are public". If your pages need a sign-in, choose "Yes, use a session I paste" and paste a cookie header or a bearer token. See below.
+4. **Captions.** Optional. Put the caption on top (the default), at the bottom, or leave it off for plain screenshots. No device frame is drawn.
+5. **Review.** Convert lists the files it will make, grouped by store, size and language, and shows any problem next to the page or caption that causes it. **Start capture** is available only when everything is valid.
+
+While it runs the page shows its progress. When it succeeds you see the images grouped by store and language, each with its size, and a button to use them in your store listing. If it fails, the page shows the reason. If a page returned a "not signed in" error, a button takes you back to paste a fresh session.
+
+### Pages behind a sign-in
+
+Pasting a session opens your pages as you.
+
+- The session is held encrypted for at most 15 minutes, until a build machine fetches it once, and then it is deleted.
+- It is never logged and never written to the build machine's disk. The private browser that uses it is destroyed when the capture ends.
+- Convert shows only the cookie names back to you, and where the session will be sent: only the addresses of your pages.
+- A bearer token goes to the exact page address only, never after a redirect. Use the final address of the page.
+- Paste a session you can sign out of afterwards. Never paste a password: it will not work and is not accepted.
+
+Starting a capture with a session opens a confirmation first. Leaving the page drops the pasted value.
+
+## Captions
+
+The captions editor has one column per language (your main language first) and one row per screenshot, with an optional alt text under each. Ask the agent to write captions for one language or all of them; the agent fills the grid and you edit it. Nothing is final until you save.
+
+Each caption is checked as you type against the store's caption rules. Errors, such as a superlative claim like "best", a price, an emoji, ALL CAPS, a store badge, text that is too long, a missing language or the wrong number of captions, block **Save** and **Start capture**. Warnings do not. Each message links to the store's rule, and a line per language shows coverage, for example "3 of 3 captions".
+
+Right-to-left languages (Arabic, Hebrew, Persian, Urdu) are shown right to left.
+
+## Icon maker
+
+The icon maker runs in your browser. Your logo is not uploaded.
+
+1. Choose a PNG or SVG of at least 1024 x 1024 pixels. Smaller images are refused.
+2. Set the options: background colour (picked from the edge of your logo, or your own), the logo size on Android (48 to 66 dp, 60 by default; 66 is the edge of the safe zone), and switches for a dark variant, a tinted variant, a single-colour layer for themed icons, older icon sizes, and an Android 12 splash screen (day and night colours, optional SVG, circle or square fit).
+3. Check the previews: iOS light, dark and tinted on a home screen, Android with circle, squircle and rounded-square shapes, the single-colour layer, and the splash on its day and night colours. A safe-zone overlay shows the 66 dp circle.
+4. Read any warnings, for example that your logo has transparency (it is flattened on iOS), that there is no SVG for the splash so the launcher icon is used, or that contrast is low.
+5. Download a zip with every icon file for iOS, Android and the Play Store, or use the 1024 source as your app icon.
+
+Generating the full set takes about a tenth of a second.
+
+## Test install
+
+The test install page sets up testers for an iPhone (TestFlight) or Android (Google Play). Each tab starts by checking your account and showing a checklist of what will happen. You confirm before anything changes.
+
+### iPhone
+
+The checklist shows your newest build and its processing state, the tester groups found, and the steps. Problems are red rows, for example no app in App Store Connect, no build, an expired build, missing export compliance or a missing beta description. Warnings are amber.
+
+The main button depends on the state: **Set up TestFlight**, "Apple is processing the build (about 10 to 15 minutes)" with a **Check again** link, a disabled button that lists what blocks you, or "Already set up" with the links.
+
+- **Internal testers.** Enter their emails. They must already be users of your App Store Connect account (up to 100).
+- **Public link.** Switch it on, with an optional limit of 1 to 10,000 testers. You get a link you can copy and a QR code to scan with the iPhone camera, and a status of waiting for review, in review or approved.
+
+<Note>A public link goes to an external group. Apple reviews the first build (Beta App Review) before outside testers can install it, usually within a day. Internal testers get the build at once, with no review.</Note>
+
+### Android
+
+Choose a route:
+
+- **Internal testing track.** Releases a version already uploaded to Play to the internal testing track for testers you list by Google Group email. Convert cannot return the opt-in link. The page tells you to open Play Console, go to Testing, Internal testing, then the Testers tab, and copy the link there.
+- **Instant link (internal app sharing).** Uploads the build from Despia and returns a download link and QR code now. There is no review. The link is valid for 60 days and up to 100 people can download. Testers must be signed in to Google Play and have internal app sharing turned on in the Play Store settings.
+
+You are asked whether this is a personal Google Play developer account. Personal accounts created after 13 Nov 2023 need 12 testers opted in for 14 days in a row before you can apply for production access. The instant link and internal testers do not count towards this. The page shows this as a card before the checklist.
+
+If the store refuses part of the change, you see its message and the steps already applied, and **Try again** checks everything again.
+
+## Access
+
+Anything that changes your store account asks you to confirm first. See [Access tokens](/convert/api/tokens) for scopes, and [Builds](/convert/api/reference/builds) to start a build yourself.
+
+## Related
+
+- [Release manager](/convert/release/release-manager)
+- [Agent](/convert/agent/overview)

@@ -3,19 +3,32 @@ title: "RevenueCat"
 description: "Connect RevenueCat, manage products, entitlements and offerings, and read your subscription numbers."
 ---
 
-<Note>Not live yet. The RevenueCat connection and every tool on this page are being built and are not available in production.</Note>
-
 RevenueCat tracks who has paid and what they can use. Connect it to your workspace and you can manage its products, entitlements, offerings and packages from Convert, and read your revenue and subscription numbers, without opening RevenueCat.
+
+## Where you can do it
+
+| | Editor | Agent | MCP server | API |
+|---|---|---|---|---|
+| Finish the connection (sign in to RevenueCat) | Needs an editor session | Not available | Not available | Only the editor's own page uses the final call |
+| Start, check and remove the connection | Coming soon | Not available | `revenuecat_connect_link`, `revenuecat_status`, `revenuecat_set_default_project`, `revenuecat_disconnect` | Routes below |
+| Manage products, entitlements, offerings, packages | Coming soon | Not available | Tools below | Routes below |
+| Read subscription numbers and charts | Coming soon | Not available | `revenuecat_get_overview_metrics`, `revenuecat_get_revenue`, `revenuecat_get_chart`, `revenuecat_get_chart_options` | Routes below |
+
+- **Editor.** Finishing the sign-in happens on a Convert editor page, signed in as the same Convert user who asked for the link. There is no screen yet for managing products, offerings or numbers. Use MCP or the API for those.
+- **Agent.** The in-editor [agent](/convert/agent/overview) cannot reach your RevenueCat connection and has none of these tools. Manage it yourself in the editor, or through an MCP client you have connected with a token.
+- **MCP server and API.** Every tool below is also an API operation of the same name. See the [MCP server](/convert/api/mcp) and [access tokens](/convert/api/tokens).
+
+If RevenueCat sign-in has not been set up on the server, asking for a connect link answers `revenuecat_not_configured` (`503`).
 
 ## Connect
 
 One RevenueCat connection belongs to a workspace.
 
 1. Ask for a connect link (`revenuecat_connect_link`). It returns a RevenueCat sign-in address that is valid for 10 minutes.
-2. Open it, sign in to RevenueCat and approve access. You finish on a Convert editor page, signed in as the same Convert user. That last step can only be done in the editor, not through the API.
+2. Open it, sign in to RevenueCat and approve access. You finish on a Convert editor page, signed in as the same Convert user. That last step can only be done in the editor, not through the API or MCP.
 3. Convert reads the projects you granted. Use `revenuecat_set_default_project` to choose the one the editor opens first.
 
-Your RevenueCat access is stored encrypted and never shown again, by the API or anyone.
+Your RevenueCat access is stored encrypted and never shown again, by the API or anyone. Convert refreshes it for you. If RevenueCat stops accepting it, calls answer `revenuecat_reauth_required`: connect again.
 
 Connecting needs the `credentials` scope, which requires being freshly signed in to the editor. See [access tokens](/convert/api/tokens).
 
@@ -32,57 +45,74 @@ Products, entitlements, offerings and packages are shown as RevenueCat reports t
 - **Offering.** The set of packages you show on a paywall. One offering can be current.
 - **Package.** A slot in an offering that holds products.
 
-Every change that creates, edits, archives, unarchives, deletes, attaches or detaches asks you to confirm first. The first call returns a preview of the exact request. The second call, with the confirmation id, makes the change.
+Every change that creates, edits, archives, unarchives, deletes, attaches or detaches asks you to confirm first. The first call returns a preview of the exact RevenueCat request and the object as it is now. The second call, with the confirmation id, makes the change. Deleting an offering deletes its packages.
 
 If RevenueCat does not answer in time during a change, Convert tells you the result is uncertain. Check in RevenueCat before trying again.
 
 ## Numbers
 
-Read your active subscriptions, monthly recurring revenue, revenue and active trials, or any RevenueCat chart. Results are cached for 5 minutes. The default currency is USD.
+Read your active subscriptions, monthly recurring revenue, revenue and active trials, or any RevenueCat chart. Results are cached for 5 minutes. The default currency is USD; you can name another.
 
 ## Tools and operations
 
 These are API operations and MCP tools of the same name. Lists are paged with `limit` and `cursor`.
 
-| Tool | Scope | Two calls | What it does |
-|---|---|---|---|
-| `revenuecat_status` | `read` |  | Whether the workspace is connected, and what is granted |
-| `revenuecat_connect_link` | `credentials` |  | Start the connection |
-| `revenuecat_set_default_project` | `write` |  | Choose the default project |
-| `revenuecat_disconnect` | `credentials` | yes | Disconnect |
-| `revenuecat_list_projects` | `read` |  | List the projects you granted |
-| `revenuecat_list_apps` | `read` |  | List the apps in a project |
-| `revenuecat_list_products` | `read` |  | List products |
-| `revenuecat_create_product` | `write` | yes | Register a product |
-| `revenuecat_update_product` | `write` | yes | Edit a product |
-| `revenuecat_archive_product` | `write` | yes | Archive a product |
-| `revenuecat_unarchive_product` | `write` | yes | Unarchive a product |
-| `revenuecat_delete_product` | `write` | yes | Delete a product |
-| `revenuecat_push_product_to_app_store` | `publish` | yes | Create the product in App Store Connect |
-| `revenuecat_list_entitlements` | `read` |  | List entitlements |
-| `revenuecat_create_entitlement` | `write` | yes | Create an entitlement |
-| `revenuecat_update_entitlement` | `write` | yes | Edit an entitlement |
-| `revenuecat_archive_entitlement` | `write` | yes | Archive an entitlement |
-| `revenuecat_unarchive_entitlement` | `write` | yes | Unarchive an entitlement |
-| `revenuecat_delete_entitlement` | `write` | yes | Delete an entitlement |
-| `revenuecat_attach_entitlement_products` | `write` | yes | Attach products to an entitlement |
-| `revenuecat_detach_entitlement_products` | `write` | yes | Detach products from an entitlement |
-| `revenuecat_list_offerings` | `read` |  | List offerings |
-| `revenuecat_create_offering` | `write` | yes | Create an offering |
-| `revenuecat_update_offering` | `write` | yes | Edit an offering, including which one is current |
-| `revenuecat_archive_offering` | `write` | yes | Archive an offering |
-| `revenuecat_unarchive_offering` | `write` | yes | Unarchive an offering |
-| `revenuecat_delete_offering` | `write` | yes | Delete an offering and its packages |
-| `revenuecat_list_packages` | `read` |  | List an offering's packages |
-| `revenuecat_create_package` | `write` | yes | Create a package |
-| `revenuecat_update_package` | `write` | yes | Edit a package |
-| `revenuecat_delete_package` | `write` | yes | Delete a package |
-| `revenuecat_attach_package_products` | `write` | yes | Attach products to a package |
-| `revenuecat_detach_package_products` | `write` | yes | Detach products from a package |
-| `revenuecat_get_overview_metrics` | `read` |  | Subscriptions, revenue, trials and the other headline numbers |
-| `revenuecat_get_revenue` | `read` |  | Revenue for a date range |
-| `revenuecat_get_chart` | `read` |  | Data for any RevenueCat chart |
-| `revenuecat_get_chart_options` | `read` |  | What a chart supports (resolutions, segments, filters) |
+Paths are under `https://convert.despia.com/api/v1`. In the table, `…` stands for `/workspaces/{workspace_id}/integrations/revenuecat`, and `…/projects/{project_id}` is written `P`. Every path takes the workspace id.
+
+| Tool | Route | Scope | Two calls | What it does |
+|---|---|---|---|---|
+| `revenuecat_status` | `GET …` | `read` |  | Whether the workspace is connected, and what is granted |
+| `revenuecat_connect_link` | `POST …/connect` | `credentials` |  | Start the connection |
+| `revenuecat_set_default_project` | `PATCH …` | `write` |  | Choose the default project |
+| `revenuecat_disconnect` | `DELETE …` | `credentials` | yes | Disconnect |
+| `revenuecat_list_projects` | `GET …/projects` | `read` |  | List the projects you granted |
+| `revenuecat_list_apps` | `GET P/apps` | `read` |  | List the apps in a project |
+| `revenuecat_list_products` | `GET P/products` | `read` |  | List products |
+| `revenuecat_create_product` | `POST P/products` | `write` | yes | Register a product |
+| `revenuecat_update_product` | `PATCH P/products/{product_id}` | `write` | yes | Edit a product |
+| `revenuecat_archive_product` | `POST P/products/{product_id}/archive` | `write` | yes | Archive a product |
+| `revenuecat_unarchive_product` | `POST P/products/{product_id}/unarchive` | `write` | yes | Unarchive a product |
+| `revenuecat_delete_product` | `DELETE P/products/{product_id}` | `write` | yes | Delete a product |
+| `revenuecat_push_product_to_app_store` | `POST P/products/{product_id}/push-to-app-store` | `publish` | yes | Create the product in App Store Connect |
+| `revenuecat_list_entitlements` | `GET P/entitlements` | `read` |  | List entitlements |
+| `revenuecat_create_entitlement` | `POST P/entitlements` | `write` | yes | Create an entitlement |
+| `revenuecat_update_entitlement` | `PATCH P/entitlements/{entitlement_id}` | `write` | yes | Edit an entitlement |
+| `revenuecat_archive_entitlement` | `POST P/entitlements/{entitlement_id}/archive` | `write` | yes | Archive an entitlement |
+| `revenuecat_unarchive_entitlement` | `POST P/entitlements/{entitlement_id}/unarchive` | `write` | yes | Unarchive an entitlement |
+| `revenuecat_delete_entitlement` | `DELETE P/entitlements/{entitlement_id}` | `write` | yes | Delete an entitlement |
+| `revenuecat_attach_entitlement_products` | `POST P/entitlements/{entitlement_id}/products` | `write` | yes | Attach products to an entitlement |
+| `revenuecat_detach_entitlement_products` | `DELETE P/entitlements/{entitlement_id}/products` | `write` | yes | Detach products from an entitlement |
+| `revenuecat_list_offerings` | `GET P/offerings` | `read` |  | List offerings |
+| `revenuecat_create_offering` | `POST P/offerings` | `write` | yes | Create an offering |
+| `revenuecat_update_offering` | `PATCH P/offerings/{offering_id}` | `write` | yes | Edit an offering, including which one is current |
+| `revenuecat_archive_offering` | `POST P/offerings/{offering_id}/archive` | `write` | yes | Archive an offering |
+| `revenuecat_unarchive_offering` | `POST P/offerings/{offering_id}/unarchive` | `write` | yes | Unarchive an offering |
+| `revenuecat_delete_offering` | `DELETE P/offerings/{offering_id}` | `write` | yes | Delete an offering and its packages |
+| `revenuecat_list_packages` | `GET P/offerings/{offering_id}/packages` | `read` |  | List an offering's packages |
+| `revenuecat_create_package` | `POST P/offerings/{offering_id}/packages` | `write` | yes | Create a package |
+| `revenuecat_update_package` | `PATCH P/packages/{package_id}` | `write` | yes | Edit a package |
+| `revenuecat_delete_package` | `DELETE P/packages/{package_id}` | `write` | yes | Delete a package |
+| `revenuecat_attach_package_products` | `POST P/packages/{package_id}/products` | `write` | yes | Attach products to a package |
+| `revenuecat_detach_package_products` | `DELETE P/packages/{package_id}/products` | `write` | yes | Detach products from a package |
+| `revenuecat_get_overview_metrics` | `GET P/metrics/overview` | `read` |  | Subscriptions, revenue, trials and the other headline numbers |
+| `revenuecat_get_revenue` | `GET P/metrics/revenue` | `read` |  | Revenue for a date range |
+| `revenuecat_get_chart` | `GET P/charts/{chart_name}` | `read` |  | Data for any RevenueCat chart |
+| `revenuecat_get_chart_options` | `GET P/charts/{chart_name}/options` | `read` |  | What a chart supports (resolutions, segments, filters) |
+
+Example, reading the headline numbers:
+
+```bash
+curl "https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/metrics/overview?currency=USD" \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+Reading a RevenueCat chart that was not cached counts toward a limit of 20 chart requests a minute for the connection. A cached answer does not.
+
+## What each surface lacks
+
+- **Editor:** screens for products, entitlements, offerings, packages and numbers. Only the final sign-in step is here.
+- **Agent:** all of it, by design.
+- **MCP server and API:** nothing in RevenueCat's configuration is missing from the list above, but these tools do not set a product's price or trial, and creating a product in the store from here is offered for the App Store only. To create one in Google Play, use [In-app purchases](/convert/purchases/overview).
 
 ## Errors
 
@@ -90,6 +120,8 @@ RevenueCat problems come back with a Convert error code and RevenueCat's own mes
 
 | Code | Meaning |
 |---|---|
+| `revenuecat_not_configured` | RevenueCat sign-in is not set up on this server |
+| `revenuecat_not_connected` | The workspace has no RevenueCat connection. Connect first |
 | `revenuecat_invalid` | RevenueCat refused the request as written |
 | `revenuecat_reauth_required` | Reconnect RevenueCat |
 | `revenuecat_forbidden` | The connection is not allowed to do this |
@@ -97,5 +129,3 @@ RevenueCat problems come back with a Convert error code and RevenueCat's own mes
 | `revenuecat_conflict`, `revenuecat_locked` | The object already exists or is being changed |
 | `rate_limited` | Too many requests. Try again shortly |
 | `revenuecat_unavailable` | RevenueCat did not answer |
-
-<Note>The in-editor [agent](/convert/agent/overview) cannot reach your RevenueCat connection. Manage it yourself in the editor, or through an MCP client you have connected with a token.</Note>

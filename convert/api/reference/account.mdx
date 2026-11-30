@@ -158,7 +158,7 @@ MCP call:
 ## Rename a workspace
 
 `PATCH /api/v1/workspaces/{workspace_id}`  
-Scope: `write`. MCP tool: `update_workspace`. Operation id: `updateWorkspace`.
+Scope: `admin`. MCP tool: `update_workspace`. Operation id: `updateWorkspace`.
 
 **Parameters**
 
@@ -571,6 +571,344 @@ MCP call:
   "method": "tools/call",
   "params": {
     "name": "create_reseller_customer",
+    "arguments": {}
+  }
+}
+```
+
+## Check access to a workspace and return it with the caller's role (the active-workspace tool)
+
+`GET /api/v1/workspaces/{workspace_id}/context`  
+Scope: `read`. MCP tool: `switch_workspace`. Operation id: `switchWorkspace`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/context \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "switch_workspace",
+    "arguments": {}
+  }
+}
+```
+
+## List a workspace's members with roles
+
+`GET /api/v1/workspaces/{workspace_id}/members`  
+Scope: `read`. MCP tool: `list_members`. Operation id: `listMembers`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/members \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_members",
+    "arguments": {}
+  }
+}
+```
+
+## Change a member's role
+
+`PATCH /api/v1/workspaces/{workspace_id}/members/{user_id}`  
+Scope: `admin`. MCP tool: `set_role`. Operation id: `setMemberRole`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X PATCH https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/members/$USER_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "set_role",
+    "arguments": {}
+  }
+}
+```
+
+## Remove a member (two calls: preview, confirm)
+
+`DELETE /api/v1/workspaces/{workspace_id}/members/{user_id}`  
+Scope: `admin`. MCP tool: `remove_member`. Operation id: `removeMember`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/members/$USER_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "remove_member",
+    "arguments": {}
+  }
+}
+```
+
+## Transfer ownership to another member (editor session, fresh, two calls)
+
+`POST /api/v1/workspaces/{workspace_id}/transfer`  
+Scope: `admin`. MCP tool: none (REST only). Operation id: `transferOwnership`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/transfer \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+## Invite someone by email (written to the outbox, never sent from the API)
+
+`POST /api/v1/workspaces/{workspace_id}/invites`  
+Scope: `admin`. MCP tool: `invite`. Operation id: `inviteMember`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/invites \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "invite",
+    "arguments": {}
+  }
+}
+```
+
+## List pending invites
+
+`GET /api/v1/workspaces/{workspace_id}/invites`  
+Scope: `admin`. MCP tool: `list_invites`. Operation id: `listInvites`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/invites \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_invites",
+    "arguments": {}
+  }
+}
+```
+
+## Cancel a pending invite
+
+`DELETE /api/v1/workspaces/{workspace_id}/invites/{invite_id}`  
+Scope: `admin`. MCP tool: `revoke_invite`. Operation id: `revokeInvite`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/invites/$INVITE_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revoke_invite",
+    "arguments": {}
+  }
+}
+```
+
+## List open invites addressed to the caller's own email (editor session only)
+
+`GET /api/v1/me/invites`  
+Scope: `read`. MCP tool: `list_my_invites`. Operation id: `listMyInvites`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/me/invites \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "list_my_invites",
+    "arguments": {}
+  }
+}
+```
+
+## Accept an invite by id or token (editor session only)
+
+`POST /api/v1/me/invites/accept`  
+Scope: `write`. MCP tool: `accept_invite`. Operation id: `acceptInvite`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/me/invites/accept \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "accept_invite",
+    "arguments": {}
+  }
+}
+```
+
+## Decline an invite (editor session only)
+
+`POST /api/v1/me/invites/{invite_id}/decline`  
+Scope: `write`. MCP tool: `decline_invite`. Operation id: `declineInvite`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/me/invites/$INVITE_ID/decline \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "decline_invite",
     "arguments": {}
   }
 }

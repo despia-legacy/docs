@@ -73,15 +73,15 @@ The `ai` extension uses the same tools as every extension. Its key is `ai`.
 
 | Tool | Scope | Two calls | Use |
 |---|---|---|---|
-| `list_feature_catalog` | `read` |  | See the extension and its settings |
-| `list_app_features` | `read` |  | See what your app has; secrets are left out |
-| `install_feature` | `write` |  | Install with `key: "ai"` and a `config` |
-| `update_feature` | `write` |  | Change values; they merge onto the current ones |
-| `uninstall_feature` | `write` | yes | Remove it and drop its values |
+| `list_package_catalog` | `read` |  | See the extension and its settings |
+| `list_app_packages` | `read` |  | See what your app has; secrets are left out |
+| `install_package` | `write` |  | Install with `key: "ai"` and a `config` |
+| `update_package` | `write` |  | Change values; they merge onto the current ones |
+| `uninstall_package` | `write` | yes | Remove it and drop its values |
 
 ```json
 {
-  "name": "install_feature",
+  "name": "install_package",
   "arguments": {
     "app_id": "<app id>",
     "key": "ai",
@@ -103,11 +103,11 @@ The same operations, under `https://convert.despia.com/api/v1`:
 
 | Method and path | Scope | What it does |
 |---|---|---|
-| `GET /features` | `read` | The extension library |
-| `GET /apps/{app_id}/features` | `read` | The app's extensions and values |
-| `POST /apps/{app_id}/features/ai` | `write` | Install with a `config` |
-| `PATCH /apps/{app_id}/features/ai` | `write` | Change values |
-| `DELETE /apps/{app_id}/features/ai` | `write` | Remove it; two calls (preview, then confirm) |
+| `GET /packages` | `read` | The extension library |
+| `GET /apps/{app_id}/packages` | `read` | The app's extensions and values |
+| `POST /apps/{app_id}/packages/ai` | `write` | Install with a `config` |
+| `PATCH /apps/{app_id}/packages/ai` | `write` | Change values |
+| `DELETE /apps/{app_id}/packages/ai` | `write` | Remove it; two calls (preview, then confirm) |
 
 Secret settings are write-only: you can send them, and they are never returned. Read [Extensions](/convert/api/reference/extensions) for the full shapes.
 

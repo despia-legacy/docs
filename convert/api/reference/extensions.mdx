@@ -5,10 +5,10 @@ description: "Install and configure extension packages on an app."
 
 All paths are under `https://convert.despia.com/api/v1`. See [errors](/convert/api/errors) for the error shape and codes.
 
-## List the feature library
+## List the package library
 
-`GET /api/v1/features`  
-Scope: `read`. MCP tool: `list_feature_catalog`. Operation id: `listFeatureCatalog`.
+`GET /api/v1/packages`  
+Scope: `read`. MCP tool: `list_package_catalog`. Operation id: `listPackageCatalog`.
 
 **Parameters**
 
@@ -21,11 +21,11 @@ Scope: `read`. MCP tool: `list_feature_catalog`. Operation id: `listFeatureCatal
 
 | Status | Meaning |
 |---|---|
-| `200` | A page of catalog features, by sort_order. |
+| `200` | A page of catalog packages, by sort_order. |
 | `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
 
 ```bash
-curl -X GET https://convert.despia.com/api/v1/features \
+curl -X GET https://convert.despia.com/api/v1/packages \
   -H "Authorization: Bearer $DESPIA_TOKEN"
 ```
 
@@ -37,16 +37,16 @@ MCP call:
   "id": 1,
   "method": "tools/call",
   "params": {
-    "name": "list_feature_catalog",
+    "name": "list_package_catalog",
     "arguments": {}
   }
 }
 ```
 
-## List the app's installed features
+## List the app's installed packages
 
-`GET /api/v1/apps/{app_id}/features`  
-Scope: `read`. MCP tool: `list_app_features`. Operation id: `listAppFeatures`.
+`GET /api/v1/apps/{app_id}/packages`  
+Scope: `read`. MCP tool: `list_app_packages`. Operation id: `listAppPackages`.
 
 **Parameters**
 
@@ -60,13 +60,13 @@ Scope: `read`. MCP tool: `list_app_features`. Operation id: `listAppFeatures`.
 
 | Status | Meaning |
 |---|---|
-| `200` | A page of installed features. |
+| `200` | A page of installed packages. |
 | `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
 | `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
 | `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
 
 ```bash
-curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/features \
+curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/packages \
   -H "Authorization: Bearer $DESPIA_TOKEN"
 ```
 
@@ -78,16 +78,16 @@ MCP call:
   "id": 1,
   "method": "tools/call",
   "params": {
-    "name": "list_app_features",
+    "name": "list_app_packages",
     "arguments": {}
   }
 }
 ```
 
-## Install a feature
+## Install a package
 
-`POST /api/v1/apps/{app_id}/features/{key}`  
-Scope: `write`. MCP tool: `install_feature`. Operation id: `installFeature`.
+`POST /api/v1/apps/{app_id}/packages/{key}`  
+Scope: `write`. MCP tool: `install_package`. Operation id: `installPackage`.
 
 **Parameters**
 
@@ -118,7 +118,7 @@ Send an `Idempotency-Key` header.
 | `503` | `not_available_yet`: the backend for this operation is not built yet (features until D's functions land), or `audit_unavailable`: the pre-action audit row could not be written, so nothing was done. |
 
 ```bash
-curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/features/$KEY \
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/packages/$KEY \
   -H "Authorization: Bearer $DESPIA_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{ ... }'
@@ -132,16 +132,16 @@ MCP call:
   "id": 1,
   "method": "tools/call",
   "params": {
-    "name": "install_feature",
+    "name": "install_package",
     "arguments": {}
   }
 }
 ```
 
-## Change an installed feature's values
+## Change an installed package's values
 
-`PATCH /api/v1/apps/{app_id}/features/{key}`  
-Scope: `write`. MCP tool: `update_feature`. Operation id: `updateFeature`.
+`PATCH /api/v1/apps/{app_id}/packages/{key}`  
+Scope: `write`. MCP tool: `update_package`. Operation id: `updatePackage`.
 
 **Parameters**
 
@@ -171,7 +171,7 @@ Send an `Idempotency-Key` header.
 | `503` | `not_available_yet`: the backend for this operation is not built yet (features until D's functions land), or `audit_unavailable`: the pre-action audit row could not be written, so nothing was done. |
 
 ```bash
-curl -X PATCH https://convert.despia.com/api/v1/apps/$APP_ID/features/$KEY \
+curl -X PATCH https://convert.despia.com/api/v1/apps/$APP_ID/packages/$KEY \
   -H "Authorization: Bearer $DESPIA_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{ ... }'
@@ -185,16 +185,16 @@ MCP call:
   "id": 1,
   "method": "tools/call",
   "params": {
-    "name": "update_feature",
+    "name": "update_package",
     "arguments": {}
   }
 }
 ```
 
-## Uninstall a feature
+## Remove a package
 
-`DELETE /api/v1/apps/{app_id}/features/{key}`  
-Scope: `write`. MCP tool: `uninstall_feature`. Operation id: `uninstallFeature`.
+`DELETE /api/v1/apps/{app_id}/packages/{key}`  
+Scope: `write`. MCP tool: `remove_package`. Operation id: `removePackage`.
 
 **Parameters**
 
@@ -225,7 +225,7 @@ Send an `Idempotency-Key` header.
 | `503` | `not_available_yet`: the backend for this operation is not built yet (features until D's functions land), or `audit_unavailable`: the pre-action audit row could not be written, so nothing was done. |
 
 ```bash
-curl -X DELETE https://convert.despia.com/api/v1/apps/$APP_ID/features/$KEY \
+curl -X DELETE https://convert.despia.com/api/v1/apps/$APP_ID/packages/$KEY \
   -H "Authorization: Bearer $DESPIA_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{ ... }'
@@ -239,16 +239,16 @@ MCP call:
   "id": 1,
   "method": "tools/call",
   "params": {
-    "name": "uninstall_feature",
+    "name": "remove_package",
     "arguments": {}
   }
 }
 ```
 
-## Move a native feature to a newer version
+## Move a package to a newer version
 
-`POST /api/v1/apps/{app_id}/features/{key}/upgrade`  
-Scope: `write`. MCP tool: `upgrade_feature`. Operation id: `upgradeFeature`.
+`POST /api/v1/apps/{app_id}/packages/{key}/upgrade`  
+Scope: `write`. MCP tool: `upgrade_package`. Operation id: `upgradePackage`.
 
 **Parameters**
 
@@ -278,7 +278,7 @@ Send an `Idempotency-Key` header.
 | `503` | `not_available_yet`: the backend for this operation is not built yet (features until D's functions land), or `audit_unavailable`: the pre-action audit row could not be written, so nothing was done. |
 
 ```bash
-curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/features/$KEY/upgrade \
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/packages/$KEY/upgrade \
   -H "Authorization: Bearer $DESPIA_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{ ... }'
@@ -292,7 +292,7 @@ MCP call:
   "id": 1,
   "method": "tools/call",
   "params": {
-    "name": "upgrade_feature",
+    "name": "upgrade_package",
     "arguments": {}
   }
 }

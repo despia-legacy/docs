@@ -1,0 +1,2018 @@
+---
+title: "RevenueCat"
+description: "Products, entitlements, offerings and analytics through your RevenueCat connection."
+---
+
+All paths are under `https://convert.despia.com/api/v1`. See [errors](/convert/api/errors) for the error shape and codes.
+
+## Finish the RevenueCat OAuth connection (editor callback page)
+
+`POST /api/v1/integrations/revenuecat/callback`  
+Scope: `none (editor session only)`. MCP tool: none (REST only). Operation id: `completeRevenueCatConnection`.
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `state` | string | yes |
+| `code` | string | no |
+| `error` | string | no |
+| `error_description` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | Connected. |
+| `400` | The request was refused: `rejected` (a refusal), `revenuecat_denied`, `revenuecat_code_invalid`. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/integrations/revenuecat/callback \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+## RevenueCat connection status
+
+`GET /api/v1/workspaces/{workspace_id}/integrations/revenuecat`  
+Scope: `read`. MCP tool: `revenuecat_status`. Operation id: `getRevenueCatConnection`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The connection (never a token). |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `429` | `rate_limited`. |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_status",
+    "arguments": {}
+  }
+}
+```
+
+## Set the default RevenueCat project
+
+`PATCH /api/v1/workspaces/{workspace_id}/integrations/revenuecat`  
+Scope: `write`. MCP tool: `revenuecat_set_default_project`. Operation id: `updateRevenueCatConnection`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `default_project_id` | string/null | yes |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The connection (never a token). |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `429` | `rate_limited`. |
+
+```bash
+curl -X PATCH https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_set_default_project",
+    "arguments": {}
+  }
+}
+```
+
+## Disconnect RevenueCat
+
+`DELETE /api/v1/workspaces/{workspace_id}/integrations/revenuecat`  
+Scope: `credentials`. MCP tool: `revenuecat_disconnect`. Operation id: `disconnectRevenueCat`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | Disconnected on our side. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_disconnect",
+    "arguments": {}
+  }
+}
+```
+
+## Start the RevenueCat OAuth connection
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/connect`  
+Scope: `credentials`. MCP tool: `revenuecat_connect_link`. Operation id: `connectRevenueCat`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `redirect_host` | enum: editor, convert, v3 | yes |
+| `return_to` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The link to open. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `429` | `rate_limited`. |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/connect \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_connect_link",
+    "arguments": {}
+  }
+}
+```
+
+## List RevenueCat projects
+
+`GET /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects`  
+Scope: `read`. MCP tool: `revenuecat_list_projects`. Operation id: `listRevenueCatProjects`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of RevenueCat objects. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_list_projects",
+    "arguments": {}
+  }
+}
+```
+
+## List a project's RevenueCat apps
+
+`GET /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/apps`  
+Scope: `read`. MCP tool: `revenuecat_list_apps`. Operation id: `listRevenueCatApps`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of RevenueCat objects. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/apps \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_list_apps",
+    "arguments": {}
+  }
+}
+```
+
+## List products
+
+`GET /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/products`  
+Scope: `read`. MCP tool: `revenuecat_list_products`. Operation id: `listRevenueCatProducts`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `app_id` | query | string | no |
+| `expand` | query | string | no |
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of RevenueCat objects. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/products \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_list_products",
+    "arguments": {}
+  }
+}
+```
+
+## Create a product
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/products`  
+Scope: `write`. MCP tool: `revenuecat_create_product`. Operation id: `createRevenueCatProduct`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `store_identifier` | string | yes |
+| `app_id` | string | yes |
+| `type` | enum: subscription, one_time, consumable, non_consumable, non_renewing_subscription | yes |
+| `display_name` | string | no |
+| `title` | string | no |
+| `subscription` | object | no |
+| `price_identifier` | string | no |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `201` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/products \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_create_product",
+    "arguments": {}
+  }
+}
+```
+
+## Edit a product
+
+`PATCH /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/products/{product_id}`  
+Scope: `write`. MCP tool: `revenuecat_update_product`. Operation id: `updateRevenueCatProduct`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `product_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `display_name` | string | no |
+| `type` | enum: subscription, one_time, consumable, non_consumable, non_renewing_subscription | no |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X PATCH https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/products/$PRODUCT_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_update_product",
+    "arguments": {}
+  }
+}
+```
+
+## Delete a product
+
+`DELETE /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/products/{product_id}`  
+Scope: `write`. MCP tool: `revenuecat_delete_product`. Operation id: `deleteRevenueCatProduct`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `product_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/products/$PRODUCT_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_delete_product",
+    "arguments": {}
+  }
+}
+```
+
+## Archive a product
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/products/{product_id}/archive`  
+Scope: `write`. MCP tool: `revenuecat_archive_product`. Operation id: `archiveRevenueCatProduct`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `product_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/products/$PRODUCT_ID/archive \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_archive_product",
+    "arguments": {}
+  }
+}
+```
+
+## Unarchive a product
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/products/{product_id}/unarchive`  
+Scope: `write`. MCP tool: `revenuecat_unarchive_product`. Operation id: `unarchiveRevenueCatProduct`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `product_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/products/$PRODUCT_ID/unarchive \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_unarchive_product",
+    "arguments": {}
+  }
+}
+```
+
+## Push a product to the App Store
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/products/{product_id}/push-to-app-store`  
+Scope: `publish`. MCP tool: `revenuecat_push_product_to_app_store`. Operation id: `pushRevenueCatProductToAppStore`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `product_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `store_information` | object | no |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/products/$PRODUCT_ID/push-to-app-store \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_push_product_to_app_store",
+    "arguments": {}
+  }
+}
+```
+
+## List entitlements
+
+`GET /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/entitlements`  
+Scope: `read`. MCP tool: `revenuecat_list_entitlements`. Operation id: `listRevenueCatEntitlements`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `expand` | query | string | no |
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of RevenueCat objects. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/entitlements \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_list_entitlements",
+    "arguments": {}
+  }
+}
+```
+
+## Create an entitlement
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/entitlements`  
+Scope: `write`. MCP tool: `revenuecat_create_entitlement`. Operation id: `createRevenueCatEntitlement`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `lookup_key` | string | yes |
+| `display_name` | string | yes |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `201` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/entitlements \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_create_entitlement",
+    "arguments": {}
+  }
+}
+```
+
+## Edit an entitlement
+
+`PATCH /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/entitlements/{entitlement_id}`  
+Scope: `write`. MCP tool: `revenuecat_update_entitlement`. Operation id: `updateRevenueCatEntitlement`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `entitlement_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `display_name` | string | yes |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X PATCH https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/entitlements/$ENTITLEMENT_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_update_entitlement",
+    "arguments": {}
+  }
+}
+```
+
+## Delete an entitlement
+
+`DELETE /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/entitlements/{entitlement_id}`  
+Scope: `write`. MCP tool: `revenuecat_delete_entitlement`. Operation id: `deleteRevenueCatEntitlement`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `entitlement_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/entitlements/$ENTITLEMENT_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_delete_entitlement",
+    "arguments": {}
+  }
+}
+```
+
+## Archive an entitlement
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/entitlements/{entitlement_id}/archive`  
+Scope: `write`. MCP tool: `revenuecat_archive_entitlement`. Operation id: `archiveRevenueCatEntitlement`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `entitlement_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/entitlements/$ENTITLEMENT_ID/archive \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_archive_entitlement",
+    "arguments": {}
+  }
+}
+```
+
+## Unarchive an entitlement
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/entitlements/{entitlement_id}/unarchive`  
+Scope: `write`. MCP tool: `revenuecat_unarchive_entitlement`. Operation id: `unarchiveRevenueCatEntitlement`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `entitlement_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/entitlements/$ENTITLEMENT_ID/unarchive \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_unarchive_entitlement",
+    "arguments": {}
+  }
+}
+```
+
+## Attach products to an entitlement
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/entitlements/{entitlement_id}/products`  
+Scope: `write`. MCP tool: `revenuecat_attach_entitlement_products`. Operation id: `attachRevenueCatEntitlementProducts`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `entitlement_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `product_ids` | array of string | yes |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/entitlements/$ENTITLEMENT_ID/products \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_attach_entitlement_products",
+    "arguments": {}
+  }
+}
+```
+
+## Detach products from an entitlement
+
+`DELETE /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/entitlements/{entitlement_id}/products`  
+Scope: `write`. MCP tool: `revenuecat_detach_entitlement_products`. Operation id: `detachRevenueCatEntitlementProducts`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `entitlement_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `product_ids` | array of string | yes |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/entitlements/$ENTITLEMENT_ID/products \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_detach_entitlement_products",
+    "arguments": {}
+  }
+}
+```
+
+## List offerings
+
+`GET /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/offerings`  
+Scope: `read`. MCP tool: `revenuecat_list_offerings`. Operation id: `listRevenueCatOfferings`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `expand` | query | string | no |
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of RevenueCat objects. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/offerings \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_list_offerings",
+    "arguments": {}
+  }
+}
+```
+
+## Create an offering
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/offerings`  
+Scope: `write`. MCP tool: `revenuecat_create_offering`. Operation id: `createRevenueCatOffering`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `lookup_key` | string | yes |
+| `display_name` | string | yes |
+| `metadata` | object | no |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `201` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/offerings \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_create_offering",
+    "arguments": {}
+  }
+}
+```
+
+## Edit an offering
+
+`PATCH /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/offerings/{offering_id}`  
+Scope: `write`. MCP tool: `revenuecat_update_offering`. Operation id: `updateRevenueCatOffering`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `offering_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `display_name` | string | no |
+| `is_current` | boolean | no |
+| `metadata` | object | no |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X PATCH https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/offerings/$OFFERING_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_update_offering",
+    "arguments": {}
+  }
+}
+```
+
+## Delete an offering (and its packages)
+
+`DELETE /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/offerings/{offering_id}`  
+Scope: `write`. MCP tool: `revenuecat_delete_offering`. Operation id: `deleteRevenueCatOffering`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `offering_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/offerings/$OFFERING_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_delete_offering",
+    "arguments": {}
+  }
+}
+```
+
+## Archive an offering
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/offerings/{offering_id}/archive`  
+Scope: `write`. MCP tool: `revenuecat_archive_offering`. Operation id: `archiveRevenueCatOffering`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `offering_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/offerings/$OFFERING_ID/archive \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_archive_offering",
+    "arguments": {}
+  }
+}
+```
+
+## Unarchive an offering
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/offerings/{offering_id}/unarchive`  
+Scope: `write`. MCP tool: `revenuecat_unarchive_offering`. Operation id: `unarchiveRevenueCatOffering`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `offering_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/offerings/$OFFERING_ID/unarchive \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_unarchive_offering",
+    "arguments": {}
+  }
+}
+```
+
+## List an offering's packages
+
+`GET /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/offerings/{offering_id}/packages`  
+Scope: `read`. MCP tool: `revenuecat_list_packages`. Operation id: `listRevenueCatPackages`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `offering_id` | path | string | yes |
+| `expand` | query | string | no |
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of RevenueCat objects. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/offerings/$OFFERING_ID/packages \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_list_packages",
+    "arguments": {}
+  }
+}
+```
+
+## Create a package
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/offerings/{offering_id}/packages`  
+Scope: `write`. MCP tool: `revenuecat_create_package`. Operation id: `createRevenueCatPackage`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `offering_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `lookup_key` | string | yes |
+| `display_name` | string | yes |
+| `position` | integer | no |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `201` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/offerings/$OFFERING_ID/packages \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_create_package",
+    "arguments": {}
+  }
+}
+```
+
+## Edit a package
+
+`PATCH /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/packages/{package_id}`  
+Scope: `write`. MCP tool: `revenuecat_update_package`. Operation id: `updateRevenueCatPackage`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `package_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `display_name` | string | no |
+| `position` | integer | no |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X PATCH https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/packages/$PACKAGE_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_update_package",
+    "arguments": {}
+  }
+}
+```
+
+## Delete a package
+
+`DELETE /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/packages/{package_id}`  
+Scope: `write`. MCP tool: `revenuecat_delete_package`. Operation id: `deleteRevenueCatPackage`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `package_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/packages/$PACKAGE_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_delete_package",
+    "arguments": {}
+  }
+}
+```
+
+## Attach products to a package
+
+`POST /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/packages/{package_id}/products`  
+Scope: `write`. MCP tool: `revenuecat_attach_package_products`. Operation id: `attachRevenueCatPackageProducts`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `package_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `products` | array of object | yes |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/packages/$PACKAGE_ID/products \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_attach_package_products",
+    "arguments": {}
+  }
+}
+```
+
+## Detach products from a package
+
+`DELETE /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/packages/{package_id}/products`  
+Scope: `write`. MCP tool: `revenuecat_detach_package_products`. Operation id: `detachRevenueCatPackageProducts`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `package_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `product_ids` | array of string | yes |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `428` | `confirmation_required`: nothing changed. `preview` says what would happen; call again with `confirm` set to the returned `confirmation_id` (single use, 10 minutes). |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/packages/$PACKAGE_ID/products \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_detach_package_products",
+    "arguments": {}
+  }
+}
+```
+
+## Overview metrics (MRR, revenue, active subscriptions, trials ...)
+
+`GET /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/metrics/overview`  
+Scope: `read`. MCP tool: `revenuecat_get_overview_metrics`. Operation id: `getRevenueCatOverviewMetrics`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `currency` | query | enum: USD, EUR, GBP, AUD, CAD, JPY, BRL, KRW, CNY, MXN, SEK, PLN, NZD, CHF, DKK, HKD, IDR, INR, KES, MYR, NOK, PKR, SGD, TRY, TWD, ZAR | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/metrics/overview \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_get_overview_metrics",
+    "arguments": {}
+  }
+}
+```
+
+## Revenue for a date range
+
+`GET /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/metrics/revenue`  
+Scope: `read`. MCP tool: `revenuecat_get_revenue`. Operation id: `getRevenueCatRevenue`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `start_date` | query | string | yes |
+| `end_date` | query | string | yes |
+| `currency` | query | enum: USD, EUR, GBP, AUD, CAD, JPY, BRL, KRW, CNY, MXN, SEK, PLN, NZD, CHF, DKK, HKD, IDR, INR, KES, MYR, NOK, PKR, SGD, TRY, TWD, ZAR | no |
+| `revenue_type` | query | enum: revenue, revenue_net_of_taxes, proceeds | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/metrics/revenue \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_get_revenue",
+    "arguments": {}
+  }
+}
+```
+
+## A chart
+
+`GET /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/charts/{chart_name}`  
+Scope: `read`. MCP tool: `revenuecat_get_chart`. Operation id: `getRevenueCatChart`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `chart_name` | path | string | yes |
+| `currency` | query | enum: USD, EUR, GBP, AUD, CAD, JPY, BRL, KRW, CNY, MXN, SEK, PLN, NZD, CHF, DKK, HKD, IDR, INR, KES, MYR, NOK, PKR, SGD, TRY, TWD, ZAR | no |
+| `start_date` | query | string | no |
+| `end_date` | query | string | no |
+| `realtime` | query | boolean | no |
+| `filters` | query | string | no |
+| `selectors` | query | string | no |
+| `aggregate` | query | string | no |
+| `resolution` | query | string | no |
+| `expand_periods` | query | boolean | no |
+| `segment` | query | string | no |
+| `limit_num_segments` | query | integer | no |
+| `include_annotations` | query | boolean | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/charts/$CHART_NAME \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_get_chart",
+    "arguments": {}
+  }
+}
+```
+
+## A chart's options
+
+`GET /api/v1/workspaces/{workspace_id}/integrations/revenuecat/projects/{project_id}/charts/{chart_name}/options`  
+Scope: `read`. MCP tool: `revenuecat_get_chart_options`. Operation id: `getRevenueCatChartOptions`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `workspace_id` | path | string | yes |
+| `project_id` | path | string | yes |
+| `chart_name` | path | string | yes |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The RevenueCat object, as RevenueCat returns it. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `429` | `rate_limited`. |
+| `502` | `revenuecat_unavailable`: RevenueCat failed or timed out (`details.uncertain = true` when a write may have happened). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/charts/$CHART_NAME/options \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_get_chart_options",
+    "arguments": {}
+  }
+}
+```

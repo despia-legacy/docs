@@ -165,7 +165,11 @@
                   "convert/api/reference/extensions",
                   "convert/api/reference/builds",
                   "convert/api/reference/credentials",
-                  "convert/api/reference/account"
+                  "convert/api/reference/account",
+                  "convert/api/reference/chats",
+                  "convert/api/reference/localization",
+                  "convert/api/reference/skills",
+                  "convert/api/reference/revenuecat"
                 ]
               }
             ]

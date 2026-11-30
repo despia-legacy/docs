@@ -1,0 +1,238 @@
+---
+title: "Agent chats and plans"
+description: "Chats with the agent, messages and plans."
+---
+
+All paths are under `https://convert.despia.com/api/v1`. See [errors](/convert/api/errors) for the error shape and codes.
+
+## List the app's chats
+
+`GET /api/v1/apps/{app_id}/chats`  
+Scope: `read`. MCP tool: none (REST only). Operation id: `listChats`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of chats, last updated first. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/chats \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+## Start a chat
+
+`POST /api/v1/apps/{app_id}/chats`  
+Scope: `write`. MCP tool: none (REST only). Operation id: `createChat`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `title` | string | no |
+| `team` | boolean | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `201` | Created. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/chats \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+## List a chat's messages
+
+`GET /api/v1/chats/{chat_id}/messages`  
+Scope: `read`. MCP tool: none (REST only). Operation id: `listMessages`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `chat_id` | path | string | yes |
+| `limit` | query | integer | no |
+| `cursor` | query | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | A page of messages, oldest first. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/chats/$CHAT_ID/messages \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+## Send one message to the Despia agent for an app
+
+`POST /api/v1/apps/{app_id}/agent/messages`  
+Scope: `write`. MCP tool: none (REST only). Operation id: `sendAgentMessage`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `chat_id` | string | yes |
+| `text` | string | yes |
+| `attachment_ids` | array of string | no |
+| `context` | array of object | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The agent's reply. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `402` | The agent needs credits (`needs_credits` in the reply body of a 200 is the usual form) |
+| `403` | The token lacks the `write` scope |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | idempotency_in_flight, idempotency_uncertain, or chat_is_human |
+| `413` | Too many context items (`context_too_many`) or an item's settings too large (`context_item_too_large`). `errors[].code` names which. |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `429` | `rate_limited`. |
+| `502` | The agent sent an answer this API cannot read |
+| `503` | The agent is not set up on this server (`agent_unavailable`) |
+| `504` | The agent did not answer in time (`agent_timeout`) |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/agent/messages \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+## Stream a chat (SSE)
+
+`GET /api/v1/chats/{chat_id}/events`  
+Scope: `read`. MCP tool: none (REST only). Operation id: `subscribeChat`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `chat_id` | path | string | yes |
+| `Last-Event-ID` | header | string | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | An event stream (see x-sse-events for each event's data). |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/chats/$CHAT_ID/events \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+## Get a plan
+
+`GET /api/v1/plans/{plan_id}`  
+Scope: `read`. MCP tool: `get_plan`. Operation id: `getPlan`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `plan_id` | path | string | yes |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The plan. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/plans/$PLAN_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_plan",
+    "arguments": {}
+  }
+}
+```
+
+## Approve plan steps
+
+`POST /api/v1/plans/{plan_id}/approve`  
+Scope: `write`. MCP tool: none (REST only). Operation id: `approvePlan`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `plan_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `step_ids` | array of string | yes |
+| `confirm` | string | no |
+
+Send an `Idempotency-Key` header.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The plan. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `409` | The state refuses it: `already_installed`, `conflicts_with`, `required_by`, `workspace_not_empty`, `app_has_licenses`, |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/plans/$PLAN_ID/approve \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```

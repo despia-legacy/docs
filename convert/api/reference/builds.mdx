@@ -60,7 +60,7 @@ Scope: `publish`. MCP tool: `start_build`. Operation id: `startBuild`.
 
 | Field | Type | Required |
 |---|---|---|
-| `platform` | enum: ios, android | yes |
+| `platform` | string | yes |
 | `version` | string | no |
 | `bypass_version` | string/null | no |
 | `confirm` | string | no |
@@ -113,7 +113,7 @@ Scope: `read`. MCP tool: `quote_build`. Operation id: `quoteBuild`.
 | Name | In | Type | Required |
 |---|---|---|---|
 | `app_id` | path | string | yes |
-| `platform` | query | enum: ios, android | yes |
+| `platform` | query | string | yes |
 
 **Responses**
 
@@ -137,6 +137,55 @@ MCP call:
   "method": "tools/call",
   "params": {
     "name": "quote_build",
+    "arguments": {}
+  }
+}
+```
+
+## Preview the native files
+
+`POST /api/v1/apps/{app_id}/native-files/preview`  
+Scope: `read`. MCP tool: `preview_native_files`. Operation id: `previewNativeFiles`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+
+**Body** (`application/json`)
+
+| Field | Type | Required |
+|---|---|---|
+| `platform` | string | yes |
+| `l10n` | object | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The preview. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `501` | The app's build engine offers no preview. |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/native-files/preview \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ... }'
+```
+
+MCP call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "preview_native_files",
     "arguments": {}
   }
 }
@@ -190,7 +239,7 @@ Scope: `read`. MCP tool: `check_store_listing`. Operation id: `checkStoreListing
 | Name | In | Type | Required |
 |---|---|---|---|
 | `app_id` | path | string | yes |
-| `platform` | query | enum: ios, android | yes |
+| `platform` | query | string | yes |
 
 **Responses**
 
@@ -229,7 +278,7 @@ Scope: `read`. MCP tool: `check_bundles`. Operation id: `checkBundles`.
 | Name | In | Type | Required |
 |---|---|---|---|
 | `app_id` | path | string | yes |
-| `platform` | query | enum: ios, android | yes |
+| `platform` | query | string | yes |
 
 **Responses**
 

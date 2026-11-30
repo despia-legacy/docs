@@ -18,12 +18,12 @@ Installing a package on an app stores its version and your settings. Settings ar
 
 | Action | Editor | MCP tool |
 |---|---|---|
-| See what exists | Extensions page | `list_feature_catalog` |
-| See what an app has | Extensions page | `list_app_features` |
-| Install | Install | `install_feature` |
-| Change settings | Edit | `update_feature` |
-| Move to a newer version | Upgrade | `upgrade_feature` |
-| Remove | Uninstall | `uninstall_feature` |
+| See what exists | Extensions page | `list_package_catalog` |
+| See what an app has | Extensions page | `list_app_packages` |
+| Install | Install | `install_package` |
+| Change settings | Edit | `update_package` |
+| Move to a newer version | Upgrade | `upgrade_package` |
+| Remove | Uninstall | `uninstall_package` |
 
 Updating merges your new settings onto the existing ones. Some packages require or conflict with others; the API answers with the reason. Fields marked as secrets are write-only and never returned.
 

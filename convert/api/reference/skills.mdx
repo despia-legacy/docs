@@ -1,0 +1,100 @@
+---
+title: "Skills"
+description: "Package skills for coding agents."
+---
+
+All paths are under `https://convert.despia.com/api/v1`. See [errors](/convert/api/errors) for the error shape and codes.
+
+## The integration skills of the package library
+
+`GET /api/v1/skills/index.json`  
+Scope: `none (public)`. MCP tool: none (REST only). Operation id: `listSkills`.
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The index. `ETag` changes with any skill. |
+| `304` | Not modified (If-None-Match matched). |
+| `429` | `rate_limited`. |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/skills/index.json \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+## One integration skill (SKILL.md)
+
+`GET /api/v1/skills/{package}/SKILL.md`  
+Scope: `none (public)`. MCP tool: none (REST only). Operation id: `getSkill`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `package` | path | string | yes |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The SKILL.md. |
+| `304` | Not modified. |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/skills/$PACKAGE/SKILL.md \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+## One integration skill as a zip
+
+`GET /api/v1/skills/{package}/skill.zip`  
+Scope: `none (public)`. MCP tool: none (REST only). Operation id: `getSkillZip`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `package` | path | string | yes |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The zip. |
+| `304` | Not modified. |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/skills/$PACKAGE/skill.zip \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+## The skills of the app's enabled features, as a zip
+
+`GET /api/v1/apps/{app_id}/skills/bundle.zip`  
+Scope: `read`. MCP tool: none (REST only). Operation id: `getAppSkillsBundle`.
+
+**Parameters**
+
+| Name | In | Type | Required |
+|---|---|---|---|
+| `app_id` | path | string | yes |
+| `layout` | query | enum: all, claude, codex, cursor | no |
+
+**Responses**
+
+| Status | Meaning |
+|---|---|
+| `200` | The zip. The text of each skill is the version of the package the app has installed. |
+| `401` | No valid session or token (`unauthenticated`), or a token operation that needs a fresh editor session (`fresh_session_required`). |
+| `403` | The token lacks the scope (`insufficient_scope`, with `required_scope`), asks for more than it holds (`scope_escalation`), belongs to a Despia staff account (`staff_account`), is not a reseller member (`not_reseller_member`), or the action is not allowed (`forbidden`). |
+| `404` | Not found, or not visible to the caller (`not_found`, `unknown_feature`, `not_installed`). |
+| `422` | `validation_failed` with `errors[]`, or `config_incomplete`, `requires_missing`, `use_uninstall`, |
+| `429` | `rate_limited`. |
+
+```bash
+curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/skills/bundle.zip \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```

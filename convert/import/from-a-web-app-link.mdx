@@ -14,7 +14,7 @@ If you already have a web app, you do not have to set everything up again. Give 
 | Look at an address before an app exists | Coming soon | Coming soon | `preview_web_app` | `POST /web-app/read` |
 | Import into an app and read the plan | Coming soon | Coming soon | `create_import`, `get_import`, `list_imports` | Routes below |
 | Approve one step | Coming soon | Coming soon | `apply_import_step` (two calls) | Route below |
-| Install the suggested extensions | Coming soon | Coming soon | `install_feature` | See [Extensions reference](/convert/api/reference/extensions) |
+| Install the suggested extensions | Coming soon | Coming soon | `install_package` | See [Extensions reference](/convert/api/reference/extensions) |
 
 - **Editor.** There is no import screen yet. A first screen with one address box and a live checklist, and a list of steps with an **Approve** button on each, are planned.
 - **Agent.** The agent does not have these tools yet. When it does, you ask it to import your app, it asks for the address and nothing else, reads the checklist back in plain words, and shows the plan as a card. Applying a step is two calls: the preview, then your **Approve** or an explicit yes. It never applies a step that is waiting for something from you, and never installs an extension you did not approve. See [Agent](/convert/agent/overview).
@@ -78,7 +78,7 @@ The plan also suggests [extensions](/convert/extensions/overview) in three group
 
 The suggestions come from the current list of extensions, so one that is missing today appears as supported the day it is added. An extension already installed is marked as such.
 
-Importing does not install extensions. Install each one you want with the ordinary install call, `install_feature`, after you approve it. See the [Extensions reference](/convert/api/reference/extensions). A failure on one does not stop the others.
+Importing does not install extensions. Install each one you want with the ordinary install call, `install_package`, after you approve it. See the [Extensions reference](/convert/api/reference/extensions). A failure on one does not stop the others.
 
 ## Secrets are never copied
 

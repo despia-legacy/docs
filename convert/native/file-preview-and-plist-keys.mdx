@@ -129,11 +129,11 @@ Escaping is done for you: keys, values and texts are escaped for the file they l
 |---|---|
 | Editor | Install Custom native keys from the extensions list. Coming soon: from a warning in the **Source** tab, **Use the package setting** and **Override anyway** |
 | Agent | Installs and changes it with its extension tools, and you approve the card. It can run the preview to check the result |
-| MCP | `install_feature`, `update_feature` (scope `write`) and `uninstall_feature` (scope `write`, two calls), with `key: "native_keys"` |
-| API | `POST`, `PATCH` and `DELETE` on `/api/v1/apps/{app_id}/features/native_keys`. `DELETE` is two calls |
+| MCP | `install_package`, `update_package` (scope `write`) and `uninstall_package` (scope `write`, two calls), with `key: "native_keys"` |
+| API | `POST`, `PATCH` and `DELETE` on `/api/v1/apps/{app_id}/packages/native_keys`. `DELETE` is two calls |
 
 ```bash
-curl -X PATCH https://convert.despia.com/api/v1/apps/$APP_ID/features/native_keys \
+curl -X PATCH https://convert.despia.com/api/v1/apps/$APP_ID/packages/native_keys \
   -H "Authorization: Bearer $DESPIA_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"config":{"infoPlist":{"LSApplicationQueriesSchemes":["whatsapp"]}}}'

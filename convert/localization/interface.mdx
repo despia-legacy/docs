@@ -5,7 +5,7 @@ description: "Add languages to your app, translate its texts, set the permission
 
 Localizing means your app shows its own texts in the language of the person using it. In Convert you choose the languages your app supports, write a translation for each text that can be translated, and set the texts that the phone itself shows, such as the camera permission prompt and the name under the app icon.
 
-<Note>Coming soon. The languages, translations, permission texts and the import and export described on this page are being rolled out. The tool and route names below are the ones that will be available. The editor screens, the agent in chat and the translated build output are marked where they apply.</Note>
+<Note>The languages, translations, permission texts, check, and import and export on this page are available now through the [MCP server](/convert/api/mcp) and the API, and your builds use them. The editor screens and the agent in chat are coming soon, and are marked where they apply.</Note>
 
 For the text of your App Store and Google Play pages, see [Store listings and keywords](/convert/localization/store-listings).
 
@@ -19,7 +19,7 @@ For the text of your App Store and Google Play pages, see [Store listings and ke
 | Check what is missing | Coming soon | Coming soon | `check_localization` | `GET /apps/{app_id}/localization/check` |
 | Export and import | Coming soon | Coming soon | `export_localization`, `import_localization` | `GET .../localization/export`, `POST .../localization/import` |
 
-Every tool and route is the same operation on each surface, so a change made by one shows up in the others and in your app's change history. Nothing here is available from the editor alone: the editor, the agent and MCP clients all go through these operations.
+Every tool and route is the same operation on each surface, so a change made by one shows up in the others. Every change is recorded with where it came from: the editor, the agent, MCP or the API. For now, MCP and the API are the only ways to use it.
 
 ## How it works
 
@@ -75,7 +75,9 @@ The list covers:
 
 `list_platform_strings` returns this list with each text's targets on every platform and a suggested wording. The suggestion is only a starting point: Convert never uses it as your text.
 
-An extension that needs one of these names it, so the text you write once is the one it uses. If a text must exist but has no text yet, Convert reports it as missing, and the build will not go on without it.
+An extension that needs one of these names it, so the text you write once is the one it uses. If a text must exist but has no text yet, Convert reports it as a problem (`platform_string_missing`) in `check_localization` and `get_native_strings`, and in the preview of the native files. Run the check before you build.
+
+To write these texts, use `set_localized_values` with the `package_id` `app_strings`. The path is `/display_name` for the app name and `/` plus the text's id for the others, for example `/camera` or `/location_when_in_use`; `list_platform_strings` gives every id. Custom texts live at `/custom`. The `app_strings` entry is added to your app by the first write that needs it.
 
 **Two extensions, one text.** If two extensions ask for the same platform text with different wording and you have not set one for the whole app, Convert reports a conflict and does not choose for you. Set the text once for the app. The app-level text always wins over an extension's text. Convert also reports it when two texts would write the same place with different wording.
 
@@ -85,15 +87,14 @@ An extension that needs one of these names it, so the text you write once is the
 
 ## What your build gets
 
-<Note>Coming soon. Your builds do not use these translations yet.</Note>
+When your app has more than one language, a build writes the texts into the native files of the app:
 
-When your app has more than one language:
+- **iOS**: the permission prompts and the name under the icon are written for each language, and the app declares its list of languages.
+- **Android**: the app name and other texts are written for each language, and the permissions the texts belong to are added.
 
-- **iOS**: permission prompts and the name under the icon are translated in each language, and the app declares its list of languages.
-- **Android**: the app name is translated, the needed permissions are added, and the app declares its list of languages so people can pick a language for your app in the system settings on Android 13 and later.
-- If any language is right to left, the app is marked as supporting right-to-left layout. Web content inside your app follows your own web app's text direction.
+Web content inside your app follows your own web app's text direction. An app with a single language builds as it did before.
 
-An app with a single language builds exactly as it does today.
+To see exactly what a build would write, without building or paying for one, use `preview_native_files` (`POST /apps/{app_id}/native-files/preview`, scope `read`). Problems that the check reports show there as warnings. See [Native file preview](/convert/native/file-preview-and-plist-keys).
 
 ## Check your work
 
@@ -139,13 +140,11 @@ One call holds at most 2,000 texts, and a file can be at most 8,000,000 characte
 - Changing the default language moves the stored text: the new default's translations become the app's own settings, and the old default's text stays as a translation. It is refused if the new default is missing text the app has, and the answer says what is missing.
 - Upgrading an extension is stopped when a translated text would no longer have a place to go. The texts are listed so nothing is lost without you seeing it.
 
-Every translation change is recorded in your app's change history, with where it came from: the editor, the agent, MCP or the API.
+Every translation change is recorded with where it came from: the editor, the agent, MCP or the API.
 
 ## Operations
 
 All paths are under `https://convert.despia.com/api/v1`. Reading needs a token with `read`, and writing needs `write`. See [Access tokens](/convert/api/tokens) and [Errors](/convert/api/errors).
-
-<Note>Coming soon.</Note>
 
 | What it does | MCP tool | Operation id | Route | Scope | Two calls |
 |---|---|---|---|---|---|
@@ -162,7 +161,7 @@ All paths are under `https://convert.despia.com/api/v1`. Reading needs a token w
 Notes on the calls:
 
 - `get_localization` can be limited to one language (`locale`), one extension (`package_id`), or only the missing texts (`missing`). Each text shows its status per language: `set`, `missing` (the default has text and this language does not), `unset` (there is no default text yet), `inherited` or `catalog`.
-- `set_localized_values` takes a list of `package_id`, `path`, `locale` and `value`, up to 2,000 items. A `null` value clears a translation. A value for the default language changes the extension's own setting. Add `dry_run` to see the effect without saving. All items are applied together or not at all, and an item that fails is named by its position in the list.
+- `set_localized_values` takes a list of `package_id`, `path`, `locale` and `value`, up to 2,000 items. `package_id` is the key of the extension that owns the text, and `path` is the place of the text inside its settings, such as `/title`; `get_localization` returns both for every text. For the app name and permission texts, use `app_strings` (see above). A `null` value clears a translation. A value for the default language changes the extension's own setting. Add `dry_run` to see the effect without saving. All items are applied together or not at all, and an item that fails is named by its position in the list.
 - `set_app_locales` takes `locales` (up to 200, each with `locale`, and optionally `direction`, `enabled` and `sort_order`), `default_locale` and, on the second call, `confirm`. Over REST you can also send the `ETag` of `list_app_locales` as `If-Match`; if the languages changed since, the answer is `412 etag_mismatch`. The tag `und` cannot be declared.
 - `export_localization` takes `format` (`json` or `xliff`) and `locale`. `import_localization` takes `format`, `content` and `dry_run`.
 - A file or call over the limits answers `413 too_large`. Other problems answer `422 validation_failed` with the position of each problem. A language change that cannot be applied answers `409` with `default_change_incomplete`, `translations_orphaned` or `default_has_values`.
@@ -173,8 +172,21 @@ Example:
 curl -X PATCH https://convert.despia.com/api/v1/apps/$APP_ID/localization \
   -H "Authorization: Bearer $DESPIA_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"values":[{"package_id":"<extension id>","path":"/title","locale":"fr","value":"Hors ligne"}]}'
+  -d '{"values":[{"package_id":"app_strings","path":"/camera","locale":"fr","value":"Pour prendre une photo de profil."}]}'
 ```
+
+Add `"dry_run": true` to the body to check the change without saving it. The language must already be one of the app's languages: otherwise the item is refused as `unknown_locale`. An extension that is not installed on the app is refused as `not_installed`, and a path that is not a translatable text as `not_localizable`.
+
+Set the languages of an app (English as the default, French added):
+
+```bash
+curl -X PUT https://convert.despia.com/api/v1/apps/$APP_ID/locales \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"default_locale":"en","locales":[{"locale":"en"},{"locale":"fr"}]}'
+```
+
+If this would remove a language or change the default, the answer is `428 confirmation_required` with a preview and a `confirmation_id`. Send the same call again with `"confirm": "<confirmation_id>"`.
 
 Export one language as XLIFF:
 
@@ -216,4 +228,4 @@ Export and import for translators are planned there too. The editor does not hav
 
 The [agent](/convert/agent/overview) will be able to read your languages, translations and platform texts, and to check what is missing. When it wants to change something, such as adding a language or filling in missing translations, it shows an approval card and nothing changes until you press **Approve**. Removing a language or changing the default shows what would be deleted or moved first, when translations are affected.
 
-Because the agent uses the same tools as the [API and MCP server](/convert/api/mcp), what it changes appears in the same change history, marked as made by the agent.
+Because the agent uses the same tools as the [API and MCP server](/convert/api/mcp), what it changes is recorded the same way, marked as made by the agent.

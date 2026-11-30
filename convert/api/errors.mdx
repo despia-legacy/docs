@@ -14,30 +14,63 @@ Every error has the same shape:
 }
 ```
 
-`code` is stable: write your code against it, not against `message`. `errors` points at the fields at fault. `preview` and `confirmation_id` come with `confirmation_required` and `preview_changed`. `details` carries code-specific facts, for example the balance and the charge with `insufficient_credits`.
+`code` is stable: write your code against it, not against `message`. `errors` points at the fields at fault. `request_id` is also in the `X-Request-Id` header: quote it when you contact support. Some codes add more:
+
+- `preview` and `confirmation_id` come with `confirmation_required` and `preview_changed`.
+- `details` carries code-specific facts, for example the balance and the charge with `insufficient_credits`, the counts with `workspace_not_empty`, or `reason: "expired"` with an expired token.
+- `required_scope` comes with `insufficient_scope`, and `required_role` with `insufficient_role`.
+
+Through the MCP server, an error comes back as a tool result with `isError` set and the same body. A missing scope or a bad token is an HTTP `403` or `401` instead. The OAuth sign-in endpoints answer in the standard OAuth shape, `{ "error", "error_description" }`.
+
+## Codes
 
 | Status | Codes |
 |---|---|
-| 400 | `invalid_json`, `invalid_body`, `invalid_path`, `rejected` |
-| 401 | `unauthenticated`, `fresh_session_required` (sign in to the editor again, then retry) |
+| 400 | `invalid_json`, `invalid_body` (a multipart body that cannot be read), `invalid_path`, `invalid_value` (a character that is not allowed), `rejected` (the request was refused, see `message`) |
+| 401 | `unauthenticated` (no token, or it is wrong, expired or revoked; `details.reason` says which), `invalid_token` (the token was issued for a different server), `fresh_session_required` (sign in to the editor again, then retry) |
 | 402 | `insufficient_credits` |
-| 403 | `insufficient_scope` (names the missing scope), `scope_escalation` (a token asked for more than it holds), `forbidden`, `session_required`, `session_only`, `staff_account`, `not_reseller_member`, `not_reseller_token` |
+| 403 | `insufficient_scope` (names the missing scope), `insufficient_role` (names the role you need in that workspace), `scope_escalation` (a token asked for more than it holds), `forbidden`, `session_required`, `session_only` (only the signed-in editor can do this, not a token), `staff_account`, `not_reseller_member`, `not_reseller_token` |
 | 404 | `not_found` (also returned for things the token cannot see) |
-| 405 | `method_not_allowed` |
-| 409 | `already_installed`, `already_issued`, `app_has_licenses`, `build_running`, `confirmation_invalid`, `preview_changed`, `idempotency_in_flight`, `idempotency_uncertain`, `keystore_exists`, `workspace_not_empty` |
+| 405 | `method_not_allowed` (the `Allow` header lists the methods) |
+| 409 | `already_installed`, `already_issued`, `already_member`, `already_owner`, `app_has_licenses`, `build_running`, `confirmation_invalid`, `preview_changed`, `idempotency_in_flight`, `idempotency_uncertain`, `keystore_exists`, `owner_stays`, `own_role`, `too_many_pending`, `too_many_invites_today`, `too_many_workspaces`, `workspace_not_empty`, `step_held`, `invalid_state`, `chat_is_human`, `message_id_taken`, `no_apple_key`, `no_bundle_id`, `no_locales`, `revenuecat_not_connected`, `revenuecat_reauth_required` |
 | 410 | `upload_expired` |
 | 412 | `etag_mismatch` (read again, then retry with the new ETag) |
-| 413 | `too_large` |
+| 413 | `too_large`, `context_too_many`, `context_item_too_large` |
 | 415 | `unsupported_media_type` |
-| 422 | `validation_failed`, `idempotency_mismatch`, `apple_key_rejected`, `play_key_rejected`, `credential_leaf_refused`, `file_leaf_refused` |
+| 422 | `validation_failed`, `idempotency_mismatch`, `apple_key_rejected`, `play_key_rejected`, `credential_leaf_refused`, `file_leaf_refused`, `dependency_invalid`, `plan_invalid`, `attachments_unsupported`, `keystore_too_large`, `keystore_unreadable`, `no_key_entry`, `invalid_certificate`, `invalid_profile`, `alias_not_found`, `redirect_host_not_allowed` |
 | 428 | `confirmation_required` |
-| 429 | `rate_limited` (wait `Retry-After` seconds) |
-| 500 | `internal_error` |
-| 503 | `audit_unavailable` (the action is refused when it cannot be recorded), `not_available_yet` |
+| 429 | `rate_limited` (wait `Retry-After` seconds), `usage_cap` (the agent's fair-use limit, try again later) |
+| 500 | `internal_error`, `reply_not_stored` |
+| 501 | `not_implemented` (Coming soon) |
+| 502 | `apple_unavailable`, `revenuecat_unavailable`, `storage_unavailable`, `agent_bad_reply` |
+| 503 | `audit_unavailable` (the action is refused when it cannot be recorded), `not_available_yet` (Coming soon), `agent_unavailable`, `agent_paused`, `handler_unavailable`, `revenuecat_not_configured` |
+| 504 | `agent_timeout` |
+
+## Codes you will meet most
+
+| Code | What it means and what to do |
+|---|---|
+| `unauthenticated` | Send `Authorization: Bearer <token>`. If you did, the token is expired or revoked: create a new one. |
+| `insufficient_scope` | The token lacks the scope the call needs. Create a token with it. |
+| `insufficient_role` | You have the scope but your role in that workspace is too low. Ask an admin. |
+| `not_found` | It does not exist, or the token is limited to other workspaces. The two look the same on purpose. |
+| `validation_failed` | A field is wrong. `errors` lists each one with its `path`. |
+| `confirmation_required` | Nothing changed yet. Read the `preview`, then repeat with `confirm` set to the `confirmation_id`. |
+| `preview_changed` | The state changed since the preview. Read the new `preview` and confirm with the new id. |
+| `confirmation_invalid` | The `confirmation_id` was used, expired (10 minutes) or belongs to another call. Ask again without `confirm`. |
+| `insufficient_credits` | The workspace does not have enough credits for the build. Add credits in the editor. |
+| `build_running` | A build of this app for this platform is already running. Wait for it. |
+| `already_installed` | The package is installed. Use `PATCH` to change its settings. |
+| `file_leaf_refused` | Icons and splash screens do not go through `PATCH /apps/{app_id}`. Use `PUT /apps/{app_id}/assets/{kind}`. |
+| `credential_leaf_refused` | Store credentials are linked with `PUT /apps/{app_id}/credentials`, not in a `PATCH`. |
+| `workspace_not_empty` | A workspace can be deleted only when it has no apps, no credits and no running build. |
+| `step_held` | A plan step waits for another step that is not done. Nothing started and nothing was charged. |
 
 ## Retrying safely
 
 - Send an `Idempotency-Key` on writes. The same key with the same request returns the first result with `Idempotent-Replayed: true`. The same key with a different request is `422 idempotency_mismatch`.
 - `409 idempotency_in_flight`: the first request is still running; wait and retry.
-- `409 idempotency_uncertain`: an outside effect started and the call then failed. Check the result (for a build, list the builds) before trying again. It never starts a second build.
+- `409 idempotency_uncertain`: an outside effect started and the call then failed. Check the result (for a build, list the builds) before trying again with a new key. It never starts a second build.
 - A response that issued a token is stored without the token, so a replay answers `409 already_issued`.
+- `429 rate_limited`: wait `Retry-After` seconds. Failed sign-in attempts from one address are limited too.
+- `5xx`: retry with the same `Idempotency-Key`. `503 audit_unavailable` means nothing was done.

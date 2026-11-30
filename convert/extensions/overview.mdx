@@ -3,7 +3,7 @@ title: "Extensions as packages"
 description: "Every extension is a package with a version, typed settings and a schema."
 ---
 
-Every capability in Convert (push notifications, in-app purchases, ads, analytics, Bluetooth and so on) is an **extension package**.
+Every capability in Convert (push notifications, in-app purchases, ads, analytics, Bluetooth and so on) is an **extension package**. In the editor the library is searched from **Manual** ("Search features"); in the API and MCP the same things are called packages.
 
 A package has:
 
@@ -11,24 +11,79 @@ A package has:
 - a **version**, so a package can change safely over time
 - a **settings schema**, a JSON Schema that describes its settings and their types
 - **default settings**, merged under what you set
+- the **platforms** it works on. Every package covers iOS and Android except `app_clip`, which is iPhone only.
 
-Installing a package on an app stores its version and your settings. Settings are checked against the schema when saved, so a bad value is refused with a clear error instead of breaking a build.
+Installing a package on an app stores its version and your settings. Settings are checked against the schema when saved, so a bad value is refused with a clear error (`422 validation_failed`, with the field that is wrong) instead of breaking a build.
 
 ## Install, change, remove
 
-| Action | Editor | MCP tool |
-|---|---|---|
-| See what exists | Extensions page | `list_package_catalog` |
-| See what an app has | Extensions page | `list_app_packages` |
-| Install | Install | `install_package` |
-| Change settings | Edit | `update_package` |
-| Move to a newer version | Upgrade | `upgrade_package` |
-| Remove | Uninstall | `uninstall_package` |
+| Action | Editor | API | Scope | MCP tool |
+|---|---|---|---|---|
+| See what exists | Manual, the library | `GET /packages` | `read` | `list_package_catalog` |
+| See what an app has | Manual, Added features | `GET /apps/{app_id}/packages` | `read` | `list_app_packages` |
+| Install | Add | `POST /apps/{app_id}/packages/{id}` | `write` | `install_package` |
+| Change settings, or turn off | The settings form | `PATCH /apps/{app_id}/packages/{id}` | `write` | `update_package` |
+| Remove | Remove, in the row's menu | `DELETE /apps/{app_id}/packages/{id}` | `write` | `remove_package` |
+| Move to a newer version | Coming soon | Coming soon | | `upgrade_package`, Coming soon |
 
-Updating merges your new settings onto the existing ones. Some packages require or conflict with others; the API answers with the reason. Fields marked as secrets are write-only and never returned.
+```bash
+# install
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/packages/onesignal \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"config":{"appId":"YOUR-ONESIGNAL-APP-ID"}}'
 
-Every install, change and removal is recorded with who made it (editor, API, MCP or agent).
+# change one setting, and keep the rest
+curl -X PATCH https://convert.despia.com/api/v1/apps/$APP_ID/packages/onesignal \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"config":{"criticalAlerts":true}}'
+```
+
+- **Install** takes optional `config` and `enabled` (default `true`). Defaults fill every setting you leave out. Installing something that is already installed answers `409 already_installed`: use PATCH to change it.
+- **Required packages are added for you.** If the package needs others for the app's platforms, they are installed at their defaults, and one that was switched off is switched on. The answer lists them as `added_dependencies` and `enabled_dependencies`.
+- **Change** merges your new settings onto the existing ones. Send `"enabled": false` to switch a package off without losing its settings.
+- **Remove** takes two calls. The first answers `428 confirmation_required` and previews the settings that will be dropped. The second repeats the request with `{"confirm":"<confirmation_id>"}`. A package that another enabled package requires cannot be removed or switched off.
+- Some packages conflict with each other; the API answers with the reason.
+- **Secrets are write-only.** A secret setting is accepted when you save it and never returned. Reads show `secret_keys` (which settings are secret) and `secrets_set` (whether each one is stored).
+- Reads carry an `etag` for the settings.
+
+Every install, change and removal is recorded with who made it: the editor, the API, MCP or the agent.
+
+The older `/features` paths and the `*_feature` tool names still answer, but they are deprecated. Use `/packages` and the `*_package` tools.
 
 ## Available packages
 
-onesignal, push_permission, fcm, in_app_purchase, revenuecat_purchases, admob, appsflyer, posthog, stream_voip, clerk, bluetooth, nfc, health, siri, smart_widget, app_clip, share_target, local_server, powersync, location, stripe, applinks, background_audio, service_worker, age_assurance, plaid.
+| Id | What it does |
+|---|---|
+| `onesignal` | Push notifications through OneSignal |
+| `push_permission` | Asks for notification permission without OneSignal |
+| `in_app_purchase` | App Store and Google Play in-app purchases |
+| `revenuecat_purchases` | In-app purchases and subscriptions through RevenueCat |
+| `admob` | Banner, full-screen and rewarded ads |
+| `appsflyer` | Attribution and deep links |
+| `posthog` | Product analytics |
+| `clerk` | Sign-in |
+| `stripe` | Stripe payments |
+| `plaid` | Plaid Link |
+| `ai` | On-device and cloud AI providers your app can call, with your own consent text |
+| `bluetooth` | Bluetooth access |
+| `nfc` | NFC tag reading |
+| `health` | HealthKit on iOS, Health Connect on Android |
+| `location` | Location, in the foreground and background |
+| `siri` | Siri shortcuts and assistant tools |
+| `smart_widget` | Home screen widget fed from an endpoint |
+| `app_clip` | Apple App Clip (iPhone only) |
+| `share_target` | Receive content shared from other apps |
+| `applinks` | Universal links: open your domain's links in the app |
+| `background_audio` | Play audio with the screen off |
+| `local_server` | Serve the web app from a local server on the device |
+| `service_worker` | Service worker support in the web view |
+| `powersync` | PowerSync offline sync |
+| `age_assurance` | Age assurance prompt |
+| `native_keys` | Your own keys in the generated Info.plist, AndroidManifest and string files |
+| `wrapper` | How the web view behaves: the address the app opens, links, splash screen, theme and permission texts |
+
+The app itself holds only its name, version and Apple app id. Everything else about how it behaves is a package setting: change the start address, splash screen or theme through `wrapper` with `update_package`, not with `update_app`. `GET /packages` shows each package's settings, and `GET /settings/catalog` lists the settings of the other packages and which package owns each.
+
+The library can grow. `GET /packages` always returns the current list, with each package's schema and defaults.

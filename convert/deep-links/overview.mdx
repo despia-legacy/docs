@@ -5,7 +5,7 @@ description: "Make links to your website open your app, on any host. Convert wri
 
 A deep link is a normal web link, such as `https://your-shop.com/products/42`, that opens your app instead of the browser when the app is installed. Apple calls them universal links and Google calls them app links. Both work the same way: your website publishes a small file that says which app may open its links.
 
-<Note>Coming soon. Deep link setup, the domain check and the route recommendation are built but are not switched on yet, so they are not available in production. Opening a pull request on your repository needs a GitHub connection that is not set up on this deployment yet.</Note>
+<Note>Coming soon. Deep link setup, the domain check and the route recommendation are not available yet, and the names on this page may still change. Opening a pull request on your repository also needs a GitHub connection that is not set up yet.</Note>
 
 ## Despia does not host these files
 
@@ -29,10 +29,10 @@ Convert writes the exact files for your app. **You publish them on your own doma
 Call `get_app_link_files` with your domain, or ask the agent. You give:
 
 - **Your domain** (`domain`). If you pass a full address, Convert keeps only the host.
-- **Paths that open the app** (`paths`) and **paths that never do** (`exclude_paths`), optional. Each path starts with a slash. Leave both empty to open the app for every path. Apple reads the rules in order and the first match wins, so exclusions are written first.
+- **Paths that open the app** (`paths`) and **paths that never do** (`exclude_paths`), optional, up to 30 of each. Each path starts with a slash. Leave both empty to open the app for every path. Apple reads the rules in order and the first match wins, so exclusions are written first.
 - **Also for passwords and passkeys** (`webcredentials`), optional. Switch it on if the app uses saved passwords or passkeys for this domain.
-- **More SHA-256 fingerprints** (`sha256`), optional. If you use Play App Signing, add the app signing key from Play Console, because Google signs the store build with its own key. See [Signing tools](/convert/signing/signing-tools).
-- **Other apps** (`extra_app_ids`), optional: other iOS apps of yours that may open these links, written `TEAMID.bundle.id`.
+- **More SHA-256 fingerprints** (`sha256`), optional, up to 10. If you use Play App Signing, add the app signing key from Play Console, because Google signs the store build with its own key. See [Signing tools](/convert/signing/signing-tools).
+- **Other apps** (`extra_app_ids`), optional, up to 10: other iOS apps of yours that may open these links, written `TEAMID.bundle.id`.
 - **Your site's stack**, optional (`stack` with the framework, host and tool, or the `import_id` of an [import](/convert/import/from-a-web-app-link) that already read it). Without it, Convert gives the plain rule that works anywhere.
 
 Convert answers with two files, each with the exact address it must be served at, and nothing is written anywhere:
@@ -129,7 +129,7 @@ Getting the files and recommending paths only read and are `read`. Checking a do
 
 - **Editor:** the **Open links in your app** panel.
 - **Agent:** every tool on this page. It never handles the GitHub code.
-- **MCP server and API:** nothing in the list is missing, but the set is not switched on yet. The pull request needs the GitHub App, which is not set up yet.
+- **MCP server and API:** nothing in the list is missing, but none of it is available yet. The pull request needs the GitHub App, which is not set up yet.
 - **Every surface:** Convert cannot publish the files for you or change your site, and cannot test how a phone behaves: Apple keeps its own copy of your file, and Android may verify again later.
 
 ## Related

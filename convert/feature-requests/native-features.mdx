@@ -3,7 +3,7 @@ title: "Request a native feature"
 description: "Ask for a native capability Convert does not have yet. The agent checks what exists, writes a plan with you, and sends it to Despia Support when you approve."
 ---
 
-<Note>Not live yet. Feature requests are still being finished. This page describes how they are meant to work, and some details may change.</Note>
+<Note>Coming soon. Feature requests are not available yet. This page describes how they will work, and some details, including the tool names, may change.</Note>
 
 If your app needs a native capability that no [extension](/convert/extensions/overview) covers, you can ask for it from the editor. The [agent](/convert/agent/overview) helps you describe it, and nothing is sent until you approve.
 
@@ -12,12 +12,12 @@ If your app needs a native capability that no [extension](/convert/extensions/ov
 1. **You describe what you want** to the agent, for example "I need my app to read NFC tags". You can also press **Ask for this** next to an item under **Not supported** in an [import plan](/convert/import/from-a-web-app-link).
 2. **The agent checks what already exists.** It searches the extension library and the documentation for your words, and tells you which extensions match and whether each one is installed in your app. If something fits, you may not need a request at all.
 3. **The agent writes a plan** and shows it to you. The plan holds:
-   - a short title
-   - what you want, in your words
-   - how it should behave, in plain words
+   - a short title (3 to 120 characters)
+   - what you want, in your words (up to 2000 characters)
+   - how it should behave, in plain words (up to 3000 characters)
    - the platforms it is for: iOS, Android, or both
-   - links to the official documentation it rests on, if any
-   - open questions that are still unknown
+   - links to the official documentation it rests on, if any (up to 10)
+   - open questions that are still unknown (up to 10, each up to 300 characters)
 4. **You approve.** Only then is the plan sent to Despia Support, who turn it into a ticket.
 5. **You are told when it ships.** The agent tells you in the chat, and links to the new extension when there is one.
 
@@ -31,9 +31,9 @@ Building the feature is Despia's work. The plan says what is wanted. It never co
 
 ## Limits
 
-- A workspace can have up to 10 open requests at a time. Wait for some to ship before sending more.
-- A request with the same title as one already open in your workspace is refused.
-- A request needs a signed-in person behind it, so use the editor or a token created by a signed-in person.
+- A workspace can have up to 10 open requests at a time. After that the answer is `429 too_many_open_requests`: wait for some to ship before sending more.
+- A request with the same title as one already open in your workspace is refused with `409 already_requested`.
+- A request needs a signed-in person behind it, so use the editor or a token created by a signed-in person. Otherwise the answer is `403 forbidden`.
 
 ## Priority and backlog
 

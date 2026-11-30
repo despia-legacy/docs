@@ -1,25 +1,38 @@
 ---
 title: "Workspaces"
-description: "Workspaces hold your apps, credits and access tokens."
+description: "Workspaces hold your apps, credits and people."
 ---
 
-A workspace is the container for your apps and your credits. A workspace is created for you when you sign up, and you can create more, up to 25 that you own. You are the owner of every workspace you create.
+A workspace is the container for your apps and your credits. Your account starts with one, and you can create more, up to 25 that you own. You are the owner of every workspace you create.
 
 ## What belongs to a workspace
 
 - **Apps.** Every app lives in one workspace.
 - **People.** Invite [team members](/convert/team/overview) and give each a role: viewer, editor, admin or owner.
-- **Credits.** Builds and agent turns use the credits of the workspace. Top up from the editor.
-- **Access tokens.** A [token](/convert/api/tokens) can be limited to specific workspaces, so it cannot see or change anything else.
+- **Credits.** Builds use the credits of the workspace. The build quote shows the cost and your balance before anything starts, and you top up from **Builds** with **Add credits**. Chatting with the [agent](/convert/agent/overview) does not use credits.
+- **Access tokens.** A [token](/convert/api/tokens) can be limited to specific workspaces, so it cannot see or change anything else. Tokens belong to you, not to a workspace, and a token never has more power than your role in the workspace allows.
+
+A workspace has a name of 1 to 100 characters. Switching between workspaces, creating one and renaming one in the editor: Coming soon. Today you do these through the API or MCP.
 
 ## Manage workspaces
 
-| Action | API | MCP tool |
-|---|---|---|
-| List | `GET /workspaces` | `list_workspaces` |
-| Open one | `GET /workspaces/{workspace_id}` | `get_workspace` |
-| Create | `POST /workspaces` | `create_workspace` |
-| Rename | `PATCH /workspaces/{workspace_id}` | `update_workspace` |
-| Delete | `DELETE /workspaces/{workspace_id}` | `delete_workspace` |
+| Action | API | Scope | MCP tool |
+|---|---|---|---|
+| List | `GET /workspaces` | `read` | `list_workspaces` |
+| Open one, with its credit balance, member names and your role | `GET /workspaces/{workspace_id}` | `read` | `get_workspace` |
+| Create | `POST /workspaces` | `write` | `create_workspace` |
+| Rename | `PATCH /workspaces/{workspace_id}` | `admin` | `update_workspace` |
+| Delete | `DELETE /workspaces/{workspace_id}` | `admin` | `delete_workspace` |
 
-Only the owner can delete a workspace, and only an empty one: it must have no apps, no credits and no running build, or the call answers `workspace_not_empty`. Move or archive its apps first. Deleting asks you to confirm first. Renaming needs the admin role or higher. See the [account reference](/convert/api/reference/account) for details.
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Acme Apps"}'
+```
+
+- Creating needs a token that is not limited to listed workspaces, because such a token could not reach the new one. You are refused with `too_many_workspaces` once you own 25.
+- Renaming needs the admin role or higher in that workspace, and a token with the `admin` scope.
+- Only the owner can delete a workspace, and only an empty one: it must have no apps (archived ones count), no credits and no running build. Otherwise the call answers `409 workspace_not_empty` and says how many apps, credits and running builds are left. Archiving an app does not empty the workspace, so a workspace that holds any app cannot be deleted yet: contact Despia Support. Deleting takes two calls: the first shows a preview and changes nothing, the second repeats the request with `confirm` set to the `confirmation_id`.
+
+See the [account reference](/convert/api/reference/account) for every field.

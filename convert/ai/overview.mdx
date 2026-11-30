@@ -28,7 +28,7 @@ Check the store rules for telling people about, and asking permission for, sendi
 | Apple Private Cloud Compute | iPhone only | Apple's cloud. |
 | Firebase AI Logic | iPhone and Android | Google's cloud models, through your own Firebase project. |
 
-You choose the cloud providers for each platform on their own. An empty list means on-device only. You can leave on-device AI's model list empty to keep the default models. If you give your own list, it replaces the default.
+You choose the cloud providers for each platform on their own. An empty list means on-device only. You can leave on-device AI's model list empty to keep the default models. If you give your own list, it replaces the default. It can hold up to 32 models.
 
 Private Cloud Compute is switched on in the build only for iPhone. If you list it for Android it does nothing.
 
@@ -36,8 +36,8 @@ Private Cloud Compute is switched on in the build only for iPhone. If you list i
 
 Turn Firebase on for a platform and give Convert three things:
 
-1. **Models.** Each model has a name your app uses (one word, no spaces) and the Firebase model it runs, for example `gemini-flash-latest`. You can add up to 32. An empty list leaves the Firebase library out of your app. Models only count on a platform where Firebase is on.
-2. **The Firebase config file** for each platform where it is on: `GoogleService-Info.plist` for iPhone and `google-services.json` for Android, from your Firebase project settings. Files are limited to 256 KB.
+1. **Models.** Each model has an `id` your app uses and a `modelName`, the Firebase model it runs, for example `gemini-flash-latest`. Both use letters, digits, dots, dashes and underscores, with no spaces. You can add up to 32. An empty list leaves the Firebase library out of your app. Models only count on a platform where Firebase is on.
+2. **The Firebase config file** for each platform where it is on: `GoogleService-Info.plist` for iPhone and `google-services.json` for Android, from your Firebase project settings. They are the settings `firebaseAppleConfig` and `firebaseAndroidConfig`.
 3. **The disclosure text** described above.
 
 <Warning>The two config files are secrets. Convert keeps them in its vault and never shows them again. The editor only tells you whether each one is **Set** or **Not set**.</Warning>
@@ -46,8 +46,8 @@ Your app ships one Firebase file per platform. If you also use push notification
 
 Convert refuses to start the build, and says why, when:
 
-- Firebase is on for a platform and no file is uploaded for it
-- the push file and the AI file belong to different Firebase projects
+- Firebase is on for a platform, you list at least one Firebase model, and no file is uploaded for it
+- the push file and the AI file belong to different Firebase apps, whether the project or the app differs
 - an uploaded file is not a Firebase file for that platform, for example the Android file on iPhone
 
 The messages never repeat anything from your files.
@@ -74,26 +74,35 @@ The `ai` extension uses the same tools as every extension. Its key is `ai`.
 | Tool | Scope | Two calls | Use |
 |---|---|---|---|
 | `list_package_catalog` | `read` |  | See the extension and its settings |
-| `list_app_packages` | `read` |  | See what your app has; secrets are left out |
-| `install_package` | `write` |  | Install with `key: "ai"` and a `config` |
+| `list_app_packages` | `read` |  | See what your app has. Secrets are left out; `secrets_set` says whether each one is stored |
+| `install_package` | `write` |  | Install with `key: "ai"` and a `config`. If it is already installed the answer is `409 already_installed`: use `update_package` |
 | `update_package` | `write` |  | Change values; they merge onto the current ones |
-| `uninstall_package` | `write` | yes | Remove it and drop its values |
+| `remove_package` | `write` | yes | Remove it and drop its values |
+
+The tool call, as an MCP client sends it:
 
 ```json
 {
-  "name": "install_package",
-  "arguments": {
-    "app_id": "<app id>",
-    "key": "ai",
-    "config": {
-      "cloudProviders": { "ios": ["apple_private_cloud_compute", "firebase_ai_logic"], "android": ["firebase_ai_logic"] },
-      "firebaseModels": [{ "id": "fast", "modelName": "gemini-flash-latest" }],
-      "cloudDisclosure": "Your text is sent to a cloud AI service to answer you."
-    },
-    "idempotency_key": "any-unique-string"
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "install_package",
+    "arguments": {
+      "app_id": "<app id>",
+      "key": "ai",
+      "config": {
+        "cloudProviders": { "ios": ["apple_private_cloud_compute", "firebase_ai_logic"], "android": ["firebase_ai_logic"] },
+        "firebaseModels": [{ "id": "fast", "modelName": "gemini-flash-latest" }],
+        "cloudDisclosure": "Your text is sent to a cloud AI service to answer you."
+      },
+      "idempotency_key": "any-unique-string"
+    }
   }
 }
 ```
+
+`idempotency_key` is optional. `cloudProviders` takes one list for both platforms, or an object with `ios` and `android` as above.
 
 Prefer the editor for the two Firebase config files. They are secrets, and a file sent through an MCP client passes through the client's own context.
 
@@ -108,6 +117,13 @@ The same operations, under `https://convert.despia.com/api/v1`:
 | `POST /apps/{app_id}/packages/ai` | `write` | Install with a `config` |
 | `PATCH /apps/{app_id}/packages/ai` | `write` | Change values |
 | `DELETE /apps/{app_id}/packages/ai` | `write` | Remove it; two calls (preview, then confirm) |
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/packages/ai \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"config":{"cloudProviders":{"ios":["apple_private_cloud_compute"],"android":["firebase_ai_logic"]},"cloudDisclosure":"Your text is sent to a cloud AI service to answer you."}}'
+```
 
 Secret settings are write-only: you can send them, and they are never returned. Read [Extensions](/convert/api/reference/extensions) for the full shapes.
 

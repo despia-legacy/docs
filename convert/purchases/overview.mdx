@@ -5,7 +5,7 @@ description: "Define your products once and create them in the App Store, Google
 
 In-app purchases normally mean entering the same product several times: once in App Store Connect, once in Google Play, and again in RevenueCat or Superwall. Convert lets you describe each product once and then creates it everywhere you choose.
 
-<Note>Coming soon. The product tools on this page are built but are not switched on yet, so they are not available in production. The [RevenueCat](/convert/purchases/revenuecat) connection and its own tools are separate and are available.</Note>
+<Note>Coming soon. The product tools on this page are not available yet, on any surface. The tool names, routes and fields are the ones that will be available. The [RevenueCat](/convert/purchases/revenuecat) connection and its own tools are separate and are available now.</Note>
 
 ## Where you can do it
 
@@ -37,15 +37,15 @@ Steps already done are remembered. Asking again with nothing changed sends nothi
 
 | Field | Notes |
 |---|---|
-| Product id (`product_key`) | Your own key for the product. Letters, digits, `.`, `_` and `-`, up to 200 characters. Google Play is stricter: lowercase letters, digits, `_` and `.`, and up to 40 characters for a subscription. |
-| Type | `auto_renewable`, `non_renewing`, `consumable` or `non_consumable`. Fixed once the product exists. |
-| Period | For auto-renewing subscriptions: 1 week, 1 month, 2 months, 3 months, 6 months or 1 year. One-time products have no period. Fixed once the product exists in a store. |
-| Subscription group | Auto-renewing subscriptions need a group key. The first time you use a group you also give the name App Store Connect shows. |
-| Price | A base price in one currency (`amount_micros`: 9.99 is 9990000), plus optional prices for particular countries. Other countries keep the base price: Google Play converts it, and the App Store prices a base country and equalizes the rest. |
-| Texts | A display name and description for each language. They must include the default language and, when your app declares its languages, only those. Google Play limits: a description of 200 characters, and a one-time product title of 55. |
-| Introductory offer | Optional, auto-renewing subscriptions only: a free trial, pay as you go or pay up front. A paid offer needs its price and the country it is in. |
-| Family sharing and review note | Optional. |
-| Entitlements and offerings | Optional. They are created in RevenueCat, and the entitlements in Superwall, when those are set up. |
+| Product id (`product_key`, in the route) | Your own key for the product. It starts with a letter or digit, then letters, digits, `.`, `_` and `-`, up to 200 characters. Google Play is stricter: lowercase letters, digits, `_` and `.`, and up to 40 characters for a subscription. |
+| Type (`type`) | `auto_renewable`, `non_renewing`, `consumable` or `non_consumable`. Fixed once the product exists. |
+| Period (`duration`) | For subscriptions: `P1W`, `P1M`, `P2M`, `P3M`, `P6M` or `P1Y` (1 week, 1 month, 2 months, 3 months, 6 months, 1 year). Required for `auto_renewable`. A `non_renewing` product may have one, and Google Play needs it, because it is created there as a prepaid subscription. Consumable and non-consumable products have no period. Fixed once the product exists in a store. |
+| Subscription group (`group_key`, `group_name`) | Auto-renewing subscriptions need a group key: lowercase letters, digits, `.`, `_` and `-`, up to 64 characters. The first time you use a group you also give `group_name`, the name App Store Connect shows. Other types have no group. |
+| Price (`base_price`, `territory_prices`) | A base price in one currency (`currency` and `amount_micros`: 9.99 is 9990000), plus optional prices for particular countries, keyed by country code (`DE` or `DEU`). Other countries keep the base price: Google Play converts it, and the App Store prices a base country and equalizes the rest. |
+| Texts (`default_locale`, `localizations`) | A `display_name` (up to 200 characters) and `description` (up to 4,000) for each language, written as `en-US`, `pt-BR` and so on. They must include the default language and, when your app declares its languages, only those. Google Play limits: a description of 200 characters, and a one-time product title of 55. |
+| Introductory offer (`intro_offer`) | Optional, auto-renewing subscriptions only: `type` is `free_trial`, `pay_as_you_go` or `pay_up_front`, and `duration` is `P3D`, `P1W`, `P2W`, `P1M`, `P2M`, `P3M`, `P6M` or `P1Y`. A paid offer needs its `price` and the `territory` it is in. |
+| Family sharing and review note (`family_shareable`, `review_note`) | Optional. |
+| Entitlements and offerings (`entitlements`, `offerings`) | Optional. They are created in RevenueCat, and the entitlements in Superwall, when those are set up. |
 
 A price must be a whole number of the currency's smallest unit for Superwall, which takes whole units only.
 
@@ -94,13 +94,63 @@ Each tool below is both an API operation and an MCP tool of the same name. Paths
 | `get_iap_connect_link` | `GET /iap-connect-links/{link_id}` | `read` |  | Check whether that page was used |
 | `disconnect_iap_provider` | `DELETE /workspaces/{workspace_id}/iap/connections/{provider}` | `credentials` | yes | Remove the stored Superwall key |
 
-`create_in_stores` needs an `idempotency_key` (the `Idempotency-Key` header in the API). `{provider}` is `revenuecat` or `superwall` for targets, and `superwall` for disconnecting. `{store}` is `app_store` or `play_store`.
+`create_in_stores` needs an `idempotency_key` (the `Idempotency-Key` header in the API). `{provider}` is `revenuecat` or `superwall` for targets, and `superwall` for disconnecting. `{store}` is `app_store` or `play_store`. `set_iap_targets` takes `remote_project` and `remote_app` (the RevenueCat app id, or the Superwall application id).
 
 The RevenueCat connection and its products, entitlements and offerings have their own tools, listed on the [RevenueCat page](/convert/purchases/revenuecat).
+
+Define a monthly subscription:
+
+```bash
+curl -X PUT https://convert.despia.com/api/v1/apps/$APP_ID/iap/products/pro_monthly \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "auto_renewable",
+    "group_key": "pro",
+    "group_name": "Pro",
+    "duration": "P1M",
+    "default_locale": "en-US",
+    "base_price": { "currency": "USD", "amount_micros": 9990000 },
+    "localizations": [
+      { "locale": "en-US", "display_name": "Pro monthly", "description": "Everything unlocked" }
+    ]
+  }'
+```
+
+Create it in both stores. The first call changes nothing and answers `428` with the preview and a `confirmation_id`:
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/iap/products/pro_monthly/create-in-stores \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: create-pro-monthly-1" \
+  -H "Content-Type: application/json" \
+  -d '{"targets":["app_store","play_store"]}'
+```
+
+Send the same call again with `"confirm": "<confirmation_id>"` added to the body. `targets` can also name `revenuecat_app_store`, `revenuecat_play_store`, `superwall_app_store` and `superwall_play_store`.
+
+The same with MCP:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "create_in_stores",
+    "arguments": {
+      "app_id": "<app id>",
+      "product_key": "pro_monthly",
+      "targets": ["app_store", "play_store"],
+      "idempotency_key": "create-pro-monthly-1"
+    }
+  }
+}
+```
 
 ## What each surface lacks
 
 - **Editor:** every screen on this page.
 - **Agent:** every tool on this page, and it can never connect a provider or touch store credentials.
-- **MCP server and API:** nothing in the list is missing, but the whole set is not switched on yet.
+- **MCP server and API:** nothing in the list is missing, but the whole set is not available yet.
 - **Every surface:** there is no operation to delete or archive a product, to change a product's period or type after it exists in a store, or to create a Superwall paywall or campaign.

@@ -24,13 +24,15 @@ If RevenueCat sign-in has not been set up on the server, asking for a connect li
 
 One RevenueCat connection belongs to a workspace.
 
-1. Ask for a connect link (`revenuecat_connect_link`). It returns a RevenueCat sign-in address that is valid for 10 minutes.
+1. Ask for a connect link (`revenuecat_connect_link`). Name the editor host you will finish on with `redirect_host` (`editor` or `convert`), and optionally a `return_to` path on that host. It returns `authorize_url`, a RevenueCat sign-in address, and `expires_at`: the address is valid for 10 minutes.
 2. Open it, sign in to RevenueCat and approve access. You finish on a Convert editor page, signed in as the same Convert user. That last step can only be done in the editor, not through the API or MCP.
 3. Convert reads the projects you granted. Use `revenuecat_set_default_project` to choose the one the editor opens first.
 
 Your RevenueCat access is stored encrypted and never shown again, by the API or anyone. Convert refreshes it for you. If RevenueCat stops accepting it, calls answer `revenuecat_reauth_required`: connect again.
 
-Connecting needs the `credentials` scope, which requires being freshly signed in to the editor. See [access tokens](/convert/api/tokens).
+Connecting and disconnecting need the `credentials` scope. A token can only be given that scope while you are freshly signed in to the editor. See [access tokens](/convert/api/tokens).
+
+`revenuecat_status` answers `status` (`not_connected` when there is no connection), who connected, the granted scopes, when access and refresh expire, and the default project.
 
 ### Disconnect
 
@@ -99,6 +101,45 @@ Paths are under `https://convert.despia.com/api/v1`. In the table, `…` stands 
 | `revenuecat_get_chart` | `GET P/charts/{chart_name}` | `read` |  | Data for any RevenueCat chart |
 | `revenuecat_get_chart_options` | `GET P/charts/{chart_name}/options` | `read` |  | What a chart supports (resolutions, segments, filters) |
 
+Example, starting the connection:
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/connect \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"redirect_host":"convert"}'
+```
+
+Open the `authorize_url` in your browser, sign in to RevenueCat, and finish on the Convert page that opens.
+
+Example, creating an entitlement. The first call changes nothing and answers `428` with the exact RevenueCat request and a `confirmation_id`:
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/revenuecat/projects/$PROJECT_ID/entitlements \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"lookup_key":"pro","display_name":"Pro"}'
+```
+
+Send the same body again with `"confirm":"<confirmation_id>"` added to make the change. With MCP the first call is:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "revenuecat_create_entitlement",
+    "arguments": {
+      "workspace_id": "<workspace id>",
+      "project_id": "<project id>",
+      "lookup_key": "pro",
+      "display_name": "Pro"
+    }
+  }
+}
+```
+
 Example, reading the headline numbers:
 
 ```bash
@@ -106,7 +147,7 @@ curl "https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/integrations/re
   -H "Authorization: Bearer $DESPIA_TOKEN"
 ```
 
-Reading a RevenueCat chart that was not cached counts toward a limit of 20 chart requests a minute for the connection. A cached answer does not.
+Each connection can make 50 configuration requests and 20 analytics requests (numbers and charts) a minute. An answer served from the 5-minute cache does not count.
 
 ## What each surface lacks
 
@@ -121,6 +162,7 @@ RevenueCat problems come back with a Convert error code and RevenueCat's own mes
 | Code | Meaning |
 |---|---|
 | `revenuecat_not_configured` | RevenueCat sign-in is not set up on this server |
+| `redirect_host_not_allowed` | The `redirect_host` is not one RevenueCat accepts for Convert. Use `editor` or `convert` |
 | `revenuecat_not_connected` | The workspace has no RevenueCat connection. Connect first |
 | `revenuecat_invalid` | RevenueCat refused the request as written |
 | `revenuecat_reauth_required` | Reconnect RevenueCat |

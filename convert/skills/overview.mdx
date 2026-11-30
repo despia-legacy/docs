@@ -1,0 +1,138 @@
+---
+title: "Package skills"
+description: "Give a coding agent such as Claude Code, Codex or Cursor the exact instructions for the packages your app uses."
+---
+
+A **skill** is a short instruction file that teaches a coding agent how to use one thing well. A package skill teaches it how to use one Convert package in your app: which calls your web page makes, which settings the package has, what your own server has to do, and how to check that it works.
+
+The file is called `SKILL.md`. It follows the open Agent Skills format, so Claude Code, Codex and Cursor can all read it. Each one holds:
+
+- **App calls.** The calls your web page makes to the package, with their arguments and a short example.
+- **Settings.** The package's settings, with their defaults. A secret setting is listed by name only and marked write-only. The file never holds a value.
+- **Backend.** What your server has to do, for example which vendor library to install and where to keep its secret key.
+- **Stacks.** Extra steps for Supabase and Lovable Cloud, for Firebase, and for any other server.
+- **Verify.** Steps to check that it works on a real device.
+
+The text is written from the package itself, so it always matches a package version, and it says which version it describes. It holds no secret and no data from your app, and the same text is served to everyone.
+
+## Which packages have a skill
+
+Only packages that have a skill appear in the list. Today that is OneSignal push. The index shows what exists now, and more packages will get a skill. A package without a skill is not in the list, and asking for it answers `404 not_found`.
+
+## What is public and what needs a token
+
+| What | Method and path | Sign-in |
+|---|---|---|
+| The list of skills | `GET /skills/index.json` | None |
+| One skill as text | `GET /skills/{package}/SKILL.md` | None |
+| One skill as a zip | `GET /skills/{package}/skill.zip` | None |
+| All the skills of one app | `GET /apps/{app_id}/skills/bundle.zip` | [Access token](/convert/api/tokens) with `read` |
+
+All paths are under `https://convert.despia.com/api/v1`. The three public paths need no token because they hold nothing private. The app bundle needs one because it depends on which packages your app has installed.
+
+The public paths answer `ETag` and `Cache-Control` headers, answer `304` when you send `If-None-Match` with the same tag, and accept `HEAD`. The limit is about 120 requests a minute from one address; above it the answer is `429 rate_limited` with `Retry-After: 60`.
+
+## Give the skills of your app to your coding agent
+
+The app bundle holds the skills of the packages that your app has **installed and turned on**, each at the version the app has installed. It is laid out for the three tools, so you can unzip it at the root of your project.
+
+```bash
+export DESPIA_TOKEN=dcp_your_token
+export APP_ID=your-app-id
+
+curl -fsS -o despia-skills.zip \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  "https://convert.despia.com/api/v1/apps/$APP_ID/skills/bundle.zip"
+
+unzip -o despia-skills.zip
+```
+
+You get:
+
+| File or folder | Read by |
+|---|---|
+| `.claude/skills/<name>/SKILL.md` | Claude Code |
+| `.agents/skills/<name>/SKILL.md` | Codex |
+| `.cursor/rules/<name>.mdc` | Cursor. The rule is set to be used when it fits the task, not on every request. |
+| `DESPIA-SKILLS.md` | You. It lists each skill with its version and a one-line summary. |
+
+To get the files for one tool only, add `?layout=claude`, `?layout=codex` or `?layout=cursor`. The default is `all`. Any other value answers `422 validation_failed`. `DESPIA-SKILLS.md` is always included.
+
+If your app has no turned-on package with a skill, the zip holds only `DESPIA-SKILLS.md`, which says so. Install the package first, for example with [`install_package`](/convert/api/reference/extensions), then download the bundle again.
+
+Then ask your agent to use it:
+
+```text
+Read .claude/skills/onesignal/SKILL.md and set up push notifications for this project.
+```
+
+Download the bundle again after you install, update or upgrade a package, so the files match what your app now has. Skills are plain files: commit them to your repository, or leave them out and download them when you need them.
+
+### Only one skill
+
+A single skill is public, so you do not need a token or an app.
+
+```bash
+curl -fsS https://convert.despia.com/api/v1/skills/index.json
+
+curl -fsS -o onesignal.zip https://convert.despia.com/api/v1/skills/onesignal/skill.zip
+unzip onesignal.zip -d .claude/skills
+```
+
+The index looks like this. The `etag` changes exactly when the text changes, so you can compare it to know whether to download again.
+
+```json
+{
+  "schema": "despia.skills-index/1",
+  "skills": [
+    {
+      "name": "onesignal",
+      "package": "onesignal",
+      "description": "Send push notifications to the people who installed your app through OneSignal, and link each signed-in person to their device so you can message them by your own user id.",
+      "version": 1,
+      "etag": "<a sha-256 of the text>",
+      "skill": "onesignal/SKILL.md",
+      "zip": "onesignal/skill.zip"
+    }
+  ]
+}
+```
+
+`skill` and `zip` are paths under `/skills/`. The zip holds one folder named after the skill, with `SKILL.md` inside, so unzip it into your tool's skills folder: `.claude/skills` for Claude Code or `.agents/skills` for Codex. For Cursor, use the app bundle with `?layout=cursor`, or save the text of `SKILL.md` as a rule.
+
+The `{package}` in a path is the package id. Underscores and hyphens both work, so `in_app_purchase` and `in-app-purchase` name the same package. The skill's own name uses hyphens.
+
+To read one skill without saving it:
+
+```bash
+curl -fsS https://convert.despia.com/api/v1/skills/onesignal/SKILL.md
+```
+
+## From each surface
+
+| Surface | What it has |
+|---|---|
+| API | The four paths above |
+| MCP | No tool. Use the paths above, or ask your agent to run the `curl` commands |
+
+See the [Skills reference](/convert/api/reference/skills) for the response codes of each path, and [Access tokens](/convert/api/tokens) for how to make a token with `read`.
+
+## What can go wrong
+
+| Answer | Meaning |
+|---|---|
+| `404 not_found` | No skill for that package, or the app does not exist or is not visible to your token |
+| `401 unauthenticated` | The app bundle needs a token and none was sent, or it is expired or revoked |
+| `403 insufficient_scope` | The token has no `read` scope |
+| `422 validation_failed` | `layout` is not `all`, `claude`, `codex` or `cursor` |
+| `429 rate_limited` | Too many requests from your address. Wait `Retry-After` seconds |
+
+## What stays coming soon
+
+- Skills for more packages. OneSignal push is the first, and the list grows as packages get one.
+
+## Related
+
+- [Extensions](/convert/api/reference/extensions): install the packages whose skills you want
+- [MCP server](/convert/api/mcp): connect your coding agent to Convert
+- [Access tokens](/convert/api/tokens)

@@ -5,17 +5,17 @@ description: "Read your App Store and Google Play reviews in one inbox, and repl
 
 The reviews inbox collects the reviews of your app from the App Store and Google Play in one place. You read them, write a reply (or ask the agent to), and publish it. Nothing is ever published until you have seen the exact text and clicked **Publish reply**.
 
-<Note>Not live yet. There are no API operations or MCP tools for reviews yet. Until they ship, use the inbox in the editor.</Note>
+<Note>Coming soon. The reviews inbox, and the API and MCP tools listed at the end of this page, are not available yet. This page describes how they will work, and some details, including the tool names, may change.</Note>
 
 ## Connect your stores
 
 Open the app's settings and find one card per store.
 
-**App Store.** Pick an App Store Connect key you already saved (the same keys you use to build), enter the numeric Apple app id, and optionally choose which storefronts to count daily ratings for. By default Convert uses the app's main storefronts.
+**App Store.** Pick an App Store Connect key you already saved (the same keys you use to build), enter the numeric Apple app id, and optionally choose which storefronts to count daily ratings for. By default Convert counts the `us` storefront. The key needs the Customer Support role to reply to reviews, and Sales and Reports or Admin to read analytics.
 
-**Google Play.** Enter the package name and add a service account file. The service account needs "View app information and reply to reviews" under Users and permissions in Play Console. To also read history and reports it needs read access to the Play reports storage. The file is never shown back to you.
+**Google Play.** Enter the package name and add a service account file (up to 64 KB). The service account needs the permissions "View app information" and "Reply to reviews" under Users and permissions in Play Console. To also read history and reports it needs read access to the Play reports storage. The file is never shown back to you.
 
-If Google Play reports need your developer account id, a small field on the card lets you add it on its own. You do not upload the file again.
+If Google Play reports need your developer account id, a small field on the card lets you add it on its own. You do not upload the file again. The id is the number in your Play Console address, `/developers/<id>/`. Without it, only reviews and replies work: installs, ratings and review history do not.
 
 <Warning>Connecting a different store app (another Apple id or another package name) starts a fresh connection and deletes the reviews and history stored for the old one. The dialog tells you how many reviews will be removed before you confirm.</Warning>
 
@@ -76,9 +76,9 @@ After you publish, the reply is either sent, queued, or retried:
 
 ## Reply rules
 
-Rules tell the agent how to answer certain reviews, and can optionally answer them for you. A rule can match by store, star range, language, and words the review contains or must not contain. Each rule has instructions for the agent, optional reply texts per language (with `{author}` as the only placeholder), and a daily limit.
+Rules tell the agent how to answer certain reviews, and can optionally answer them for you. A rule can match by store, star range, language, and words the review contains or must not contain. Each rule has a name (up to 80 characters), instructions for the agent (up to 1000 characters), optional reply texts per language (each up to 350 characters, with `{author}` as the only placeholder), and a daily limit of 1 to 500 auto-sends (50 by default).
 
-Each rule has a mode:
+Each rule has a mode (`draft` for guide only, `auto_send` for auto-send):
 
 - **Guide only.** The rule is a guide for the agent when it writes a reply for a matching review. Saving it needs no confirmation. Nothing is published.
 - **Auto-send** (when switched on). The reply text is published with no one checking each reply. Saving it asks you to confirm first. The sheet shows the rule, which reviews it applies to, and the daily limit. Auto-send only answers reviews first seen after you save the rule. Old reviews are never answered by it. Changing the text or turning auto-send on again resets that start date to now.
@@ -97,6 +97,22 @@ The reply text is checked against every store the rule applies to, using a long 
 | Connect a store | `credentials` |
 
 See [Access tokens](/convert/api/tokens). A control you cannot use is disabled and names the scope it needs.
+
+## From the API and MCP
+
+Coming soon. All paths are under `https://convert.despia.com/api/v1`.
+
+| What | MCP tool | Route | Scope |
+|---|---|---|---|
+| List reviews; filter by `state` (`open`, `drafted`, `replied`), `store`, `rating_min`, `rating_max`, `language`, `since` | `list_reviews` | `GET /apps/{app_id}/reviews` | `read` |
+| Save a reply to a review | `draft_reply` | `POST /apps/{app_id}/reviews/{review_id}/draft` | `write` |
+| Publish the saved reply. Two calls | `send_reply` | `POST /apps/{app_id}/reviews/{review_id}/reply` | `publish` |
+| List reply rules | `list_reply_rules` | `GET /apps/{app_id}/reply-rules` | `read` |
+| Create, change or delete a rule, by name. An auto-send rule takes two calls | `set_reply_rule` | `POST /apps/{app_id}/reply-rules` | `publish` |
+| See the connected stores and their health | `get_insights_status` | `GET /apps/{app_id}/insights/sources` | `read` |
+| Connect a store | `connect_insights_source` | `POST /apps/{app_id}/insights/sources` | `credentials` |
+
+`send_reply` first answers `428 confirmation_required` with the exact text, the store, and whether it replaces a reply. Repeat it with `confirm` set to the `confirmation_id`. A reply that breaks the store's rules answers `422 reply_policy`. Other answers are `422 store_rejected`, `409 store_permission_denied` (the key or service account may not reply to reviews) and `409 store_credential_rejected` (connect the store again).
 
 ## Related
 

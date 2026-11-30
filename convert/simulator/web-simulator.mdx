@@ -50,13 +50,13 @@ Widget JSON documents your page sets are drawn on the home screen. Live Activiti
 
 ### Sign-in
 
-Third-party sign-in (Google, Apple, Facebook, Microsoft, Auth0, Clerk-hosted pages, Firebase and Supabase redirects, passkeys) cannot run inside a preview. The provider must accept the preview's address and open in a top-level window. The simulator will detect these and show one blocked state that names the provider and the way round.
+Third-party sign-in (Google, Apple, Facebook, Microsoft, Auth0, Clerk-hosted pages, Firebase and Supabase redirects, passkeys) cannot run inside a preview. The provider must accept the preview's address (`https://*.preview.despia.cloud`) and open in a top-level window. The simulator will detect these and show one blocked state that names the provider and the way round.
 
-What works: email and password when your API accepts the preview's address, and phone codes through a provider test number with a fixed code. Magic links do not work, because they open outside the preview. For tests, use a demo account. The simulator asks for it in a secure field, refuses your own email, and keeps it in the editor tab's memory only. It never appears in the call log or a report.
+What works: email and password when your API accepts the preview's address (for another API host, it must allow that address in its CORS settings), and phone codes through a provider test number with a fixed code. Magic links do not work, because they open outside the preview. For tests, use a demo account. The simulator asks for it in a secure field, refuses your own email, and keeps it in the editor tab's memory only, dropped after 30 minutes without use. It never appears in the call log or a report.
 
 ### Screenshots
 
-A run will capture store-size screenshots for each appearance and language. Each one is labelled as made by the simulator, never as a capture from a real phone. Limits on runs will be stated here before they start.
+A run will capture store-size screenshots (iPhone 6.9 inch and 6.3 inch, an Android phone, and iPad 13 inch when your app supports iPad) for each appearance and language. The Dynamic Island is left out of store screenshots unless you turn it on. A run makes at most 50 screenshots in at most 12 languages, and each app can start 20 runs a day. Each screenshot is labelled as made by the simulator, never as a capture from a real phone.
 
 ## From each surface
 
@@ -72,5 +72,5 @@ Running tests and taking screenshots from the API and MCP: Coming soon. For scre
 ## Limits
 
 - A browser is not the phone's web view. Glass is frosted, not refracted. The iOS font is your own system font where there is one.
-- The look of the system bars is approximate and can differ a little from your phone.
+- The look of the system bars is approximate and can differ a little from your phone. The iPhone bars are measured on an iOS 26.5 simulator. The Android bars follow the Material 3 design guide and are not yet measured on an emulator.
 - Page transitions are shown only where the real app animates them. The simulator does not invent animations.

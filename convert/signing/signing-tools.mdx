@@ -30,8 +30,8 @@ Services such as Firebase, Google sign-in and your deep links ask for the finger
 
 | Field | What it is |
 |---|---|
-| `fingerprints` | The SHA-1 and SHA-256 of your upload key, as uppercase hex pairs separated by colons. |
-| `certificate` | Subject, issuer, serial number, the dates it is valid between, and whether it has expired. |
+| `fingerprints` | The `sha1` and `sha256` of your upload key, as uppercase hex pairs separated by colons. |
+| `certificate` | `subject`, `issuer`, `serial`, the dates it is valid between (`not_before`, `not_after`), and whether it has `expired`. |
 | `alias`, `aliases` | The key alias in use, and every alias in the keystore. |
 | `source` | `generated` if Despia generated the keystore, or `uploaded` if you added your own. |
 | `use_for` | Where each fingerprint goes: Firebase (add SHA-1 and SHA-256 under your Android app), Google sign-in (the package name and SHA-1 in your Android OAuth client), and a ready `assetlinks.json` statement for your package. See [Deep links](/convert/deep-links/overview). |
@@ -64,7 +64,7 @@ The key needs App Manager access in App Store Connect. Apple limits how many req
 
 An Android app is signed with one keystore, and Google Play accepts only updates signed with the first key. For that reason an app can have one keystore, and adding a second is refused with `409 keystore_exists`. There are two ways to give your app one:
 
-- **Have Despia generate it.** `generate_app_keystore` (`POST /apps/{app_id}/keystore/generate`, scope `credentials`) creates the keystore. Its passwords are kept by Convert and never returned.
+- **Have Despia generate it.** `generate_app_keystore` (`POST /apps/{app_id}/keystore/generate`, scope `credentials`, with an `Idempotency-Key`) creates the keystore. Its passwords are kept by Convert and never returned.
 - **Upload your own.** Use this if you already have a keystore from an earlier release. It must be a JKS or PKCS12 file of at most 64 KB.
 
 To upload your own, send the file and its details to `POST /apps/{app_id}/keystore` as `multipart/form-data` with an `Idempotency-Key` header (REST only):
@@ -84,9 +84,11 @@ The link page uses the same checks and the same limits as the direct upload.
 
 ### What the keystore view shows
 
-`get_app_keystore` (`read`) shows the alias, the SHA-256 fingerprint, when it was added, and whether it was `generated` or `uploaded`. The file and the passwords are shown only as `{ "set": true }`.
+`get_app_keystore` (`read`) shows `app_alias`, `sha256_fingerprint`, `created_at`, and whether it was `generated` or `uploaded` (`source`). The file and the passwords (`keystore`, `key_password`, `alias_password`) are shown only as `{ "set": true }`.
 
-<Note>Coming soon: checks when you upload. Convert opens the keystore before it keeps it, with the keystore password, the alias and the key password, and refuses a keystore it could not read later. The refusals are: `keystore_too_large` (over 64 KB), `keystore_too_costly` (the file asks for more password-stretching work than is allowed), `keystore_password_incorrect`, `keystore_unreadable` (not a readable JKS or PKCS12 file), `alias_not_found` (the answer lists the aliases in the file), `no_key_entry` (the alias holds only a certificate), and `alias_password_incorrect`. Each is a `422`, and no password is repeated in the message. A keystore of another team, or one that belongs to nobody on your app's team, is also not shown for your app: you get `404`.</Note>
+Today the upload keeps the file and its passwords without opening the keystore (the file can be at most 64 KB). A keystore that cannot be opened with its password is found later, when you read the signing facts, and answers `422 keystore_unreadable`.
+
+<Note>Coming soon: checks when you upload. Convert will open the keystore before it keeps it, with the keystore password, the alias and the key password, and refuse a keystore it could not read later. New refusals will include `keystore_password_incorrect` and `alias_password_incorrect`, next to the codes in [When it cannot answer](#when-it-cannot-answer). Each is a `422`, and no password is repeated in the message. A keystore that belongs to another team will not be shown for your app: you will get `404`.</Note>
 
 ## Example
 
@@ -116,6 +118,26 @@ curl -X GET https://convert.despia.com/api/v1/apps/$APP_ID/signing/android/certi
   -H "Authorization: Bearer $DESPIA_TOKEN"
 ```
 
+Generate a keystore (an `Idempotency-Key` is required):
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/keystore/generate \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: keystore-1"
+```
+
+Upload your own keystore (REST only):
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/keystore \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: keystore-upload-1" \
+  -F "keystore=@release.jks" \
+  -F "keystore_password=$KEYSTORE_PASSWORD" \
+  -F "alias=upload" \
+  -F "alias_password=$ALIAS_PASSWORD"
+```
+
 Ask for a keystore upload link with MCP:
 
 ```json
@@ -140,7 +162,10 @@ Ask for a keystore upload link with MCP:
 | `409 keystore_exists` | The app already has a keystore, so a new one is refused. |
 | `410 upload_expired` | The upload link was used or has ended. Ask for a new link. |
 | `422 keystore_unreadable` | The keystore could not be opened with the password stored for it. Upload it again with the right password and alias. |
-| `422 alias_not_found` | The alias you named is not in the keystore. |
+| `422 alias_not_found` | The alias stored for the app is not in the keystore. The answer lists the aliases it holds. |
+| `422 no_key_entry` | The keystore holds only certificates and no private key entry, so it has no upload certificate. |
+| `422 keystore_too_large` | The keystore file is over 64 KB, so it is not opened. |
+| `422 keystore_too_costly` | The file asks for more password-stretching work than is allowed, so it is not opened. |
 | `429 rate_limited` | The hourly allowance of App Store Connect requests for signing reads is used up. Wait for `Retry-After` seconds. |
 | `502 storage_unavailable` | The stored certificate or keystore could not be read. Try again shortly. |
 | `502 apple_unavailable` | App Store Connect did not answer. Check that the key is active and has App Manager access. |

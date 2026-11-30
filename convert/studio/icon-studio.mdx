@@ -51,8 +51,6 @@ The logo path runs fully in your browser in the editor, so your logo is not uplo
 4. Read any warnings, for example that your logo has transparency (it is flattened on iOS), that there is no SVG for the splash so the launcher icon is used, or that contrast is low.
 5. Download a zip with every icon file, or use the 1024 source as your app icon.
 
-Generating the full set takes about a tenth of a second.
-
 The zip holds the iOS icon set with its `Contents.json`, the Android launcher icons, the adaptive foreground, background and single-colour layers, the Android resource values, and the Google Play 512 pixel icon. You are warned if the Play icon is over the 1024 KB the store accepts.
 
 `generate_app_icons` takes `png_base64` (and optionally `dark_png_base64` and `tinted_png_base64`), `background` (`#rrggbb` or `edge`), `art_dp` (48 to 66), `derive_tinted`, `legacy`, `monochrome`, `splash`, and `include` (`manifest`, the default, lists the files with their sizes and SHA-256; `zip` adds a base64 zip). Images over 4096 pixels on a side are refused.
@@ -71,9 +69,9 @@ Free daily allowance: 12 designs per person and 30 per app each day. When it is 
 
 ### The design rules
 
-Every vector icon follows the same small design system, so icons look consistent and survive small sizes: an 8-unit grid on a 1024 canvas, a handful of shapes (at most 48), at most six colours, one stroke weight and one corner radius, and the symbol inside the 66 dp safe circle. An SVG is at most 24 KB.
+Every vector icon follows the same small design system, so icons look consistent and survive small sizes: an 8-unit grid on a 1024 canvas (`viewBox="0 0 1024 1024"`), a handful of shapes (at most 48), at most six colours (a warning above four), at most two stroke weights and two corner radii (one of each is best), strokes with round ends and joins, and the symbol inside the 66 dp safe circle. The SVG holds, in order, an optional `defs` for gradients, a `g` with the id `background` (an opaque full-size rectangle) and a `g` with the id `foreground` (the symbol). An SVG is at most 24 KB, and a path at most 2000 characters.
 
-Only plain shapes are accepted: rectangles, circles, ellipses, lines, polylines, polygons and paths, in groups, with linear and radial gradients. Animation, `use`, links, styles, classes, transforms, scripts, filters, masks, clip paths and embedded images are refused with the rule and a message. The SVG you get back is rebuilt from the checked shapes, never the text you pasted, so what you see is exactly what was checked. A refused SVG returns no preview. An SVG that is too heavy to draw is refused with the rule `complexity`, `stroke` or `range`, or `icon_too_expensive` when rendering. The same SVG always gets the same answer.
+Only plain shapes are accepted: rectangles, circles, ellipses, lines, polylines, polygons and paths, in groups, with linear and radial gradients (at most two). Animation, `use`, links, styles, classes, transforms, scripts, filters, masks, clip paths and embedded images are refused with the rule and a message. The SVG you get back is rebuilt from the checked shapes, never the text you pasted, so what you see is exactly what was checked. A refused SVG returns no preview. An SVG that is too heavy to draw is refused with the rule `complexity`, `stroke` or `range`, or `icon_too_expensive` when rendering. The same SVG always gets the same answer.
 
 Write your own: `draft_icon_design_brief` returns the design rules and a brief for an SVG, `check_icon_svg` checks and previews any SVG, and `render_icon_svg` makes every store file from one that passes. In the editor, "Paste my own SVG" checks as you type.
 
@@ -102,7 +100,7 @@ A strip shows the icon at 180, 60 and 29 pixels, in the iOS light, dark and tint
 
 ## Set it as your app icon
 
-`apply_app_icon` makes a chosen icon the icon of your **next build**. Give it a `candidate_id` from the two design tools, or an `svg`, and optionally `background`, `splash` and `include_dark`. Candidates are kept for 24 hours; an older id answers `404`, and you make the icon again.
+`apply_app_icon` makes a chosen icon the icon of your **next build**. Give it exactly one of a `candidate_id` from the two design tools or an `svg`, and optionally `background`, `splash` and `include_dark`. Candidates are kept for 24 hours; an older id answers `404`, and you make the icon again.
 
 It takes two calls:
 
@@ -121,7 +119,7 @@ Check an SVG:
 curl -X POST https://convert.despia.com/api/v1/studio/icons/svg/check \
   -H "Authorization: Bearer $DESPIA_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\">...</svg>"}'
+  -d '{"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\"><g id=\"background\"><rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#1D4ED8\"/></g><g id=\"foreground\"><circle cx=\"512\" cy=\"512\" r=\"192\" fill=\"#FFFFFF\"/></g></svg>"}'
 ```
 
 Ask for three designs, with MCP:

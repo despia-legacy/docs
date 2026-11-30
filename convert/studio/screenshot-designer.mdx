@@ -12,11 +12,11 @@ The screenshot designer takes real screens of your app and turns them into the s
 | | Editor | Agent | MCP server | API |
 |---|---|---|---|---|
 | Capture your live pages | Coming soon | Coming soon | `plan_screenshot_capture`, `start_screenshot_capture`, `get_screenshot_capture` | `POST` and `GET /apps/{app_id}/studio/captures...` |
-| Write and check captions | Coming soon | Coming soon | `draft_caption_brief`, `lint_screenshot_captions` | `POST /studio/captions/brief`, `POST /studio/captions/lint` |
-| Design the set | Coming soon | Coming soon | `create_shot_design`, `get_shot_design`, `list_shot_designs` | `POST` and `GET /apps/{app_id}/shot-designs` |
-| Edit the design | Coming soon | Coming soon | `edit_shot_design`, `edit_shot_design_by_words`, `undo_shot_design_edit` | `PATCH`, `POST .../words`, `POST .../undo` |
-| Draw and check | Coming soon | Coming soon | `render_shot_design`, `get_shot_design_render`, `get_shot_design_image` | `POST .../renders`, `GET /apps/{app_id}/shot-design-renders/{render_id}` |
-| Put the images in your listing | Coming soon | Coming soon, after you approve | `upload_shot_design`, two calls | `POST /apps/{app_id}/shot-design-renders/{render_id}/upload` |
+| Write and check captions | Coming soon | Coming soon | `draft_caption_brief`, `lint_screenshot_captions`, `draft_screenshot_captions` | `POST /studio/captions/brief`, `POST /studio/captions/lint`, `POST /apps/{app_id}/studio/captions/draft` |
+| Design the set | Coming soon | Coming soon | `create_shot_design`, `get_shot_design`, `list_shot_designs`, `list_shot_design_sizes` | `POST` and `GET /apps/{app_id}/shot-designs`, `GET /apps/{app_id}/shot-designs/{design_id}`, `GET /shotdesign/classes` |
+| Edit the design | Coming soon | Coming soon | `edit_shot_design`, `edit_shot_design_by_words`, `undo_shot_design_edit`, `get_shot_design_captions`, `edit_shot_design_captions` | `PATCH /apps/{app_id}/shot-designs/{design_id}`, `POST .../words`, `POST .../undo`, `GET` and `PATCH /apps/{app_id}/shotdesign/captions` |
+| Draw and check | Coming soon | Coming soon | `render_shot_design`, `render_shot_design_slots`, `get_shot_design_render`, `get_shot_design_image` | `POST .../shot-designs/{design_id}/renders`, `POST /apps/{app_id}/shotdesign/render`, `GET /apps/{app_id}/shot-design-renders/{render_id}`, `GET .../shot-design-renders/{render_id}/files/{file_id}` |
+| Put the images in your listing | Coming soon | Coming soon, after you approve | `upload_shot_design`, two calls; `use_capture_screenshots` for plain captures | `POST /apps/{app_id}/shot-design-renders/{render_id}/upload`, `POST /apps/{app_id}/studio/captures/{capture_id}/use` |
 
 Paths are under `https://convert.despia.com/api/v1`. Every surface calls the same operations, so what the agent changes is what the editor and an MCP client see, and it is recorded in the same history.
 
@@ -24,9 +24,11 @@ Paths are under `https://convert.despia.com/api/v1`. Every surface calls the sam
 |---|---|---|
 | `list_screenshot_devices`, `plan_screenshot_capture`, `get_screenshot_capture` | `read` | no |
 | `start_screenshot_capture` | `write` | only when the capture uses a session you pasted |
+| `use_capture_screenshots` | `write` | no |
 | `draft_caption_brief`, `lint_screenshot_captions` | `read` | no |
-| `list_shot_design_sizes`, `list_shot_designs`, `get_shot_design`, `get_shot_design_render`, `get_shot_design_image` | `read` | no |
-| `create_shot_design`, `edit_shot_design`, `edit_shot_design_by_words`, `undo_shot_design_edit`, `render_shot_design` | `write` | no |
+| `draft_screenshot_captions` | `write` | no |
+| `list_shot_design_sizes`, `list_shot_designs`, `get_shot_design`, `get_shot_design_captions`, `get_shot_design_render`, `get_shot_design_image` | `read` | no |
+| `create_shot_design`, `edit_shot_design`, `edit_shot_design_by_words`, `edit_shot_design_captions`, `undo_shot_design_edit`, `render_shot_design`, `render_shot_design_slots` | `write` | no |
 | `upload_shot_design` | `write` | yes, and it needs an `Idempotency-Key` |
 
 What each surface does not have:
@@ -49,6 +51,8 @@ The capture takes screenshots of your live pages in the sizes the stores ask for
 
 A capture runs on its own machine, apart from the machines that build apps.
 
+In the API and MCP, the capture request takes `version` (always 1), `pages` (up to 10, each with a `url`, a `name`, a `wait` of `selector`, `ms` up to 15000 or `networkIdle`, and `scrollY`), `devices` (up to 8 ids from `list_screenshot_devices`), `customDevices` (up to 3, each 320 to 7680 pixels wide and high), `appearances` (`light`, `dark` or both) and `captureLocale`. The images stay with the capture for one day. `use_capture_screenshots` then puts the files of a finished capture, for one store, straight into your store listing's screenshot slots, once per file. It sends at most 60 files and 40 MB in one call, and answers `409 capture_not_finished` while the capture is still running and `410 capture_expired` after the day is over.
+
 ### Pages behind a sign-in
 
 Pasting a session opens your pages as you.
@@ -59,6 +63,7 @@ Pasting a session opens your pages as you.
 - A bearer token goes to the exact page address only, never after a redirect. Use the final address of the page.
 - Pages are opened from a machine that cannot reach private networks.
 - Paste a session you can sign out of afterwards. Never paste a password: it will not work and is not accepted.
+- In the API and MCP the session goes in `auth`: `cookies` (up to 30, each with a `name` and `value`), `bearer`, and `localStorage`.
 
 A capture with a session takes two calls. The first answers `428 confirmation_required` with a preview that holds exactly the text above. Repeat it with `confirm` set to the `confirmation_id`. A capture without a session needs no confirmation. In the editor, leaving the page drops the pasted value.
 
@@ -67,6 +72,10 @@ A capture with a session takes two calls. The first answers `428 confirmation_re
 The captions editor has one column per language (your main language first) and one row per screenshot, with an optional alt text under each. Nothing is final until you save.
 
 Ask the agent to write captions for one language or all of them. `draft_caption_brief` gives it the store rules and the shape of the answer, and the agent fills the grid; you edit it.
+
+`draft_screenshot_captions` writes one caption and one alt text for each screenshot in each language (up to 10 screenshots and 10 languages), inside the same store rules, and returns them with their check. You can send a picture of each screenshot so the captions describe what it shows. Pictures are used only when the call denies data collection. A reply that breaks an error rule is sent back once; the second try is returned as it is, with its check. It is free within a daily allowance of 40 per person and 100 per app; when it is used up the answer is `429 usage_cap`. If no usable reply comes back the answer is `502 caption_draft_failed` and nothing is counted. Where captions cannot be written yet the answer is `503 not_available_yet`. An agent that writes the captions itself uses `draft_caption_brief` and `lint_screenshot_captions` instead.
+
+Once a design exists, its captions and alt texts, per screen and language, are read with `get_shot_design_captions` and changed with `edit_shot_design_captions`. A change is one revision that `undo_shot_design_edit` takes back. A caption is drawn into the picture, so changing one marks the pictures that show it as out of date, and the answer lists them: draw them again with `render_shot_design_slots` and upload them. Alt text is not drawn, so it never makes a picture out of date. One change touches at most 20 screens and 60 languages of a screen.
 
 `lint_screenshot_captions` checks captions against the store rules, and the editor runs the same check as you type. Errors block **Save** and **Start capture**. Warnings do not. A line per language shows coverage, for example "3 of 3 captions".
 
@@ -135,7 +144,7 @@ Changes from the agent show up on the next read of the design. In the editor, a 
 
 ## 4. Draw and check
 
-`render_shot_design` draws the design at every store size and language, or only the sizes, languages or slides you name. It answers `202` and runs in the background: read it with `get_shot_design_render` until its state is `done` or `failed`. It takes about a minute. A render belongs to one revision of the design. If you change the design afterwards, the render is marked stale and cannot be put in your listing.
+`render_shot_design` draws the design at every store size and language, or only the sizes, languages or slides you name. It answers `202` and runs in the background: read it with `get_shot_design_render` until its state is `done` or `failed`. It takes about a minute. `render_shot_design_slots` draws again only the pictures that are out of date (or the slots you name), at the sizes and languages those slots have, and answers `200` with `render: null` when nothing is out of date. An app can make 10 render calls an hour across both tools, and then gets `429 rate_limited` with `Retry-After`. Drawing is free. A render belongs to one revision of the design. If you change the design afterwards, the render is marked stale and cannot be put in your listing.
 
 <Note>Coming soon: drawing needs the drawing machines to be connected. Until then, `render_shot_design` answers `503 not_available_yet`.</Note>
 

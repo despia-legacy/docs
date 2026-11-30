@@ -12,22 +12,47 @@ curl https://convert.despia.com/api/v1/apps \
   -H "Authorization: Bearer $DESPIA_TOKEN"
 ```
 
+`GET /me` is a good first call: it shows who you are, your workspaces, and for a token its scopes and expiry. To drive Convert from an agent instead of from code, use the [MCP server](/convert/api/mcp).
+
 ## Rules that apply everywhere
 
-- **Lists** are paged: `?limit=` (1 to 100, default 50) and `?cursor=`. Responses are `{ "data": [...], "next_cursor": null }`.
-- **Errors** share one shape with a stable `code`, a `message`, and a `request_id`.
-- **Secrets are write-only.** Reads show `{"set": true}` instead of the value.
-- **Idempotency.** Send an `Idempotency-Key` header on writes. It is required to create apps, start builds, and create tokens. Repeating a key returns the first result.
-- **Confirmation.** Destructive and publishing calls change nothing the first time. They answer `428 confirmation_required` with a preview and a `confirmation_id`; repeat the call with `"confirm": "<confirmation_id>"` within 10 minutes.
-- **Concurrency.** App and feature writes accept `If-Match` with the ETag of the last read.
-- **Rate limits** answer `429` with `Retry-After`.
+- **Bodies are JSON.** Send `Content-Type: application/json`. Uploads of an icon, splash screen, store key or keystore can also be sent as multipart form data. A body over 12 MB is `413 too_large`, and any other content type is `415 unsupported_media_type`.
+- **Lists** are paged: `?limit=` (1 to 100, default 50) and `?cursor=`, the `next_cursor` of the previous page. Responses are `{ "data": [...], "next_cursor": null }`. The lists of members and invites are not paged: they return every row in `data`.
+- **Errors** share one shape with a stable `code`, a `message`, and a `request_id`. See [Errors](/convert/api/errors).
+- **Secrets are write-only.** Reads show `{"set": true}` or a list of which secrets are stored, never the value.
+- **Idempotency.** Send an `Idempotency-Key` header (1 to 255 characters, for example a UUID) on writes. It is required to create apps, start builds, create and rotate tokens, upload credentials and keystores, and approve plan steps. Repeating a key with the same request returns the first result and the header `Idempotent-Replayed: true`. A key is kept for 24 hours. A read refuses the header with `422`.
+- **Confirmation.** Destructive and publishing calls change nothing the first time. They answer `428 confirmation_required` with a `preview` and a `confirmation_id`. Repeat the same call with `"confirm": "<confirmation_id>"` in the body. An id works once, within 10 minutes, for the same caller, call and target. If what would happen changed since the preview, you get `409 preview_changed` with a new preview and id.
+- **Concurrency.** `GET /apps/{app_id}` returns an `ETag` header. Send it as `If-Match` on `PATCH /apps/{app_id}`, and an update made on top of a newer version answers `412 etag_mismatch`. The app's languages (`/apps/{app_id}/locales`) work the same way.
+- **Rate limits.** Answers carry `RateLimit-Limit` and `RateLimit-Remaining`. Over a limit the answer is `429 rate_limited` with `Retry-After` in seconds. The limits, per account:
+
+| Calls | Limit |
+|---|---|
+| Reads | 600 a minute |
+| Writes | 120 a minute |
+| Credential uploads | 20 an hour |
+| Builds | 30 an hour, and 10 an hour for one app |
+| Creating or rotating tokens | 10 an hour |
+
+- **Headers on every answer:** `X-Request-Id` (quote it to support) and `Despia-Api-Version`.
+- **Roles.** A call needs both the token's scope and the right role in the workspace: viewer for `read`, editor for `write`, `publish` and `credentials`, admin for `admin`. See [Team](/convert/team/overview).
 
 ## Main areas
 
 | Area | Paths |
 |---|---|
-| Apps | `/apps`, `/apps/{app_id}`, `/settings/catalog` |
-| Extensions | `/packages`, `/apps/{app_id}/packages` |
-| Builds | `/apps/{app_id}/builds`, `/builds/{build_id}` |
-| Credentials | `/credentials/apple`, `/credentials/google`, `/apps/{app_id}/credentials` |
 | Account | `/me`, `/workspaces`, `/tokens`, `/audit` |
+| Team | `/workspaces/{workspace_id}/members`, `/workspaces/{workspace_id}/invites`, `/me/invites` |
+| Apps | `/apps`, `/apps/{app_id}`, `/apps/{app_id}/assets/{kind}`, `/settings/catalog` |
+| Extensions | `/packages`, `/apps/{app_id}/packages` |
+| Languages | `/apps/{app_id}/locales`, `/apps/{app_id}/localization` |
+| Builds | `/apps/{app_id}/builds`, `/apps/{app_id}/builds/quote`, `/builds/{build_id}` |
+| Credentials | `/credentials/apple`, `/credentials/google`, `/apps/{app_id}/credentials`, `/apps/{app_id}/keystore`, `/credential-uploads` |
+| Agent | `/apps/{app_id}/chats`, `/apps/{app_id}/agent/messages`, `/plans/{plan_id}` |
+| RevenueCat | `/workspaces/{workspace_id}/integrations/revenuecat` |
+| Skills | `/skills/index.json`, `/apps/{app_id}/skills/bundle.zip` |
+
+The editor's old `/features` paths still work but are deprecated: use `/packages`.
+
+## Coming soon
+
+These are described but not available yet, and answer `501 not_implemented`: duplicating an app, buying credits through the API (top up in the editor), the app's change history, declining, undoing and completing plan steps, the store listing check, and sending files to the agent. Moving an extension to a newer version answers `503 not_available_yet`.

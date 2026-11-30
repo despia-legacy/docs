@@ -47,7 +47,7 @@ How the sign-in works:
 
 - Clients that publish a Client ID Metadata Document (an https URL as the client id) are shown with their name and domain. Clients registered dynamically or on a loopback address are marked **unverified**.
 - PKCE `S256` is required. Redirect URIs must match exactly (a loopback address may use any port). The `resource` is `https://convert.despia.com/mcp`, and the access token works for that server only.
-- Access tokens last 1 hour. Refresh tokens rotate on every use, and reusing an old one revokes the whole connection. A connection lives at most 90 days before you must sign in again.
+- Access tokens last 1 hour. Refresh tokens last 30 days and rotate on every use, and reusing an old one revokes the whole connection. A connection can be refreshed for at most 90 days before you must sign in again.
 - Scopes are `read`, `write`, `credentials`, `publish` and `admin`, the same as [access tokens](/convert/api/tokens). The default is `read write`; ask for more only when you need it.
 - A connection made with OAuth cannot create, rotate or revoke tokens or connected apps.
 - Remove a connection under **Account, Connected apps**. Revoking all tokens also ends connected apps.

@@ -16,13 +16,13 @@ The preview returns:
 
 | Field | What it holds |
 |---|---|
-| `files` | Each file, with its path, its kind, the platform, the language where it has one, and its full text |
-| `fileList` | Every path the build puts in the app. Files the preview cannot show are marked as not generated |
+| `files` | Each file, with its path, its kind, the platform, the language where it has one, and its full text. Besides the three files above, it also holds the file of package settings and, on iPhone, the Apple needs file. It is empty while `errors` holds anything |
+| `fileList` | Every path the build puts in the app. Files the preview cannot show, such as the iPhone sounds, are marked as not generated |
 | `warnings` | A custom key that overrides a value an extension or the build template sets, and other findings (below) |
-| `errors` | Custom keys that are not valid. The build refuses to start while there are any |
-| `notGenerated` | What the preview does not render, with the reason. For example iOS entitlements and sounds |
+| `errors` | Custom keys that are not valid, and Firebase config files that do not fit (see [AI for your app](/convert/ai/overview)). The build refuses to start while there are any |
+| `notGenerated` | What the preview does not render, with the reason. On iPhone this is the entitlements file |
 
-The preview is made by the same code the build runs, on the same settings, so what you see is what Convert writes. Add `l10n` to the request to try a different set of language texts without changing your app.
+The preview is made by the same code the build runs, on the same settings, so what you see is what Convert writes. Add an `l10n` document to the request to try a different set of language texts without changing your app.
 
 <Note>The preview shows the files Convert writes into your build. The build's later steps can still adjust the finished app, for example the permission texts, so treat the preview as the input of the build, not a copy of the store file.</Note>
 
@@ -42,7 +42,7 @@ curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/native-files/preview
   -d '{"platform":"ios"}'
 ```
 
-`platform` is `ios` or `android`. A build engine without a preview answers `501`.
+`platform` is `ios` or `android` and is required. To try other language texts without changing your app, add an `l10n` object; a document that is not valid answers `422 validation_failed`. A build engine that has no preview answers `501 not_supported`.
 
 ## Custom native keys
 
@@ -129,8 +129,10 @@ Escaping is done for you: keys, values and texts are escaped for the file they l
 |---|---|
 | Editor | Install Custom native keys from the extensions list. Coming soon: from a warning in the **Source** tab, **Use the package setting** and **Override anyway** |
 | Agent | Installs and changes it with its extension tools, and you approve the card. It can run the preview to check the result |
-| MCP | `install_package`, `update_package` (scope `write`) and `uninstall_package` (scope `write`, two calls), with `key: "native_keys"` |
+| MCP | `install_package`, `update_package` (scope `write`) and `remove_package` (scope `write`, two calls), with `key: "native_keys"` |
 | API | `POST`, `PATCH` and `DELETE` on `/api/v1/apps/{app_id}/packages/native_keys`. `DELETE` is two calls |
+
+If the extension is not installed yet, install it with `POST` and the same body; `PATCH` answers `404 not_found` until it is.
 
 ```bash
 curl -X PATCH https://convert.despia.com/api/v1/apps/$APP_ID/packages/native_keys \

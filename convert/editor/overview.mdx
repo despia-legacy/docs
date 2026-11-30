@@ -3,39 +3,48 @@ title: "Editor"
 description: "Build and manage your app from desktop, tablet or phone."
 ---
 
-The editor at convert.despia.com has three parts: your apps, the editor for one app, and settings.
+The editor at convert.despia.com has three parts: your apps, the editor for one app, and your account.
 
 ## Your apps
 
-The home page lists your apps. Choose **New app** to create one, or open an app to edit it.
+The home page lists your apps. Choose **New app** to create one, or open an app to edit it. "Convert" in the top bar always leads back here.
 
 ## Editing an app
 
-Each app opens in a workspace with four areas:
+Each app opens with four areas:
 
 | Area | What it is for |
 |---|---|
 | **Agent** | Chat to change the project in plain words. See [Agent](/convert/agent/overview). |
-| **Manual** | Change settings and [extensions](/convert/extensions/overview) yourself, in forms. |
-| **Preview** | A live phone preview of your app, with an inspector for errors. |
+| **Manual** | Search the extension library, add [extensions](/convert/extensions/overview), fill in their settings, and set up your store accounts. |
+| **Preview** | A live phone preview of your app, with an inspector for errors and the console. |
 | **Builds** | Start builds, follow their progress and read their logs. |
 
-The **Changes** history lists every change to the app and whether it came from the editor, the agent, the API or MCP.
+The **Changes** list at the top shows every saved change to the app, newest first, with who made it and when. Choose **Undo** on a change to put it back. Undo is refused when a later change touched the same setting.
 
-### Deploying
+### Building and releasing
 
-Open **Deploy** for iOS or Android. The editor walks you through connecting your store credentials, checking your store listing, and starting a build. Starting a build shows a quote first, including the credits it will use, and nothing starts until you confirm.
+In **Builds**, choose **New build** and pick iOS, Android or both. The quote shows what the build costs in credits and what your balance is, and whether anything is missing. If you are short, choose **Add credits**. Nothing starts until you confirm.
+
+A finished build opens a release page that walks you through connecting your store credentials, checking your store setup, and sending the build to the store. Builds go to TestFlight on iOS and to the Google Play internal track on Android.
 
 Store credentials are write-only. Once saved, the editor shows that they are set but never shows them again.
 
+### Stores
+
+In **Manual**, under **Stores**, connect App Store Connect, Google Play and the Android signing key.
+
 ### Connectors
 
-Connect services such as RevenueCat from the app's settings. You can manage products, entitlements and offerings and see analytics without leaving the editor.
+Add the RevenueCat extension in **Manual** and connect your RevenueCat account from its page. You can manage products, entitlements and offerings and see analytics without leaving the editor.
 
 ## On a phone
 
-Every page works at phone width. On a phone the four areas become tabs along the bottom (Agent, Manual, Preview, Builds), one task per screen, and detail views open full screen with a back button. On a tablet the editor and preview sit side by side, and on a large screen all areas are visible at once.
+Every page works at phone width. On a phone the four areas become tabs along the bottom (Agent, Manual, Preview, Builds), one task per screen, and detail views open full screen with a back button. On a tablet the editor and preview sit side by side and Builds opens as a panel from the side. On a large screen all areas are visible at once.
 
-## Settings and tokens
+## Account
 
-Open **Settings, Tokens** to create [access tokens](/convert/api/tokens) for the API and MCP.
+The account menu at the top right of your apps page holds two things:
+
+- **Access tokens**, to create [tokens](/convert/api/tokens) for the API and MCP.
+- **Connected apps**, the agents and tools you signed in to Convert with OAuth, such as Claude Code, Codex or Cursor. Remove one there and it loses access at once.

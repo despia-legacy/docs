@@ -3,9 +3,9 @@ title: "Import from a web app link"
 description: "Give Convert the address of your web app and get a checklist of what it found and a plan you approve one step at a time."
 ---
 
-If you already have a web app, you do not have to set everything up again. Give Convert its address. Convert reads the public pages, shows what it found, and proposes a plan: the app name, the icon, the extensions that fit, drafts for your store listing, and warnings. Nothing in your project changes until you approve a step.
+If you already have a web app, you do not have to set everything up again. Give Convert its address. Convert reads the public pages, shows what it found, and proposes a plan: the app name, the icon, the extensions that fit, texts for your store listing, and warnings. Nothing in your project changes until you approve a step.
 
-<Note>Coming soon. Import is built but is not switched on yet, so it is not available in production. This page describes how it works so you can plan for it.</Note>
+<Note>Coming soon. Import is not available yet. This page describes how it will work so you can plan for it, and the names on it may still change.</Note>
 
 ## Where you can do it
 
@@ -59,7 +59,7 @@ Each step is something to set up in your project. A step is `ready`, `needs_you`
 | App name | Renames the app to the name found. |
 | App icon | Downloads the icon (up to 10 seconds), puts it on a 1024 px opaque square, enlarging or padding it if needed, and sets it as the app icon. A small or non-square icon gets a warning. |
 | Start address, domains kept in the app, splash and theme colours | Shown with the values found. These cannot be applied yet: the web view settings do not take these values from import. Set them yourself. |
-| Store listing drafts | Records the name, description and language found as a draft with the import. Nothing is sent to a store. |
+| Store listing texts | Keeps the name, description and language found with the import. Nothing is sent to a store. |
 | Sign-in in a native app | An acknowledgement for the sign-in warnings: Google refuses sign-in inside an embedded web view, and Apple requires its own option next to other social sign-ins. Changes nothing. |
 | Deep links | Points you to [Deep links](/convert/deep-links/overview). |
 | Keep your existing store app | If the app is already in a store, shows its bundle id and package name and advises shipping the Convert build as an update to the same listing. Approving only records your choice. |
@@ -106,7 +106,7 @@ Store transfer rules are set by Apple and Google, so check their pages before yo
 
 - **Editor:** every screen on this page.
 - **Agent:** every tool on this page.
-- **MCP server and API:** nothing in the list is missing, but the set is not switched on yet. Applying the start address, domains and colours is not possible yet, and an import does not install extensions by itself.
+- **MCP server and API:** nothing in the list is missing, but none of it is available yet. Applying the start address, domains and colours is not possible yet, and an import does not install extensions by itself.
 - **Every surface:** there is no import from a project file, a build file or another builder's account. Only a public web address works.
 
 ## Related

@@ -3,45 +3,121 @@ title: "Access tokens"
 description: "Mint, scope, rotate and revoke tokens for the API and MCP."
 ---
 
-Create tokens in the Convert dashboard, or with `POST /tokens`. Tokens start with `dcp_`.
+An access token lets a script, the API or an MCP client act as you, with only the access you give it. Treat it like a password.
 
-<Warning>A token is shown once, when it is created. Convert stores only a hash, so a lost token cannot be shown again: rotate or revoke it.</Warning>
+## Two kinds of sign-in
+
+| | Access token | OAuth sign-in |
+|---|---|---|
+| Starts with | `dcp_` | `dco_` |
+| Made by | You, in the editor or with `POST /tokens` | An MCP client that you let in on the consent page |
+| Lasts | 90 days unless you choose otherwise, up to 365 days | 1 hour, then the client refreshes it |
+| Best for | CI, scripts and other code | Claude Code, Codex, Cursor and other MCP clients |
+| Listed under | **Access tokens** | **Connected apps** |
+
+Both use the same five scopes and the same checks. See [MCP server](/convert/api/mcp) for the OAuth sign-in. The rest of this page is about `dcp_` access tokens.
+
+## Create a token
+
+In the editor, open the account menu at the top right and choose **Access tokens**. Give the token a name, switch on the scopes it needs, choose when it expires (30 days, 90 days, 180 days or 1 year) and choose **Create token**.
+
+<Warning>A token is shown once, when it is created. Convert stores only a hash, so a lost token cannot be shown again: revoke it and make a new one.</Warning>
+
+Creating a token in the editor needs a sign-in from the last 15 minutes. If yours is older, the editor asks you to sign in again first (`fresh_session_required`). This protects you if someone gets hold of an old session. Staff accounts cannot use tokens.
 
 ## Scopes
 
-| Scope | Allows |
-|---|---|
-| `read` | Read apps, settings, builds, extensions |
-| `write` | Change apps and extensions |
-| `credentials` | Manage store credentials |
-| `publish` | Start builds |
-| `admin` | Manage tokens and workspaces |
+| Scope | Allows | Role needed in the workspace |
+|---|---|---|
+| `read` | Read apps, settings, builds, extensions, workspaces and members. Store credentials show only that they are set. | Viewer |
+| `write` | Change apps, extensions and languages, and create workspaces | Editor |
+| `credentials` | Upload and delete store keys, link credentials to an app, make a signing keystore, connect RevenueCat | Editor |
+| `publish` | Start builds and store uploads. These use credits. | Editor |
+| `admin` | Manage tokens, read the audit log, rename or delete a workspace, manage members and invites | Admin |
 
-`credentials`, `publish` and `admin` can only be granted when you are freshly signed in to the editor. A token can only mint tokens with `read` and `write`, and never with more power than itself.
+Give each token only what it needs. A script that reads builds needs `read` and nothing else.
 
-You can limit a token to specific workspaces, and set an expiry. If you set none, it expires in 90 days.
+## Limits on a token
 
-## Create
+- You can limit a token to specific workspaces. It cannot see or change anything else. A token limited this way cannot create workspaces, manage tokens or read the audit log.
+- A token never has more power than you do. If your role in a workspace is viewer, a `write` token can still only read there.
+- The expiry is at most 365 days ahead. If you set none with the API, it is 90 days.
+- A token with `admin` can create more tokens with `POST /tokens`, but only with the scopes `read` and `write`, only for the scopes and workspaces it has itself, and never expiring later than itself. To make a token with `credentials`, `publish` or `admin`, sign in to the editor.
+- Creating or rotating tokens is limited to 10 an hour.
+
+## Create with the API
+
+You need a token that already has the `admin` scope.
 
 ```bash
 curl -X POST https://convert.despia.com/api/v1/tokens \
   -H "Authorization: Bearer $DESPIA_TOKEN" \
   -H "Idempotency-Key: $(uuidgen)" \
   -H "Content-Type: application/json" \
-  -d '{"name":"ci","scopes":["read","write"]}'
+  -d '{"name":"ci","scopes":["read","write"],"expires_at":"2027-03-01T00:00:00Z"}'
 ```
 
-The response contains the token once. Never put a token in a URL or query string; always use the `Authorization` header.
+The body takes `name` (up to 100 characters), `scopes`, and optionally `workspace_ids` and `expires_at`. The response describes the token and holds the secret once in `token`:
+
+```json
+{
+  "id": "...",
+  "name": "ci",
+  "prefix": "dcp_a1B2c3",
+  "scopes": ["read", "write"],
+  "workspace_ids": null,
+  "expires_at": "2027-03-01T00:00:00.000Z",
+  "created_at": "...",
+  "token": "dcp_..."
+}
+```
+
+Never put a token in a URL or query string; always use the `Authorization` header. A response that issued a token is stored without the secret, so repeating the same `Idempotency-Key` answers `409 already_issued`. Use a new key.
+
+## Use a token
+
+```bash
+curl https://convert.despia.com/api/v1/me -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+`GET /me` shows the token's scopes, workspaces and `expires_at`. `GET /tokens` lists your tokens with when each was last used, never the secret.
+
+When a token has expired or been revoked, calls answer `401 unauthenticated`, and `details.reason` says `expired` or `revoked`. Make a new token before the old one expires. A token also stops working if its account becomes a staff account.
 
 ## Rotate and revoke
 
-- `POST /tokens/{token_id}/rotate` issues a new secret and keeps the scopes.
-- `DELETE /tokens/{token_id}` revokes a token and every token it created. From a token this takes two calls (preview, then confirm).
-- `POST /tokens/revoke-all` revokes all of them.
-- `GET /audit` lists what each token did.
+Listing, rotating and revoking tokens all need the `admin` scope. Rotate to replace a secret before it expires or after it may have leaked:
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/tokens/$TOKEN_ID/rotate \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)"
+```
+
+- Rotating issues a new secret with the same name, scopes, workspaces and expiry. It does not extend the expiry. The old secret stops working at once. A token can rotate itself.
+- From the editor, rotating needs a recent sign-in. Rotating in the editor itself: Coming soon. Use the API.
+- `DELETE /tokens/{token_id}` revokes a token and every token it created. From a token this takes two calls: the first returns a preview, the second repeats the request with the confirmation.
+
+```bash
+curl -X DELETE https://convert.despia.com/api/v1/tokens/$TOKEN_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" -d '{}'
+# 428 confirmation_required with a confirmation_id, then:
+curl -X DELETE https://convert.despia.com/api/v1/tokens/$TOKEN_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" -d '{"confirm":"CONFIRMATION_ID"}'
+```
+
+- In the editor, **Revoke** asks you once and takes effect on the next call.
+- `POST /tokens/revoke-all` revokes every token you have, the one you are calling with included, and ends every connected app. In the editor it needs a recent sign-in.
+- To remove an app you signed in with OAuth, use **Connected apps** in the account menu.
+
+## The audit log
+
+`GET /audit` (scope `admin`) lists what your tokens and sessions did, newest first: the call, the target, the result, the time and which token made it. Add `?token_id=` to see one token. It records names and ids, never values or secrets. The address and browser of a call are removed after 90 days.
 
 ## Reference
 
 - Operations: [Account, tokens and audit](/convert/api/reference/account) covers creating, listing, rotating and revoking tokens and reading the audit log.
 - Errors: [Errors](/convert/api/errors).
-- MCP: tokens cannot be created through the MCP server. Create them in the editor or with the REST API.
+- MCP: tokens cannot be created through the MCP server, so a token inside an agent's reach cannot be copied out. Create them in the editor or with the REST API. The MCP tools `list_tokens`, `revoke_token`, `revoke_all_tokens` and `list_audit_events` need the `admin` scope.

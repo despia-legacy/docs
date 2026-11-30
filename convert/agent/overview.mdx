@@ -3,7 +3,7 @@ title: "Agent"
 description: "Chat with an agent that proposes changes to your project, and you approve each one."
 ---
 
-The Agent tab is a chat inside the editor. Describe what you want, for example "turn on push notifications" or "set the app version to 2.1", and the agent works out the change and proposes it.
+The Agent tab is a chat inside the editor. Describe what you want, for example "add OneSignal" or "set the app version to 2.1", and the agent works out the change and proposes it.
 
 ## You approve every change
 
@@ -12,30 +12,66 @@ The agent reads your project freely, but it never changes it on its own. When it
 - Approving runs only what the card showed.
 - Approving twice never repeats the change or charges you twice.
 - If the price or the app changed while the card was open, the card is refused and the agent proposes it again.
+- A card works for 15 minutes, and only in your own signed-in session. A teammate cannot approve a card you were shown.
 - Dismiss a card to leave your project as it is.
 
 ## What the agent can do
 
-- Read your app, its settings and its extensions
-- Change app settings
-- Install, configure, upgrade and uninstall [extensions](/convert/extensions/overview)
-- Check your store listing and bundles
-- Quote and start builds, after you approve the card that names the cost
+The agent works on the one app the chat belongs to.
+
+- Read the app, its settings and its installed [extensions](/convert/extensions/overview), the extension library, and the app's builds
+- Change the app's name, version and Apple app id
+- Install, configure and remove extensions. Removing one shows what will be dropped first.
+- Check the app's Apple bundle IDs
+- Quote a build, and start one after you approve the card that names the cost
+
+Moving an extension to a newer version: Coming soon.
 
 ## What the agent cannot do
 
-For your safety the agent has no access to access tokens, store credentials, workspaces, archiving apps or your RevenueCat connection. Manage those yourself in the editor.
+For your safety the agent has no tools for access tokens, store credentials, workspaces, members, archiving apps, your RevenueCat connection or other apps. Do those yourself in the editor, or through the API.
 
-The agent also never reads secrets. Anything that looks like a key or password in your message is removed before the agent sees it, and secret settings are refused. Add secrets through the extension's own secure field in **Manual**.
+The agent also never sees secrets. Anything that looks like a key, token or password in your message (including `dcp_` access tokens, JWTs, `Bearer` tokens, `password:` values and private keys) is replaced with `[removed: secret]` before the agent reads it, and a change that contains a secret is refused. Add secrets through the extension's own secure field in **Manual**.
 
-## Credits and the free allowance
+The agent keeps to Despia work: your app's settings, its extensions, builds and store setup, and how Convert works. Anything else gets a short reply and no action.
 
-Starting a build uses credits, and the card tells you the cost first. Chatting with the agent needs a workspace with credits or a plan.
+## Attach things to a message
 
-New accounts can try the agent before buying credits: you get a free allowance of **10 turns per 30 days**, counted per person across all your workspaces and apps. When it runs out, add credits to keep going. Turns on a workspace with credits or a plan never use the free allowance.
+In the composer you can attach extensions, connectors and actions to a message, up to 20. The agent then knows what you mean. It sees the names and the settings, but a value that could be a secret shows only as `set` or `not set`.
 
-To keep the service fair there is also a daily limit on turns per workspace. If you reach it, try again later.
+## Shared chats
+
+Chats are shared with the people who work on the app. Earlier messages from teammates are context for the agent, not instructions. Only your own latest message can ask for a change, and a change is still just a card that you approve. A message that holds nothing but an attachment or a pasted key asks for nothing.
+
+## Credits and limits
+
+**Chatting with the agent is free.** It does not use credits, you do not need credits or a plan to use it, and there is no turn allowance to buy.
+
+Starting a build does use credits, and the approval card tells you the cost first. If your workspace cannot pay for the build, the agent tells you what you are short by instead of proposing it.
+
+To keep the service fair there are limits on how often the agent can be used, at the current settings:
+
+- 200 turns per person in any rolling 24 hours, counted across all your workspaces and apps
+- 300 turns per workspace in any rolling 24 hours
+
+When you reach one, the agent answers with a plain sentence and you can try again later (the API answers `429 usage_cap`). Everything the agent does is also available in **Manual**. If the agent is paused for the day, it says so and comes back later.
+
+The agent reads your last 8 messages, and the first 3,000 characters of each, so keep messages short and say what you want in each one.
 
 ## Same tools as the API
 
-The agent changes your project through the same operations as the [API and MCP server](/convert/api/mcp), so everything it does is recorded in the same change history and audit log.
+The agent changes your project through the same operations as the [API and MCP server](/convert/api/mcp), so everything it does is recorded in the same change history and audit log, and it needs the same role in the workspace as you do. Its tools are `get_app`, `get_settings_catalog`, `list_builds`, `get_build`, `quote_build`, `check_bundles`, `list_package_catalog`, `list_app_packages`, `update_app`, `install_package`, `update_package`, `remove_package` and `start_build`.
+
+## From the API
+
+You can send a message to the agent with `POST /apps/{app_id}/agent/messages` (scope `write`). It takes the `chat_id` of one of the app's chats, the `text` (up to 20,000 characters) and optionally `context`, the attached items. Create a chat first with `POST /apps/{app_id}/chats`.
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/agent/messages \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"chat_id":"'$CHAT_ID'","text":"Add push notifications with OneSignal"}'
+```
+
+The reply holds the agent's text and any cards. A card proposes a change and is approved in the editor, not through the API. The call can take up to 90 seconds. Sending files to the agent through the API: Coming soon. See [Agent chats and plans](/convert/api/reference/chats).

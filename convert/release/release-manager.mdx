@@ -5,7 +5,7 @@ description: "Plan, submit, pause and roll out App Store and Google Play release
 
 The release manager lets you plan a release, send it to review, and control the rollout, for both the App Store and Google Play. It also keeps a timeline of what the stores report.
 
-<Note>Coming soon. The release tools below are built but are not switched on yet, so they are not available in production. Today the [API and MCP server](/convert/api/mcp) can quote and start builds with `quote_build` and `start_build`, and read them with `list_builds` and `get_build`. See [Builds](/convert/api/reference/builds).</Note>
+<Note>Coming soon. The release tools below are not available yet, on any surface. The tool names, routes and fields are the ones that will be available. Today the [API and MCP server](/convert/api/mcp) can quote and start builds with `quote_build` and `start_build`, and read them with `list_builds` and `get_build`. See [Builds](/convert/api/reference/builds).</Note>
 
 You need a saved App Store Connect key or Google Play service account linked to the app. If none is linked, the call answers that the store is not linked and does nothing; link one in your [credentials](/convert/api/reference/credentials). The App Store key needs the App Manager or Admin role.
 
@@ -37,8 +37,8 @@ Every release carries `allowed_actions`: the tools that make sense for it right 
 `plan_release` records a release you intend to make. It changes only Convert. It takes:
 
 - `platform` (`ios` or `android`), `store` (`app_store` or `play_store`, taken from the platform if you leave it out) and the version people see, `version_string`
-- what is new, per language, written as `en-US`. The App Store allows 4,000 characters. Google Play allows 500; that limit is from our own knowledge of Google's rules and has not been re-read from Google's page. Text over the limit, or empty text, is refused
-- how to release on the App Store: `manual`, `after_approval`, or `scheduled` with `earliest_release_at`
+- what is new (`whats_new`), per language, written as `en-US`. The App Store allows 4,000 characters and Google Play 500. Text over the limit, or empty text, is refused
+- how to release on the App Store: `release_mode` of `manual`, `after_approval`, or `scheduled` with `earliest_release_at` (a date and time)
 - App Store only: `phased`, a release over 7 days
 - Google Play only: the `track` (production unless you say otherwise) and the `version_codes` of the uploaded bundles
 - the build to attach (`build_ref`)
@@ -87,7 +87,7 @@ When a forwarded email says Google rejected a release, Convert cannot verify who
 
 Instead of raising the share by hand, you can set a schedule: a list of up to 20 steps, each with a share of users and a wait in hours after the previous step (0 to 720). Shares must rise with each step, and only the last step can be everyone (1). You can add a schedule when you submit (the first step must wait 0 hours: it is where the release starts), or to a release that is already rolling out with `schedule_rollout`, where the first wait counts from now.
 
-A running schedule shows its state (running, halted, diverged, failed, done, canceled), the current step and when the next one is due.
+`steps` and `rollout_steps` are lists of `{ "fraction": 0.2, "after_hours": 24 }`: `fraction` is the share of users (0.2 is 20 percent, 1 is everyone) and `after_hours` is the wait. A running schedule shows its state (running, halted, diverged, failed, done, canceled), the current step and when the next one is due.
 
 Each step runs only if the rollout is still where Convert left it. If you change it in Play Console, or Google halts it, the schedule stops. It never overrides you. When a schedule stops, the release says why.
 
@@ -129,7 +129,62 @@ Paths are under `https://convert.despia.com/api/v1`.
 | `ping_status_webhook` | `POST /apps/{app_id}/status-webhook/ping` | `write` |  |
 | `get_status_webhook` | `GET /apps/{app_id}/status-webhook` | `read` |  |
 
-`list_releases` takes `state`, `limit` and `before` to page; it returns `next_before` when there are more. The two-call tools also take `retry_uncertain`.
+`list_releases` takes `state`, `limit` (1 to 100) and `before` to page; it returns `next_before` when there are more. `list_status_events` takes `after` and `limit` (1 to 200). `refresh_release_status` can take `store` to check one store. The two-call tools also take `retry_uncertain`, and need an `Idempotency-Key`.
+
+Plan a release:
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/releases \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "platform": "ios",
+    "version_string": "1.4.0",
+    "release_mode": "after_approval",
+    "phased": true,
+    "whats_new": { "en-US": "Faster start and bug fixes." }
+  }'
+```
+
+The answer holds the release `id` and its `allowed_actions`. Create the version at the store. The first call changes nothing and answers `428` with every step and a `confirmation_id`:
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/releases/$RELEASE_ID/create-in-store \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: create-1-4-0" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+Send the same call again with `{"confirm":"<confirmation_id>"}` as the body. Submitting works the same way, at `.../submit`. With MCP:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "submit_release",
+    "arguments": {
+      "app_id": "<app id>",
+      "release_id": "<release id>",
+      "idempotency_key": "submit-1-4-0"
+    }
+  }
+}
+```
+
+Common answers:
+
+| Code | Meaning |
+|---|---|
+| `store_not_linked` | No App Store key or Google Play service account is linked to the app |
+| `wrong_state` | The release is not in a state this action can run in. `allowed_actions` lists what can |
+| `release_exists` | That version is already recorded for the platform |
+| `review_blockers` | The latest guideline review found blockers. Send `submit_anyway` to go ahead |
+| `schedule_active` | A rollout schedule is running, so the share cannot be set by hand |
+| `store_cannot_do` | The store has no way to do this. The message says where to do it |
+| `uncertain_previous_attempt` | An earlier attempt may have reached the store. Check it, then send `retry_uncertain` |
 
 ## Access
 
@@ -145,7 +200,7 @@ If you do not have access to an app, its releases look the same as ones that do 
 
 - **Editor:** every screen on this page.
 - **Agent:** every tool on this page.
-- **MCP server and API:** nothing in the list is missing, but the set is not switched on yet. Google Play's review outcome is never available, and Google Play updates already in review cannot be withdrawn here.
+- **MCP server and API:** nothing in the list is missing, but the set is not available yet. Google Play's review outcome is never available, and Google Play updates already in review cannot be withdrawn here.
 - **Every surface:** no notification is sent when a status changes.
 
 ## Related

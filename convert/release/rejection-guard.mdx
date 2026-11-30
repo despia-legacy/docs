@@ -5,7 +5,7 @@ description: "Check your app against store review rules before you submit, and g
 
 Three tools help you with app review. The **store guard** checks your app and listing against common App Store and Google Play rules. The **guideline review** goes further: it walks through your app and checks what it sees against the stores' current published rules, and gives you a fix plan. The **rejection assistant** helps you understand a rejection and prepare your reply.
 
-<Note>Coming soon. All three are built but are not switched on yet, so they are not available in production. Until they are, no surface can reach them.</Note>
+<Note>Coming soon. All three are not available yet, on any surface. The tool names, routes and fields are the ones that will be available.</Note>
 
 <Warning>Apple and Google decide. A clean run does not promise approval, and Convert never says a release will be approved. None of these tools sends anything to Apple or Google for you.</Warning>
 
@@ -64,7 +64,7 @@ Start it with `start_store_review`:
 
 The call answers `202` with a review id. Read it with `get_store_review` until its state is `done`. The states are `awaiting_login`, `running`, `done`, `failed` and `canceled`. A review takes a few minutes and is stopped after 45 minutes. `cancel_store_review` stops one that is running or waiting for its login and deletes a stored login at once.
 
-Only one review per app runs at a time (`review_in_progress`), and an app can start at most 10 reviews a day (`review_limit`).
+Only one review per app runs at a time (`review_in_progress`), and an app can start at most 10 reviews a day (`review_limit`). The answers carry `usage_cap` with how many more reviews today's limit allows.
 
 <Note>Coming soon: the walkthrough itself. Until the test browser is connected, a review runs without it. It then holds only the store guard's findings, its `walkthrough` says it did not run, and the demo login is not offered (`not_available_yet`).</Note>
 
@@ -158,11 +158,11 @@ Paths are under `https://convert.despia.com/api/v1`.
 | `run_store_guard` | `POST /apps/{app_id}/guard/runs` | `write` |  |
 | `get_guard_run` | `GET /apps/{app_id}/guard/runs/{run_id}` | `read` |  |
 | `list_guard_runs` | `GET /apps/{app_id}/guard/runs` | `read` |  |
-| `start_store_review` | `POST /apps/{app_id}/reviews` | `write` |  |
-| `get_store_review` | `GET /apps/{app_id}/reviews/{review_id}` | `read` |  |
-| `list_store_reviews` | `GET /apps/{app_id}/reviews` | `read` |  |
-| `cancel_store_review` | `POST /apps/{app_id}/reviews/{review_id}/cancel` | `write` |  |
-| `get_review_fix_prompt` | `GET /apps/{app_id}/reviews/{review_id}/fix-prompt` | `read` |  |
+| `start_store_review` | `POST /apps/{app_id}/release-reviews` | `write` |  |
+| `get_store_review` | `GET /apps/{app_id}/release-reviews/{review_id}` | `read` |  |
+| `list_store_reviews` | `GET /apps/{app_id}/release-reviews` | `read` |  |
+| `cancel_store_review` | `POST /apps/{app_id}/release-reviews/{review_id}/cancel` | `write` |  |
+| `get_review_fix_prompt` | `GET /apps/{app_id}/release-reviews/{review_id}/fix-prompt` | `read` |  |
 | `get_store_policies` | `GET /store-policies` | `read` |  |
 | `get_rejection_inbox` | `PUT /apps/{app_id}/rejection-inbox` | `write` |  |
 | `rotate_rejection_inbox` | `POST /apps/{app_id}/rejection-inbox/rotate` | `write` | yes |
@@ -175,13 +175,55 @@ Paths are under `https://convert.despia.com/api/v1`.
 | `confirm_reported_rejection` | `POST /apps/{app_id}/rejections/{rejection_id}/confirm-rejected` | `write` | yes |
 | `dismiss_reported_rejection` | `POST /apps/{app_id}/rejections/{rejection_id}/dismiss-report` | `write` |  |
 
-The tools that start a run (`run_store_guard`, `start_store_review`) are rate limited. The two-call tools need an idempotency key.
+The tools that start a run (`run_store_guard`, `start_store_review`) are rate limited. The two-call tools need an `Idempotency-Key`.
+
+Run the guard on your live site:
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/guard/runs \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"site_url":"https://app.example.com","privacy_url":"https://app.example.com/privacy"}'
+```
+
+The answer is `202` with a `run_id`. Read the result until its `state` is `done`:
+
+```bash
+curl https://convert.despia.com/api/v1/apps/$APP_ID/guard/runs/$RUN_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+Start a guideline review for the App Store and read it:
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/apps/$APP_ID/release-reviews \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"stores":["apple"]}'
+
+curl https://convert.despia.com/api/v1/apps/$APP_ID/release-reviews/$REVIEW_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+Paste a rejection message you received, with MCP:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "submit_rejection_text",
+    "arguments": { "app_id": "<app id>", "text": "<the message from the Resolution Center>" }
+  }
+}
+```
 
 ## What each surface lacks
 
 - **Editor:** every screen on this page.
 - **Agent:** every tool on this page, and the demo login, always.
-- **MCP server and API:** nothing in the list is missing, but the set is not switched on yet. The review's walkthrough and demo login wait for the test browser. The guard does not read your build files itself, and the review does not judge pictures.
+- **MCP server and API:** nothing in the list is missing, but the set is not available yet. The review's walkthrough and demo login wait for the test browser. The guard does not read your build files itself, and the review does not judge pictures.
 - **Every surface:** no notification is sent when a release is rejected or changes status.
 
 ## Related

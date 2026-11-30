@@ -150,6 +150,13 @@
             ]
           },
           {
+            "group": "Skills",
+            "icon": "book-open",
+            "pages": [
+              "convert/skills/overview"
+            ]
+          },
+          {
             "group": "API",
             "icon": "code",
             "pages": [

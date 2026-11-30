@@ -5,7 +5,7 @@ description: "See downloads, ratings and crash rates from both stores, with your
 
 Analytics brings the numbers the stores give you into one page, so you can see how downloads, ratings and crashes moved after a release.
 
-<Note>Not live yet. There are no API operations or MCP tools for analytics yet. Until they ship, use the Analytics page in the editor.</Note>
+<Note>Coming soon. The Analytics page and the API and MCP tools at the end of this page are not available yet. This page describes how they will work, and some details, including the tool names, may change.</Note>
 
 Connect your stores first, as described in [Reviews](/convert/insights/reviews#connect-your-stores). The first App Store analytics arrive 1 to 2 days after you connect.
 
@@ -50,9 +50,18 @@ You can choose a window of 1 to 28 days (7 by default). The page always shows a 
 
 **Export** gives you a CSV of the series you are looking at. Every chart also has a table view of the same points.
 
-## Access
+## From the API and MCP
 
-Reading analytics needs the `read` scope, and connecting a store needs `credentials`. See [Access tokens](/convert/api/tokens).
+Coming soon. All paths are under `https://convert.despia.com/api/v1`. Reading analytics needs the `read` scope, and connecting a store needs `credentials`. See [Access tokens](/convert/api/tokens).
+
+| What | MCP tool | Route | Scope |
+|---|---|---|---|
+| The daily series, ratings, push results and release markers | `get_metrics` | `GET /apps/{app_id}/insights/metrics` | `read` |
+| The facts around a date or a release | `explain_change` | `GET /apps/{app_id}/insights/explain` | `read` |
+| The connected stores and their health | `get_insights_status` | `GET /apps/{app_id}/insights/sources` | `read` |
+| Connect a store | `connect_insights_source` | `POST /apps/{app_id}/insights/sources` | `credentials` |
+
+`get_metrics` takes `from` and `to` as dates (28 days ending today by default, at most 400 days), `metrics` (a comma list of names), `store`, `by` (`total` or `territory`) and `include` (any of `ratings`, `push`, `releases`; all three by default). Each series says `data_through`. `explain_change` takes `at` (a date) or `release` (a version), and `window_days` from 1 to 28 (7 by default). Connecting a store is described in [Reviews](/convert/insights/reviews#connect-your-stores).
 
 ## Related
 

@@ -3,17 +3,27 @@ title: "Convert"
 description: "Build, configure and ship your app from convert.despia.com, by hand, with the agent, or from your own code."
 ---
 
-Convert is the Despia editor. You create an app, switch on the extensions it needs, and publish it to iOS and Android.
+Convert is the Despia editor. You create an app from your web app's address, switch on the extensions it needs, and build it for iOS and Android.
 
 There are three ways to drive the same project, and they all change the same data:
 
-- **The editor** at convert.despia.com, on desktop and phone.
-- **The agent**, a chat that edits your project for you.
-- **The API and MCP server**, for scripts and for your own tools, using an access token.
+- **The editor** at convert.despia.com, on desktop, tablet and phone.
+- **The agent**, a chat in the editor. It proposes a change and you approve it.
+- **The API and MCP server**, for scripts and for your own tools. Sign in with OAuth, or use an [access token](/convert/api/tokens).
+
+A change made one way shows up everywhere. If the agent turns on push notifications, the Manual tab shows it, and so does the API.
+
+## How it fits together
+
+- A [workspace](/convert/workspaces) holds your apps and your credits. You can belong to several.
+- An app has [extensions](/convert/extensions/overview): one for each capability, such as push notifications, ads or in-app purchases.
+- A build uses credits from the workspace, and always shows its cost and asks you to confirm before it starts.
 
 <CardGroup cols={2}>
   <Card title="Quickstart" icon="rocket" href="/convert/quickstart">Create an app and install your first extension.</Card>
+  <Card title="Editor" icon="window" href="/convert/editor/overview">Agent, Manual, Preview and Builds.</Card>
   <Card title="Extensions" icon="puzzle-piece" href="/convert/extensions/overview">Every capability is a versioned package.</Card>
   <Card title="Agent" icon="sparkle" href="/convert/agent/overview">Ask for a change in plain words.</Card>
+  <Card title="Workspaces and team" icon="users" href="/convert/workspaces">Credits, members and roles.</Card>
   <Card title="API and tokens" icon="key" href="/convert/api/tokens">Mint a token and call the API.</Card>
 </CardGroup>

@@ -3,11 +3,61 @@ title: "Quickstart"
 description: "From sign-up to a configured app in a few minutes."
 ---
 
+## In the editor
+
 <Steps>
-  <Step title="Sign up">Open convert.despia.com and create your account. A workspace is created for you.</Step>
-  <Step title="Create an app">Choose **New app**, name it, and set its URL.</Step>
-  <Step title="Install extensions">Open **Extensions**, pick a package such as OneSignal or AdMob, and fill in its settings.</Step>
-  <Step title="Publish">Add your store credentials, then start a build. Publishing always shows a preview and asks you to confirm first.</Step>
+  <Step title="Sign up">Open convert.despia.com and sign in with your email. Your account starts with a workspace.</Step>
+  <Step title="Create an app">Choose **New app**. Say where you built your web app (Lovable, Base44, Replit or another tool), then paste its link. Convert repairs a link that points at your tool's editor instead of your published app.</Step>
+  <Step title="Add extensions">Open **Manual**, search for an extension such as OneSignal or AdMob, choose **Add**, and fill in its settings. The Manual search box also reads "Search features". Extensions and features are the same thing.</Step>
+  <Step title="Build">Open **Builds**, choose **New build**, and pick iOS, Android or both. You see the cost in credits and your balance first, and nothing starts until you confirm. Store credentials are asked for when a build needs them. The first build of an app can be free; the quote says so.</Step>
 </Steps>
 
-Prefer code? Skip to [API tokens](/convert/api/tokens).
+You can ask the [agent](/convert/agent/overview) to do any of this in the chat. It shows a card for each change and waits for you to approve it.
+
+## From code
+
+You need an [access token](/convert/api/tokens) with the scopes `read`, `write` and `publish`. Create it in the editor under the account menu, **Access tokens**, then keep it in an environment variable.
+
+```bash
+export DESPIA_TOKEN=dcp_...
+export API=https://convert.despia.com/api/v1
+```
+
+**1. Find your workspace id.**
+
+```bash
+curl $API/me -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+The answer lists your workspaces. Copy the `id` of the one to use as `WORKSPACE_ID`.
+
+**2. Create an app.** The `Idempotency-Key` header is required, and the name is 1 to 30 characters.
+
+```bash
+curl -X POST $API/apps \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"workspace_id":"'$WORKSPACE_ID'","name":"My Shop","start_url":"https://shop.example.com","bundle_id":"com.example.shop"}'
+```
+
+The answer holds the app `id`. Use it as `APP_ID`.
+
+**3. Install an extension.**
+
+```bash
+curl -X POST $API/apps/$APP_ID/packages/onesignal \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"config":{"appId":"YOUR-ONESIGNAL-APP-ID"}}'
+```
+
+**4. Ask what a build costs.** This changes nothing.
+
+```bash
+curl "$API/apps/$APP_ID/builds/quote?platform=ios" -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
+Starting a build takes two calls: the first answers `428 confirmation_required` with the cost, the second repeats it with the `confirmation_id`. See [Builds](/convert/api/reference/builds). Store credentials come first: see [Credentials](/convert/api/reference/credentials).
+
+To drive Convert from an agent such as Claude Code, Codex or Cursor, see the [MCP server](/convert/api/mcp).

@@ -5,7 +5,7 @@ description: "Connect Superwall so your products are registered there when you c
 
 Superwall shows the paywall. Convert's part is to register your products and their entitlements with it, so you do not enter them a second time. Building paywalls and campaigns stays in Superwall.
 
-<Note>Coming soon. The Superwall connection and its tools are built but are not switched on yet, so they are not available in production.</Note>
+<Note>Coming soon. The Superwall connection and its tools are not available yet, on any surface. The tool names, routes and fields below are the ones that will be available.</Note>
 
 ## Where you can do it
 
@@ -30,17 +30,40 @@ Superwall is connected with an organization API key that you create in Superwall
 1. Create a key in Superwall under Settings, then API Keys. Give it access to products and entitlements, and to the projects you want to use.
 2. Ask Convert for a connect link (`create_iap_connect_link`, scope `credentials`, with `provider` set to `superwall`). It returns a single-use address that is valid for 30 minutes. Give it to the person who holds the key and to nobody else. The secret part of the address sits after a `#`, so it never reaches a server log.
 3. Paste the key on that page. Convert first checks it with Superwall, read only, by listing your projects. If Superwall refuses it, the page says so and you can try again with the same link.
-4. Check the result with `get_iap_connect_link`. It reports whether the link is `pending`, `completed` or `expired`, and whether the workspace is connected.
+4. Check the result with `get_iap_connect_link`. It reports whether the link is `pending`, `completed` or `expired`, whether the workspace is connected (`connected`), and, if the last attempt was refused, an `error_code`.
 
 The key is stored encrypted and never returned. The link only works while the token or person that made it is still allowed to change the workspace's credentials.
 
+Make the link with the API:
+
+```bash
+curl -X POST https://convert.despia.com/api/v1/workspaces/$WORKSPACE_ID/iap/connect-links \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"provider":"superwall"}'
+```
+
+The answer holds `id`, `url` and `expires_at`. Open `url` yourself, or hand it to the person with the key. Then check it:
+
+```bash
+curl https://convert.despia.com/api/v1/iap-connect-links/$LINK_ID \
+  -H "Authorization: Bearer $DESPIA_TOKEN"
+```
+
 ## Choose where products go
 
-Tell Convert which Superwall project and application receive the products for each store with `set_iap_targets` (`remote_project` and `remote_app`). Set it for the App Store and for Google Play separately. Until you do, registering products is blocked and the preview says so.
+Tell Convert which Superwall project and application receive the products for each store with `set_iap_targets` (`remote_project` and `remote_app`, the Superwall application id). Set it for the App Store and for Google Play separately. Until you do, registering products is blocked and the preview says so.
+
+```bash
+curl -X PUT https://convert.despia.com/api/v1/apps/$APP_ID/iap/targets/superwall/app_store \
+  -H "Authorization: Bearer $DESPIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"remote_project":"<Superwall project id>","remote_app":"<Superwall application id>"}'
+```
 
 ## Register products
 
-Products are registered when you run `create_in_stores`, after the store itself has the product. See [In-app purchases](/convert/purchases/overview). If the store step has not happened, the Superwall step is blocked and names it.
+Products are registered when you run `create_in_stores`, after the store itself has the product. Name `superwall_app_store` or `superwall_play_store` in `targets`, or leave `targets` out to use every target you have set up. See [In-app purchases](/convert/purchases/overview). If the store step has not happened, the Superwall step is blocked and names it.
 
 Convert creates each entitlement of the product in Superwall first, then the product with its id, name, price, period, entitlements and any introductory offer. Running it again changes what changed and leaves the rest. For a Google Play subscription Convert tells Superwall which base plan to use.
 
@@ -68,4 +91,4 @@ For Superwall, `{provider}` is `superwall` and `{store}` is `app_store` or `play
 
 - **Editor:** every screen on this page. The key page is the only place a key is entered.
 - **Agent:** connecting and disconnecting, always. The product tools are not offered yet.
-- **MCP server and API:** nothing in the list is missing, but the set is not switched on yet. There is no tool to create or publish a Superwall paywall or campaign, or to remove a product from Superwall.
+- **MCP server and API:** nothing in the list is missing, but the set is not available yet. There is no tool to create or publish a Superwall paywall or campaign, or to remove a product from Superwall.

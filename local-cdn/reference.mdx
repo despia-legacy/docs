@@ -145,8 +145,8 @@ items.forEach(item => console.log(item.index, item.local_cdn));
       "index_full": "videos/movies/bigbuckbunny.mp4",
       "index": "movie_bigbuckbunny",
       "extension": "mp4",
-      "local_path": "/var/mobile/.../localcdn/videos/movies/bigbuckbunny.mp4",
-      "local_cdn": "http://localhost:7777/localcdn/videos/movies/bigbuckbunny.mp4",
+      "local_path": "/var/mobile/.../despiabase/videos/movies/bigbuckbunny.mp4",
+      "local_cdn": "http://localhost:7777/k/d690a683c5f0bf0ef5f9fad9e6e26964988075fbeca873862253f6b61c19d457/despiabase/videos/movies/bigbuckbunny.mp4",
       "cdn": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
       "size": "158008374",
       "status": "cached",
@@ -196,8 +196,8 @@ items.forEach(item => console.log(item.index, item.local_cdn));
       "index_full": "videos/movies/bigbuckbunny.mp4",
       "index": "movie_bigbuckbunny",
       "extension": "mp4",
-      "local_path": "/var/mobile/.../localcdn/videos/movies/bigbuckbunny.mp4",
-      "local_cdn": "http://localhost:7777/localcdn/videos/movies/bigbuckbunny.mp4",
+      "local_path": "/var/mobile/.../despiabase/videos/movies/bigbuckbunny.mp4",
+      "local_cdn": "http://localhost:7777/k/d690a683c5f0bf0ef5f9fad9e6e26964988075fbeca873862253f6b61c19d457/despiabase/videos/movies/bigbuckbunny.mp4",
       "cdn": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
       "size": "158008374",
       "status": "cached",
@@ -249,8 +249,8 @@ window.contentServerChange = (item) => {
     "index_full": "videos/movies/bigbuckbunny.mp4",
     "index": "movie_bigbuckbunny",
     "extension": "mp4",
-    "local_path": "/var/mobile/.../localcdn/videos/movies/bigbuckbunny.mp4",
-    "local_cdn": "http://localhost:7777/localcdn/videos/movies/bigbuckbunny.mp4",
+    "local_path": "/var/mobile/.../despiabase/videos/movies/bigbuckbunny.mp4",
+    "local_cdn": "http://localhost:7777/k/d690a683c5f0bf0ef5f9fad9e6e26964988075fbeca873862253f6b61c19d457/despiabase/videos/movies/bigbuckbunny.mp4",
     "cdn": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
     "size": "158008374",
     "status": "cached",
@@ -282,7 +282,7 @@ The callback fires when a download completes in the foreground, and when the app
 </ResponseField>
 
 <ResponseField name="local_cdn" type="string">
-  Use this for playback - localhost URL
+  Use this for playback - localhost URL with the folder's key (`http://localhost:{PORT}/k/{KEY}/despiabase/{filepath}`). See [Local URLs and keys](#local-urls-and-keys)
 </ResponseField>
 
 <ResponseField name="cdn" type="string">
@@ -340,12 +340,37 @@ if (data.cdnItems?.[0]?.status === "cached") {
 ```
 
 ```html HTML
-<video src="http://localhost:7777/localcdn/videos/movies/bigbuckbunny.mp4" controls></video>
+<video src="http://localhost:7777/k/d690a683c5f0bf0ef5f9fad9e6e26964988075fbeca873862253f6b61c19d457/despiabase/videos/movies/bigbuckbunny.mp4" controls></video>
 ```
 
 </CodeGroup>
 
+The HTML example shows the shape of the URL. In your app, set `src` from the `local_cdn` the API returned, as in the JavaScript example.
+
 ---
+
+## Local URLs and keys
+
+Every local URL the API gives you carries a key in its path:
+
+```
+http://localhost:{PORT}/k/{KEY}/{folder}/{filepath}
+```
+
+`{folder}` is one of three folders: `despiabase` (files cached with `localcdn://write`), `localUploads` (files sent to `/api/upload`) and `sharedFolder` (files shared into your app). Each folder has its own key, and a key opens its own folder only. The key stays the same across launches. It changes only when the app's data is cleared or the app is reinstalled, and then older URLs stop working.
+
+<Note>
+  Always use the URL the API returns (`local_cdn` from `localcdn://read`, `localcdn://query` and `contentServerChange`, and `url` from `/api/upload`). Never build a local URL by hand. `localcdn://read` always returns URLs that work now, even for files you cached in an earlier session.
+</Note>
+
+- **Relative links keep working.** The key is part of the path, so a relative reference inside a file (an HLS playlist pointing at its segments, an HTML file pointing at its stylesheet) resolves to the same keyed folder.
+- **The key goes in the path, not the query.** A key in a query string (`?k=...`) is refused. Other query parameters, such as `?v=2`, are fine.
+- **Plain URLs work only in your app's own pages.** A URL without a key, such as `http://localhost:{PORT}/despiabase/videos/movies/bigbuckbunny.mp4`, is read only from pages of your own app: pages served by Despia Local Server and pages from your app's configured domains. Other apps on the device, other websites, the device browser and any other origin get `403 Forbidden`. On iOS, a plain URL is rewritten to its keyed form where a page sets or fetches it, which does not reach a CSS `url()` in a stylesheet. Use the returned URL there.
+- **Files reach other apps as files, not as URLs.** A local URL never leaves your app. When a page asks to share a local URL, open it in another app or browser, the app hands over the file itself: a content URI on Android and the file in the share sheet on iOS.
+
+<Warning>
+  A keyed URL opens its folder for anyone on the device who holds it. Do not send it to your server, log it or put it in analytics. Keep the file's `index` instead, and call `localcdn://read` to get a current URL.
+</Warning>
 
 ## HTTP upload API
 
@@ -367,13 +392,15 @@ const res = await fetch(`http://${host}/api/upload`, {
 });
 
 const result = await res.json();
-// { success: true, fileName: "video.mp4", url: "http://localhost:7777/files/video.mp4" }
+// { success: true, fileName: "video.mp4", url: "http://localhost:7777/k/f001614867a6b639a6d520a0d866acd64174c6388d1a2a33010dc27e8680e713/localUploads/video.mp4" }
 ```
 
 | Method | Storage Path | URL Pattern |
 | --- | --- | --- |
-| `localcdn://write` | `/localcdn/` | `localhost:{PORT}/localcdn/{filepath}` |
-| `/api/upload` | `/files/` | `localhost:{PORT}/files/{filename}` |
+| `localcdn://write` | `/despiabase/` | `localhost:{PORT}/k/{KEY}/despiabase/{filepath}` |
+| `/api/upload` | `/localUploads/` | `localhost:{PORT}/k/{KEY}/localUploads/{filename}` |
+
+Use the `url` in the upload response, and the `local_cdn` from `localcdn://read`, as they are. The key in each URL is the key of its folder.
 
 ---
 

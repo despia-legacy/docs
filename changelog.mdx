@@ -4,6 +4,16 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 03, 2026" description="Despia Legacy iOS fix for portrait-locked apps on iPhone Duo">
+  ## iPhone Duo letterboxing fix
+
+  Some portrait-locked Despia Legacy apps stayed in a narrow window with black bars when iPhone Duo unfolded. iOS's legacy fullscreen compatibility mode limited the native window, and the WebView could only fill the window iOS gave it.
+
+  New Despia Legacy iOS builds opt out of that compatibility mode on iPhone running iOS 27.1 or later. We reproduced the issue and verified that the updated wrapper filled the inner display on the iPhone Duo simulator, both when unfolding with the app open and when launching it already unfolded.
+
+  Create a fresh native iOS build to get the fix. Install it through TestFlight and check both ways of opening the inner display on a physical iPhone Duo before submitting the build. [Apple's iPhone Duo guidance](https://developer.apple.com/iphone-duo/prepare/)
+</Update>
+
 <Update label="December 01, 2026" description="Despia Legacy privacy controls with RevenueCat billing">
   ## More privacy control with RevenueCat
 

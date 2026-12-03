@@ -4,6 +4,16 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 03, 2026" description="Despia Legacy adds scheduled Google Play subscription changes with RevenueCat">
+  ## Schedule subscription changes on Android
+
+  Existing Google Play subscribers can choose a different plan from your Despia Legacy app and keep their current plan through the end of their billing period or trial. Google Play starts the replacement plan and charges for it when the current period ends.
+
+  For custom subscription screens, `revenuecat://changePlan` takes the active Google Play product ID and the new plan's catalog ID. The result tells your app when the switch is scheduled, so you can confirm the change without switching the subscriber's access early.
+
+  This feature requires a new native Android deployment. Enable RevenueCat, build and deploy the updated Android wrapper, then enable the action on builds that advertise support. [Configure Android subscription changes](/payments/revenuecat/reference#schedule-an-android-subscription-change)
+</Update>
+
 <Update label="December 03, 2026" description="Despia Legacy iOS fix for portrait-locked apps on iPhone Duo">
   ## iPhone Duo letterboxing fix
 

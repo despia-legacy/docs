@@ -182,6 +182,8 @@ function openPaywall() {
 
 Pass a product ID returned by the native catalog, including the Android base plan suffix for subscriptions. A successful consumable purchase can have no entitlement. Verify and fulfill consumables on your backend instead of treating an empty entitlement array as a failed transaction.
 
+For existing Google Play subscribers, you can schedule a switch to a different subscription product when their current billing period or trial ends. [Schedule an Android subscription change](/payments/revenuecat/reference#schedule-an-android-subscription-change)
+
 For normal browsers outside Despia, use RevenueCat's web checkout rather than a native scheme. Keep the same account identity across platforms and verify protected backend access server-side.
 
 ## Redeem codes, restore, and manage subscriptions

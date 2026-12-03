@@ -29,7 +29,7 @@ Register callbacks before calling `despia()`. Each response also updates a globa
 | Product catalog | `window.revenueCatProducts` | `window.onRevenueCatProducts(catalog)` |
 | Customer and entitlements | `window.revenueCatCustomer` | `window.onRevenueCatCustomer(customer)` |
 | Account identity | `window.revenueCatUser` | `window.onRevenueCatUser(account)` |
-| Purchase, paywall, or redemption result | `window.revenueCatResult` | `window.onRevenueCatResult(outcome)` |
+| Purchase, plan change, paywall, or redemption result | `window.revenueCatResult` | `window.onRevenueCatResult(outcome)` |
 | Customer Center activity | No retained variable | `window.onRevenueCatCenter(event)` |
 | Single-offering package list | `window.offeringsData`, `window.offeringsError` | `window.onRevenueCatOfferings()` |
 
@@ -46,12 +46,13 @@ Use the command spellings below and encode each query value with `encodeURICompo
 | `revenuecat://login` | Required `external_id` | Identity and entitlements after sign-in |
 | `revenuecat://logout` | None | Identity and entitlements after returning to an anonymous user |
 | `revenuecat://purchase` | Required `product`; optional `external_id` | Native store purchase result |
+| `revenuecat://changePlan` | Required `product`, `oldProductId`, `replacementMode`; optional `external_id` | Google Play subscription replacement result (Android only) |
 | `revenuecat://launchPaywall` | Optional `offering`, `external_id` | Native RevenueCat paywall result |
 | `revenuecat://center` | Optional `external_id` | Native Customer Center and its events |
 | `revenuecat://redeem` | None | iOS offer-code redemption sheet acknowledgement |
 | `getpurchasehistory://` | None | Legacy purchase rows in `window.restoredData` |
 
-Purchase, paywall, Customer Center, and redemption commands require purchasing to be available in the native build. Catalog and identity reads do not make a purchase. The older Android `offerings` command also checks the purchasing license; use `products` for the catalog envelope.
+Purchase, plan change, paywall, Customer Center, and redemption commands require purchasing to be available in the native build. Catalog and identity reads do not make a purchase. The older Android `offerings` command also checks the purchasing license; use `products` for the catalog envelope.
 
 ## Response envelope
 
@@ -341,11 +342,48 @@ window.onRevenueCatResult = (outcome) => {
 }
 ```
 
-`source` identifies the flow: `purchase`, `paywall`, or `redeem`. Results use their own shape; they do not include every query-envelope field. `entitlements` is an array of active IDs, not the customer envelope's `{ active, all }` object.
+`source` identifies the flow (`purchase`, `changePlan`, `paywall`, or `redeem`). Results use their own shape; they do not include every query-envelope field. `entitlements` is an array of active IDs, not the customer envelope's `{ active, all }` object.
 
 A normal dismissal has `ok: false` and `cancelled: true`. A successful transaction can have an empty `entitlements` array. For Android paywall purchases, `product` and `transaction` are `null`; use the returned entitlements and your backend's RevenueCat events. Direct Android purchases can return the product and order ID.
 
 An iOS paywall can report `restored: true, ok: false` when a restore ran but granted no active entitlement. That does not mean a purchase succeeded. If the user then closes the paywall, a later dismissal result may arrive. Treat restored/cancelled states separately and make fulfillment idempotent.
+
+## Schedule an Android subscription change
+
+Use `revenuecat://changePlan` to move an existing subscriber between two distinct, auto-renewing Google Play subscription products at the end of the current billing period or trial. Google Play keeps the current subscription active until then and charges for the new plan when the replacement takes effect.
+
+Use two active subscription products in Google Play Console and import both into RevenueCat. Enable Google Play real-time developer notifications so RevenueCat can update access when the new plan starts. [Configure Google Play notifications](https://www.revenuecat.com/docs/platform-resources/server-notifications/google-server-notifications)
+
+<Warning>
+  Create and deploy a fresh native Android build with RevenueCat enabled. Offer the change-plan action only after a successful `products`, `customer`, or `whoami` response returns `capabilities.changePlan === true` on Android. Leave the action unavailable on older builds and when the capability is absent.
+</Warning>
+
+| Parameter | Value |
+| --- | --- |
+| `product` | The new subscription's catalog ID in `subscriptionId:basePlanId` form. |
+| `oldProductId` | The active Google Play subscription's product ID. Take the part before the colon if the customer response includes a base plan suffix. |
+| `replacementMode` | `DEFERRED`. |
+| `external_id` | Optional RevenueCat App User ID. When omitted, the bridge uses the current RevenueCat user. |
+
+In your Base44 app or other web app, use `despia()` from `despia-native` to open the native confirmation sheet. Get the current customer's subscriptions through `revenuecat://customer` and use the active subscription that the user is replacing.
+
+```javascript
+function schedulePlanChange(customer, currentSubscriptionId, newCatalogId) {
+  if (!customer.ok || customer.platform !== 'android' ||
+      customer.capabilities?.changePlan !== true) return
+
+  const params = new URLSearchParams({
+    product: newCatalogId,
+    oldProductId: currentSubscriptionId.split(':')[0],
+    replacementMode: 'DEFERRED',
+  })
+  despia(`revenuecat://changePlan?${params}`)
+}
+```
+
+Handle `source: 'changePlan'` in your `window.onRevenueCatResult` callback. When `ok` is `true`, show the change as scheduled. Keep using the current entitlement until RevenueCat reports the new plan as active. On cancellation or error, refresh customer state before offering another attempt. iOS returns an unsupported error for `changePlan`. Use `revenuecat://purchase` for first purchases and for changes within an Apple subscription group.
+
+For base plans under the same Google Play subscription product, use Google Play Console's replacement settings. **Charge at the next billing date** delays billing and changes the plan immediately. [Google Play's same-subscription rules](https://developer.android.com/google/play/billing/subscriptions#resubscribe_or_switch_plans_within_the_same_subscription)
 
 ## Present a RevenueCat paywall
 

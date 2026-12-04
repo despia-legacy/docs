@@ -182,6 +182,11 @@ function openPaywall() {
 
 Pass a product ID returned by the native catalog, including the Android base plan suffix for subscriptions. A successful consumable purchase can have no entitlement. Verify and fulfill consumables on your backend instead of treating an empty entitlement array as a failed transaction.
 
+### Let subscribers switch plans
+
+- **iOS.** Use the existing `purchase` command with products in the same App Store subscription group. StoreKit sets when the new plan takes effect. [Configure iOS subscription changes](/payments/revenuecat/reference#change-a-subscription-on-ios)
+- **Android.** A fresh staging wrapper can schedule a switch between distinct Google Play subscription products with `changePlan`. Verify the switch through renewal in Play sandbox before enabling it for customers. [Configure deferred Android subscription changes](/payments/revenuecat/reference#schedule-an-android-subscription-change)
+
 For normal browsers outside Despia, use RevenueCat's web checkout rather than a native scheme. Keep the same account identity across platforms and verify protected backend access server-side.
 
 ## Redeem codes, restore, and manage subscriptions

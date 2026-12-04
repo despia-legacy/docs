@@ -4,6 +4,17 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 04, 2026" description="Major Despia Legacy update for RevenueCat subscription switching on iOS and Android">
+  ## RevenueCat subscription switching on iOS and Android
+
+  You can now follow one guide to add a **Change plan** button to a custom subscription screen and send the customer through the correct native store flow.
+
+  - **Android.** Despia Legacy staging adds `revenuecat://changePlan` for deferred replacements between distinct Google Play subscription products. Google Play schedules the switch for the end of the current billing period or trial. Build and install a fresh native Android app, then verify the switch through renewal in Play sandbox before enabling it for customers. [Android setup](/payments/revenuecat/reference#schedule-an-android-subscription-change)
+  - **iOS.** Use the existing `revenuecat://purchase` command and put the plans in one App Store subscription group. StoreKit controls when the switch takes effect. [iOS setup](/payments/revenuecat/reference#change-a-subscription-on-ios)
+
+  The [RevenueCat introduction](/payments/revenuecat/introduction) covers both platforms. The [Purchases guide](/native-features/purchases) shows which command to call.
+</Update>
+
 <Update label="December 03, 2026" description="Despia Legacy iOS fix for portrait-locked apps on iPhone Duo">
   ## iPhone Duo letterboxing fix
 

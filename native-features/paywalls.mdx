@@ -83,6 +83,10 @@ hidden: true
 
 **How it Works:** Despia acts as a bridge between your app and native mobile payment systems. When a user taps a button to open the paywall, Despia displays a native RevenueCat Paywalls interface configured in your RevenueCat dashboard. The paywall handles the complete purchase flow through Apple's App Store or Google Play Store, ensuring secure transactions and automatic subscription management.
 
+## Subscription changes
+
+For native RevenueCat Paywalls, configure Android's replacement mode in the Paywall Editor and use App Store subscription groups on iOS. The Despia `changePlan` command is for custom purchase screens. [RevenueCat paywall replacement settings](https://www.revenuecat.com/docs/tools/paywalls/creating-paywalls/product-changes) · [iOS subscription changes](/payments/revenuecat/reference#change-a-subscription-on-ios) · [Android custom plan changes](/payments/revenuecat/reference#schedule-an-android-subscription-change)
+
 ## Setting Up Your Paywall in RevenueCat
 
 Before you can launch a paywall in Despia, you need to build one in the RevenueCat dashboard. RevenueCat's Paywall Editor lets you design a fully customizable native paywall without writing any UI code.

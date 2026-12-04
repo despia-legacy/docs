@@ -375,25 +375,45 @@ Use two active subscription products in Google Play Console and import both into
 | `replacementMode` | `DEFERRED`. |
 | `external_id` | Optional RevenueCat App User ID. When omitted, the bridge uses the current RevenueCat user. |
 
-In your Base44 app or other web app, use `despia()` from `despia-native` to open the native confirmation sheet. Get the current customer's subscriptions through `revenuecat://customer` and use the active subscription that the user is replacing.
+For base plans under the same Google Play subscription product, use Google Play Console's replacement settings. **Charge at the next billing date** delays billing and changes the plan immediately. [Google Play's same-subscription rules](https://developer.android.com/google/play/billing/subscriptions#resubscribe_or_switch_plans_within_the_same_subscription)
+
+## Route a Change plan button by platform
+
+Use this click handler for an existing subscriber after binding their RevenueCat account. Pass the latest `revenuecat://customer` response, the active Google Play subscription ID, and the selected plan's store IDs. Use the [Despia user agent](/native-features/user-agent) as a platform hint and require a successful Legacy customer response before opening checkout. An iPad or a build with a custom user agent can report its platform through the bridge. If the two signals disagree, the handler stops.
 
 ```javascript
-function schedulePlanChange(customer, currentSubscriptionId, newCatalogId) {
-  if (!customer.ok || customer.platform !== 'android' ||
-      customer.capabilities?.changePlan !== true) return
+import despia from 'despia-native'
 
-  const params = new URLSearchParams({
-    product: newCatalogId,
-    oldProductId: currentSubscriptionId.split(':')[0],
-    replacementMode: 'DEFERRED',
-  })
-  despia(`revenuecat://changePlan?${params}`)
+function changePlan({ customer, activePlayId, targetPlayId, targetAppStoreId }) {
+  const ua = navigator.userAgent.toLowerCase()
+  let platformHint
+  if (ua.includes('despia')) {
+    if (ua.includes('android')) platformHint = 'android'
+    else if (ua.includes('iphone') || ua.includes('ipad')) platformHint = 'ios'
+  }
+
+  if (!customer?.ok || customer.runtime !== 3) return
+  const { platform } = customer
+  if (platformHint && platformHint !== platform) return
+
+  if (platform === 'ios' && targetAppStoreId) {
+    despia(`revenuecat://purchase?product=${encodeURIComponent(targetAppStoreId)}`)
+  } else if (platform === 'android' && customer.capabilities?.changePlan === true &&
+             activePlayId && targetPlayId) {
+    const oldProductId = activePlayId.split(':')[0]
+    if (oldProductId.toLowerCase() === targetPlayId.split(':')[0].toLowerCase()) return
+
+    const params = new URLSearchParams({
+      product: targetPlayId,
+      oldProductId,
+      replacementMode: 'DEFERRED',
+    })
+    despia(`revenuecat://changePlan?${params}`)
+  }
 }
 ```
 
-Handle `source: 'changePlan'` in your `window.onRevenueCatResult` callback. When `ok` is `true`, show the change as scheduled. Keep using the current entitlement until RevenueCat reports the new plan as active. On cancellation or error, refresh customer state before offering another attempt. iOS returns an unsupported error for `changePlan`. Use `revenuecat://purchase` for first purchases and for changes within an Apple subscription group.
-
-For base plans under the same Google Play subscription product, use Google Play Console's replacement settings. **Charge at the next billing date** delays billing and changes the plan immediately. [Google Play's same-subscription rules](https://developer.android.com/google/play/billing/subscriptions#resubscribe_or_switch_plans_within_the_same_subscription)
+Hide or disable the Android action when the capability is absent. For `source: 'changePlan'` and `ok: true` in `window.onRevenueCatResult`, show the switch as scheduled and keep the subscriber's current access until RevenueCat reports the new plan. For the iOS `purchase` result, refresh the customer's entitlements and let StoreKit determine when the new plan starts.
 
 ## Present a RevenueCat paywall
 

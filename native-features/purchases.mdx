@@ -14,7 +14,7 @@ For the current RevenueCat bridge, including localized product prices, identity,
 | App Store | Send the new App Store product ID to `revenuecat://purchase`. Both products must be in the same subscription group. [iOS setup](/payments/revenuecat/reference#change-a-subscription-on-ios) |
 | Google Play | For distinct subscription products, test `revenuecat://changePlan` in a fresh native Android staging build that reports `capabilities.changePlan`. [Android setup](/payments/revenuecat/reference#schedule-an-android-subscription-change) |
 
-Use the existing purchase flow for a subscriber's first purchase. After a plan switch, use the current RevenueCat entitlements to set access.
+Use the existing purchase flow for a subscriber's first purchase. After a plan switch, use the current RevenueCat entitlements to set access. [See the platform check and Change plan example](/payments/revenuecat/reference#route-a-change-plan-button-by-platform).
 
 <Card icon="sparkles" title="AI Prompt">
   Add native in-app purchase functionality to my app using the Despia SDK from: https://www.npmjs.com/package/despia-native

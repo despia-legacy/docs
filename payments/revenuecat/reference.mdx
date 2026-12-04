@@ -348,6 +348,16 @@ A normal dismissal has `ok: false` and `cancelled: true`. A successful transacti
 
 An iOS paywall can report `restored: true, ok: false` when a restore ran but granted no active entitlement. That does not mean a purchase succeeded. If the user then closes the paywall, a later dismissal result may arrive. Treat restored/cancelled states separately and make fulfillment idempotent.
 
+## Change a subscription on iOS
+
+Put the current and target products in the same subscription group in App Store Connect and rank them by service level. From your plan selector, send the target App Store product ID through the existing native purchase command.
+
+```javascript
+despia(`revenuecat://purchase?product=${encodeURIComponent(targetAppStoreProductId)}`)
+```
+
+StoreKit sets the effective date. Upgrades generally start immediately. Downgrades start at renewal. Crossgrades depend on the subscription duration. During an introductory offer, an upgrade can temporarily leave both products active. Read the customer's current RevenueCat entitlements to decide which access to grant. [Apple subscription groups and levels](https://developer.apple.com/app-store/subscriptions/) · [RevenueCat subscription change behavior](https://www.revenuecat.com/docs/subscription-guidance/managing-subscriptions#app-store)
+
 ## Schedule an Android subscription change
 
 Use `revenuecat://changePlan` to move an existing subscriber between two distinct, auto-renewing Google Play subscription products at the end of the current billing period or trial. Google Play keeps the current subscription active until then and charges for the new plan when the replacement takes effect.
@@ -355,7 +365,7 @@ Use `revenuecat://changePlan` to move an existing subscriber between two distinc
 Use two active subscription products in Google Play Console and import both into RevenueCat. Enable Google Play real-time developer notifications so RevenueCat can update access when the new plan starts. [Configure Google Play notifications](https://www.revenuecat.com/docs/platform-resources/server-notifications/google-server-notifications)
 
 <Warning>
-  Create and deploy a fresh native Android build with RevenueCat enabled. Offer the change-plan action only after a successful `products`, `customer`, or `whoami` response returns `capabilities.changePlan === true` on Android. Leave the action unavailable on older builds and when the capability is absent.
+  This Android command is available in staging for testing. Build and install a fresh native Android app with RevenueCat enabled. Show the change-plan action only when a successful `products`, `customer`, or `whoami` response returns `capabilities.changePlan === true`. Before enabling the action for customers, use a Google Play license tester to verify that a switch from an active subscription or trial leaves the original plan in effect until renewal and that RevenueCat then reports the replacement.
 </Warning>
 
 | Parameter | Value |

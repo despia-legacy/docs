@@ -4,7 +4,7 @@ icon: "lightbulb"
 description: "Detect whether your app is running in the Despia native runtime and identify the platform to conditionally render features like in-app purchases or native modules."
 ---
 
-When your web application runs inside the Despia native runtime, the user agent string includes "despia" along with platform identifiers like "iphone", "ipad", or "android". Check `navigator.userAgent` to detect this and conditionally render platform-specific features.
+Check `navigator.userAgent` for the configured Despia marker and a platform identifier such as `iphone`, `ipad`, or `android`. A custom user agent can omit those markers, and iPad can send a desktop user agent.
 
 ---
 
@@ -53,7 +53,7 @@ When your web application runs inside the Despia native runtime, the user agent 
 
 ## How it works
 
-The Despia runtime injects "despia" into the user agent string alongside the standard platform identifiers. A simple substring check tells you which environment your code is running in.
+If your build includes the Despia and platform markers, check for them together.
 
 ```javascript
 // Any Despia runtime
@@ -72,6 +72,8 @@ const isDespiaAndroid = isDespia && navigator.userAgent.toLowerCase().includes('
 ---
 
 ## Conditional payment flow
+
+For subscription changes, use the platform reported by a successful native RevenueCat customer response when available. Check the Android bridge capability before offering deferred switching. [See the Change plan example](/payments/revenuecat/reference#route-a-change-plan-button-by-platform).
 
 Show an in-app purchase button inside Despia and a web checkout flow in the browser. This is the standard pattern for hybrid apps that ship to both the App Store and the web, since native stores require their own billing for digital goods.
 

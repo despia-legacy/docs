@@ -189,6 +189,8 @@ Pass a product ID returned by the native catalog, including the Android base pla
 
 For normal browsers outside Despia, use RevenueCat's web checkout rather than a native scheme. Keep the same account identity across platforms and verify protected backend access server-side.
 
+[See the iOS and Android Change plan example](/payments/revenuecat/reference#route-a-change-plan-button-by-platform).
+
 ## Redeem codes, restore, and manage subscriptions
 
 On iPhone and iPad, `despia('revenuecat://redeem')` presents Apple's offer-code sheet. Its immediate `presented` result only acknowledges the sheet; check customer entitlements after redemption. Android users redeem Google Play codes through Google Play.

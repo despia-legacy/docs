@@ -6,6 +6,15 @@ icon: "code"
 
 This reference covers the RevenueCat bridge in the Despia V3 native runtime. Enable RevenueCat and rebuild both native apps before using these commands. Follow the [setup guide](/native-features/revenuecat/introduction) first.
 
+## Bundled SDK versions
+
+| Platform | Native SDK and paywall UI |
+| --- | --- |
+| Android | RevenueCat Purchases and Purchases UI 10.27.1 |
+| iOS | RevenueCat and RevenueCatUI 5.91.0 |
+
+These are the versions pinned in the Despia Legacy hosted build branches as of December 5, 2026. Builds installed before a version update retain the SDK they shipped with. Rebuild the native app to pick up an SDK update.
+
 ## Call the native bridge
 
 ```javascript
@@ -346,7 +355,7 @@ window.onRevenueCatResult = (outcome) => {
 
 A normal dismissal has `ok: false` and `cancelled: true`. A successful transaction can have an empty `entitlements` array. For Android paywall purchases, `product` and `transaction` are `null`; use the returned entitlements and your backend's RevenueCat events. Direct Android purchases can return the product and order ID.
 
-An iOS paywall can report `restored: true, ok: false` when a restore ran but granted no active entitlement. That does not mean a purchase succeeded. If the user then closes the paywall, a later dismissal result may arrive. Treat restored/cancelled states separately and make fulfillment idempotent.
+Older iOS builds may send `restored: true, ok: false` when a restore finds no active entitlement, then send another result on dismissal. Treat the empty restore as nonterminal and keep fulfillment idempotent. In iOS builds with the December 5 paywall fix, an empty restore leaves the result pending until the user closes the paywall or completes a purchase or restore.
 
 ## Change a subscription on iOS
 
@@ -425,6 +434,8 @@ despia(`revenuecat://launchPaywall?offering=${encodeURIComponent(offeringId)}`)
 ```
 
 Design and publish the native paywall in RevenueCat, then present it from your web app. Omitting `offering` uses the current offering when default-paywall behavior is enabled. An unknown named offering can fall back to the current offering when that fallback is enabled in the native app; otherwise the flow reports an offering error. Use a known offering ID when selecting a specific paywall.
+
+RevenueCat completes the store purchase from its native paywall. On Android, RevenueCat can detect an existing Google Play subscription and apply the upgrade or downgrade replacement mode configured in the published paywall. Add the target products to the paywall's offering and use the same RevenueCat App User ID that owns the current plan. See [RevenueCat's Google Play product-change setup](https://www.revenuecat.com/docs/tools/paywalls/creating-paywalls/product-changes).
 
 The result arrives through `onRevenueCatResult` with `source: 'paywall'`. On iOS, a transient purchase failure can leave the paywall open for retry; closing it after that failure reports the failure rather than an ordinary cancellation. iOS paywalls and Customer Center require iOS 15 or later.
 

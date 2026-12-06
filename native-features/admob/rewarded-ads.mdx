@@ -10,7 +10,7 @@ icon: "trophy"
   The video uses a specific AI coding tool to demonstrate the setup, but the configuration works 1:1 with Cursor, Claude Code, or any other tool. Despia is web framework and tooling agnostic, so the only thing that matters is the SDK call.
 </Note>
 
-Trigger a native AdMob rewarded video through Despia, and grant your in-app reward only when the user watches to completion. The native runtime calls a global `updateRewardedStatus(status)` function on your page when the ad ends. A status of `'true'` means the user finished the ad and earned the reward, anything else means they skipped, dismissed, or the ad failed to play.
+Trigger a native AdMob rewarded video through Despia, and grant your in-app reward only when the user watches to completion. The native runtime reports an earned reward through your global `updateRewardedStatus(status)` callback. For rewards stored on your backend, use server-side verification.
 
 ---
 
@@ -59,7 +59,7 @@ Trigger a native AdMob rewarded video through Despia, and grant your in-app rewa
 
 ## How it works
 
-`displayrewardedad://` is fire-and-forget on the request side. The native runtime loads the configured Rewarded Ad Unit ID, plays the video, and then calls your global `updateRewardedStatus(status)` function with the result. Define the callback as a global before triggering the ad, and only grant the reward when `status === 'true'`.
+`displayrewardedad://` is fire-and-forget on the request side. The native runtime loads the configured Rewarded Ad Unit ID, plays the video, and then calls your global `updateRewardedStatus(status)` function with the result. Define the callback as a global before triggering the ad. Use it to update the UI when `status === 'true'`.
 
 ```javascript
 const isDespia = navigator.userAgent.toLowerCase().includes('despia')
@@ -110,11 +110,41 @@ Configure AdMob, then connect it to Despia. The steps go in order, each one feed
 
 ---
 
+## Verify rewards on your server
+
+Native AdMob rewarded ads support server-side verification (SSV) on iOS and Android. Enable rewarded ads in Despia and install a fresh native build. AdMob sends the signed callback directly to your backend.
+
+1. Create an HTTPS endpoint on your backend. In AdMob, set it as the server-side verification callback URL for each platform's rewarded ad unit.
+2. When a signed-in user requests an ad, have your backend create a one-time reward token associated with that user. Pass the token as `custom_data`. You can also pass an opaque account identifier as `user_id`.
+3. Verify Google's signature against the original callback query string using Google's public keys. Then check the ad unit and reward, match the reward token to the expected account, and grant the reward once per `transaction_id`. Keep the original query encoding and order until the signature has been verified.
+
+```javascript
+const params = new URLSearchParams({
+  user_id: accountId,
+  custom_data: rewardToken,
+})
+despia(`displayrewardedad://?${params}`)
+```
+
+In this example, `accountId` is your opaque account identifier and `rewardToken` is the single-use token your backend issued. Both fields are optional at the native bridge. Supply each parameter at most once. Each value must be nonempty and at most 256 UTF-8 bytes. Use opaque identifiers and leave personal information out. Google includes the values as signed fields in its callback.
+
+The existing `updateRewardedStatus` callback can update the app UI while verification is pending. Credit the reward from the verified server callback. A plain `displayrewardedad://` call still works. Your backend should reject a callback without the matching token if your reward flow requires one.
+
+### Test verification
+
+Use AdMob’s callback test tool to check your HTTPS endpoint. Then register an iPhone and an Android device as test devices in AdMob. Use your own SSV-enabled rewarded ad unit for each platform, watch a test ad, and confirm that the callback contains the matching token and that your backend credits the reward exactly once.
+
+Google’s demo ad units can test the ad UI. Use your own rewarded ad units with registered test devices to check delivery to your endpoint. AdMob test ads avoid charges to advertisers. A hosted Despia build uses your included test deployment or available build credits.
+
+[AdMob callback setup and tester](https://support.google.com/admob/answer/9603226) · [Google’s signature verification guide](https://developers.google.com/admob/android/ssv) · [Set up iOS test devices](https://developers.google.com/admob/ios/test-ads) · [Set up Android test devices](https://developers.google.com/admob/android/test-ads)
+
+---
+
 ## Define the rewarded callback
 
 The native runtime calls `window.updateRewardedStatus(status)` when the ad finishes. Define this function as a global before the user can trigger the ad. The status arrives as a string, never as a boolean, so compare against `'true'` exactly.
 
-Validate `navigator.userAgent` inside the callback as well. A malicious page in a regular browser cannot trigger the native ad, but it can still call `updateRewardedStatus('true')` directly from the JavaScript console or an injected script. The user agent check makes that route useless.
+The user agent check helps keep the client flow inside the installed app. For server-managed balances or entitlements, use the signed server callback.
 
 ```javascript
 window.updateRewardedStatus = function (status) {

@@ -22,7 +22,7 @@ icon: "trophy"
   <Note>
     The Despia Native Runtime will call the global function `updateRewardedStatus(status)` when a rewarded ad interaction occurs. You need to define this callback function in your code.
   </Note>
-  **Important:** Only grant the reward to the user when the status parameter equals the string `'true'`. This means the ad was successfully watched to completion. If the status is anything other than `'true'`, do not grant any reward - the user either skipped the ad or it failed to complete.
+  **Client callback:** Update the UI when the status parameter equals the string `'true'`. This means the ad was successfully watched to completion. If the status is anything other than `'true'`, do not grant any reward - the user either skipped the ad or it failed to complete.
 
   The function will receive the following data:
 
@@ -37,12 +37,12 @@ icon: "trophy"
   </Danger>
   **Important Security Considerations:**
 
-  Always verify the user agent includes "despia" to prevent unauthorized function calls from web browsers:
+  Check the user agent to avoid triggering native UI outside the installed app. Use a verified AdMob server callback for rewards managed by your backend:
 
   ```javascript
   function updateRewardedStatus(status) {
       if (navigator.userAgent.includes("despia")) {
-          // Process reward
+          // Update the reward UI
       }
   }
   ```
@@ -79,6 +79,10 @@ Call the despia() function with the rewarded ad command:
 ```javascript
 despia("displayrewardedad://");
 ```
+
+## Verify rewards on your server
+
+Despia Legacy can attach a one-time reward token to a native rewarded ad on iOS and Android. Configure the callback URL in AdMob and verify Google’s signature in your backend before granting the reward. Follow the [server-side verification guide](/native-features/admob/rewarded-ads#verify-rewards-on-your-server) to set up and test both platforms.
 
 ## Resources
 

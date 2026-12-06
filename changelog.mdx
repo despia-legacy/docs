@@ -231,6 +231,14 @@ icon: "clock-rotate-left"
   - The native sheet issues the `id_token` for your app's bundle ID instead of your Service ID. Add the bundle ID next to your Service ID wherever your backend checks the audience, for example in the Supabase Apple provider's Client IDs. See [Apple Auth](/lovable/native-features/o-auth-2-0/apple-auth).
 </Update>
 
+<Update label="October 12, 2026" description="Stricter certificate validation in Despia Legacy Android">
+  ## Safer HTTPS in Legacy Android apps
+
+  The Android WebView now cancels connections whenever it encounters a certificate error. This update addresses Google Play’s “Unsafe implementation of WebView SSL error handler” alert.
+
+  To update an affected app, create a fresh Android build in Despia with a higher version code. Replace the flagged bundle on every Google Play track where it is still active. [Google Play’s SSL guidance](https://support.google.com/faqs/answer/7071387)
+</Update>
+
 <Update label="September 13, 2026" description="Infrastructure - DNS resolution during the V3 to V4 migration">
   ## V3 to V4 migration - if a Despia page says "This site can't be reached"
 

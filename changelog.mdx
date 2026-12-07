@@ -4,6 +4,18 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 07, 2026" description="Major improvement: modern Android system bars, camera picker, and release optimization">
+  ## Modernized Android system bars and release builds
+
+  Despia Legacy now handles system-bar insets and colors in the app layout. Fullscreen apps can draw behind the bars, and fitted apps keep content clear of the system controls. The same settings work on older supported Android devices.
+
+  The native camera picker now uses Android's activity result flow without starting a foreground service. Selected files go to the page that opened the picker. If Android closes that page while the picker is open, the user can reopen the picker after the app restores.
+
+  Android release builds now use R8's optimized resource shrinking with Android Gradle Plugin 8.13.2. This lets R8 remove unused code and resources together.
+
+  Create a fresh Android build to get these improvements.
+</Update>
+
 <Update label="December 06, 2026" description="Major improvement: server-verified AdMob rewards on iOS and Android">
   ## Server-verified AdMob rewards on iOS and Android
 

@@ -62,7 +62,7 @@ despia('registerpush://')
 
 ### JWT-verified identity
 
-Use this flow when OneSignal must verify that the push subscription belongs to the signed-in user. Use a native build with OneSignal enabled and a backend endpoint that signs short-lived OneSignal JWTs. Derive the external ID from the authenticated session on the server. Keep the signing key on the server.
+Use this flow when OneSignal must verify that the push subscription belongs to the signed-in user. Use a native build with OneSignal enabled and a backend endpoint that signs short-lived OneSignal JWTs. Builds with this bridge use OneSignal iOS SDK 5.8.0 and Android SDK 5.9.9. Derive the external ID from the authenticated session on the server. Keep the signing key on the server.
 
 Use the existing `despia(uri)` call and define `window.oneSignalEvent` before sending a command. This callback carries login, refresh and logout results. Check `window.despiaCapabilities?.oneSignalIdentity === 1` before fetching or sending a JWT.
 
@@ -107,7 +107,7 @@ The callback includes `type`, `status`, `external_id`, `session_id`, `request_id
 | `jwtInvalidated` | `required` | Request a fresh JWT for the current authenticated session and call `onesignal://updatejwt`. |
 | `login`, `jwtUpdate`, `logout` | `failed` | Despia rejected the command. Use `code` to identify the cause. |
 
-OneSignal applies JWT enforcement to every client that uses the same OneSignal App ID. Enable it in OneSignal after all those clients support signed login. Existing app installations can use the unsigned flow while enforcement is off. Keep the signing key on your backend and mint a token only for the authenticated user's external ID. [OneSignal Identity Verification](https://documentation.onesignal.com/docs/en/identity-verification)
+OneSignal applies JWT enforcement to every client that uses the same OneSignal App ID. Enable it in OneSignal after all those clients support signed login. Existing app installations can use the unsigned flow while enforcement is off. Keep the signing key on your backend and mint a token only for the authenticated user's external ID. The native OneSignal SDK manages the token cache. [OneSignal Identity Verification](https://documentation.onesignal.com/docs/en/identity-verification)
 
 <Accordion title="Legacy Setup">
   Older builds can associate a user using the unsigned command. Register `window.onOneSignalLogin` for the result on builds that support that callback.

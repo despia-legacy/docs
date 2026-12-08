@@ -78,6 +78,55 @@ The value you pass here is what you include in `include_external_user_ids` when 
 
 ---
 
+### JWT-verified identity on iOS
+
+Use this flow when OneSignal must verify that the push subscription belongs to the signed-in user. It requires a native build that supports the JWT commands and a backend that signs short-lived OneSignal JWTs. Derive the external ID from the authenticated session on the server. Keep the signing key on the server.
+
+Use the existing `despia(uri)` call and define `window.oneSignalEvent` before sending a command. This callback carries login, refresh and logout results. Check `window.despiaOneSignalIdentity === true` before fetching or sending a JWT.
+
+```javascript
+import despia from 'despia-native'
+
+if (window.despiaOneSignalIdentity === true) {
+    window.oneSignalEvent = async (event) => {
+        if (event.type !== 'jwtInvalidated') {
+            showOneSignalStatus(event)
+            return
+        }
+
+        const { jwt } = await fetchOneSignalCredentials()
+        despia(`onesignal://updatejwt?${new URLSearchParams({
+            jwt,
+            session_id: event.session_id,
+        })}`)
+    }
+
+    const { externalId, jwt } = await fetchOneSignalCredentials()
+    despia(`onesignal://login?${new URLSearchParams({
+        user_id: externalId,
+        jwt,
+    })}`)
+}
+
+function signOutOfOneSignal() {
+    if (window.despiaOneSignalIdentity === true) {
+        despia('onesignal://logout')
+    }
+}
+```
+
+`fetchOneSignalCredentials()` and `showOneSignalStatus()` are functions in your app. Call `signOutOfOneSignal()` when your app signs out and wait for the `logout` callback before navigating. After a full reload, register the callback and call `login` again once your app confirms the signed-in user.
+
+The callback includes `type`, `status`, `external_id`, `session_id`, `request_id` and `code`. Each command accepts an optional `request_id` of up to 64 ASCII letters, digits, hyphens or underscores. For a refresh, pass the `session_id` from the invalidation callback. A token meant for an earlier session cannot update the current one.
+
+| `type` | `status` | Meaning |
+| --- | --- | --- |
+| `login`, `jwtUpdate`, `logout` | `submitted` | Despia handed the request to the OneSignal SDK. OneSignal verifies it asynchronously. |
+| `jwtInvalidated` | `required` | Request a fresh JWT for the current authenticated session and call `onesignal://updatejwt`. |
+| `login`, `jwtUpdate`, `logout` | `failed` | Despia rejected the command. Use `code` to identify the cause. |
+
+The legacy `setonesignalplayerid://` command continues to report through `window.onOneSignalLogin`. OneSignal enforces JWT verification across every client that shares the OneSignal App ID. Enable the OneSignal setting after those clients can send JWTs. See the [OneSignal Identity Verification guide](https://documentation.onesignal.com/docs/en/identity-verification).
+
 ### Check push permission status
 
 Check whether the user has push notifications enabled on their device. Use this to show an in-app prompt directing them to their settings if they have not granted permission.

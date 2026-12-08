@@ -10,7 +10,7 @@ description: "Read the user's device contacts through Despia after requesting na
   The video uses a specific AI coding tool to demonstrate the setup, but the configuration works 1:1 with Cursor, Claude Code, or any other tool. Despia is web framework and tooling agnostic, so the only thing that matters is the SDK call.
 </Note>
 
-Two SDK calls power the entire flow. `requestcontactpermission://` triggers the native permission prompt on iOS and Android, and `readcontacts://` returns the contacts as a JSON object with display names as keys and phone number arrays as values. Both are async, both must be awaited.
+`requestcontactpermission://` opens the system permission prompt on iOS and Android. Once the user has granted access, call `readcontacts://` to get the existing display-name-to-phone-numbers map. On supported iOS builds, `contacts://read` can return contact records as an array.
 
 ---
 
@@ -85,6 +85,44 @@ The shape of `data.contacts` is a flat object: keys are contact display names, v
 ```
 
 ---
+
+## Read contacts as records on iOS
+
+Use `contacts://read` when you need individual contact records. Register `window.onContactsRead` before making the call. Call it from your app’s main WebView. The callback returns one array containing the full set for the requested scope.
+
+```javascript
+import despia from 'despia-native'
+
+window.onContactsRead = ({ ok, access, contacts, code }) => {
+    if (!ok) {
+        showContactsError(code)
+        return
+    }
+    showContacts(contacts)
+}
+
+despia('contacts://read?scope=limited&fields=displayName,phones,emails')
+```
+
+```json
+{
+  "ok": true,
+  "access": "limited",
+  "contacts": [
+    {
+      "displayName": "Alex",
+      "phones": [{ "label": "mobile", "value": "+15550100123" }],
+      "emails": []
+    }
+  ],
+  "error": null,
+  "code": null
+}
+```
+
+The default scope is `limited`. It requires iOS 18 Limited Access and returns the set the person has shared with the app. If they granted full Contacts access, `limited` returns `limited_access_required` and no contact records. Use `scope=authorized` for all contacts available under the current system permission. The read never prompts. Use `requestcontactpermission://` from your permission UI, then read once the person has made their choice.
+
+The default fields are `displayName` and `phones`. Add `emails` to `fields` when your UI needs them. On success, an empty address book returns `contacts: []`. When a read fails, `contacts` is `null` and `code` describes the failure. The original `readcontacts://` command keeps the existing map response.
 
 ## Render the contact list
 

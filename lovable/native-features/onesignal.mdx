@@ -1,15 +1,17 @@
 ---
 title: "OneSignal"
 icon: "bell-ring"
-description: "Connect signed-in Lovable users to native OneSignal push notifications."
+description: "Send OneSignal push notifications to signed-in users in your Lovable app."
 ---
 
-Enable OneSignal in Despia and rebuild your iOS and Android apps. Use the [OneSignal setup guide](/native-features/onesignal/introduction#onesignal-and-despia-setup) for the App ID and push platform credentials.
+Set up OneSignal on iOS and Android, add your App ID in Despia, and rebuild. Once your test build is installed, copy the prompt below into Lovable. [OneSignal setup guide](/native-features/onesignal/introduction#onesignal-and-despia-setup)
 
-<Card title="Lovable prompt" icon="sparkles">
-  Use `despia-native` and [Despia's JWT-verified OneSignal API](/native-features/onesignal/reference#jwt-verified-identity). Add a backend endpoint that verifies the Lovable Cloud session and derives the external ID from the verified account before signing a short-lived OneSignal JWT. Keep the signing key on the backend.
+<Card title="Lovable Prompt" icon="sparkles">
+  Connect the signed-in user in my app to OneSignal. Install `despia-native` and import it with `import despia from 'despia-native'`.
 
-  On each authenticated app load, check that `despia.oneSignalIdentityAvailable === true`, register `window.oneSignalEvent`, and call `onesignal://login` with the user's ID and the token. When OneSignal requests a new token, call `onesignal://updatejwt` with the callback's session ID. Call `onesignal://logout` on sign-out and wait for the callback before navigating.
+  1. Add a backend endpoint that checks the user's Lovable Cloud session, uses that account's ID, and returns a short-lived OneSignal JWT. Keep the signing key on the backend.
+  2. After the user signs in, check `despia.oneSignalIdentityAvailable === true`. Set `window.oneSignalEvent`, fetch the token and user ID from my backend, and call `despia('onesignal://login?...')` with `user_id` and `jwt`.
+  3. On `jwtInvalidated`, fetch a new token and use `onesignal://updatejwt` with the `session_id` from that callback. On sign-out, call `despia('onesignal://logout')` and wait for the logout callback before navigating.
 </Card>
 
-Turn on OneSignal's Token Identity Verification once all clients using that OneSignal App ID can sign in with a JWT. The [API reference](/native-features/onesignal/reference#jwt-verified-identity) also includes the legacy setup for older builds.
+Test signed login in your new build first. Turn on Token Identity Verification in OneSignal once every app using that App ID supports signed login. [Code example and callback reference](/native-features/onesignal/reference#jwt-verified-identity)

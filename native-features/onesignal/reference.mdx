@@ -80,7 +80,7 @@ The value you pass here is what you include in `include_external_user_ids` when 
 
 ### JWT-verified identity on iOS
 
-Use this flow when OneSignal must verify that the push subscription belongs to the signed-in user. It requires a native build that supports the JWT commands and a backend that signs short-lived OneSignal JWTs. Derive the external ID from the authenticated session on the server. Keep the signing key on the server.
+Use this flow when OneSignal must verify that the push subscription belongs to the signed-in user. This bridge uses OneSignal iOS SDK 5.8.0. It requires a new native build and a backend that signs short-lived OneSignal JWTs. Derive the external ID from the authenticated session on the server. Keep the signing key on the server.
 
 Use the existing `despia(uri)` call and define `window.oneSignalEvent` before sending a command. This callback carries login, refresh and logout results. Check `window.despiaOneSignalIdentity === true` before fetching or sending a JWT.
 

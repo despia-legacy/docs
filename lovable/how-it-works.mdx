@@ -71,6 +71,8 @@ despia('hidebars://on');      // Full screen mode
 despia('statusbarcolor://{255, 255, 255}');  // Status bar color
 ```
 
+For contacts and push notifications, see [structured Contacts](/native-features/contact-access#read-contact-records) and [JWT-verified OneSignal identity](/native-features/onesignal/reference#jwt-verified-identity).
+
 **Advanced Native Features:**
 
 ```javascript
@@ -80,15 +82,8 @@ const watchId = navigator.geolocation.watchPosition(
   (position) => console.log('Location:', position)
 );
 
-// Contact Integration
-despia('requestcontactpermission://');
-const contacts = await despia('readcontacts://', ['contacts']);
-
 // In-App Purchases (RevenueCat)
 despia('revenuecat://purchase?external_id=user_777&product=monthly_premium');
-
-// Push Notifications
-const playerData = await despia('getonesignalplayerid://', ['onesignalplayerid']);
 
 // Biometric Authentication
 despia('bioauth://');  // Face ID, Touch ID, fingerprint

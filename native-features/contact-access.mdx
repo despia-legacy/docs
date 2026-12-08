@@ -126,7 +126,7 @@ The default fields are `displayName` and `phones`. Add `emails` to `fields` when
 
 ## Render the contact list
 
-Convert the returned object into an array of entries before rendering, since most UI frameworks iterate arrays more cleanly than objects with arbitrary string keys.
+When you use `readcontacts://`, convert the legacy map into an array of entries before rendering.
 
 ```jsx
 import { useEffect, useState } from 'react'

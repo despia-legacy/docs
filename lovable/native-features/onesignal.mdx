@@ -9,7 +9,7 @@ Enable OneSignal in Despia and rebuild your iOS and Android apps. Use the [OneSi
 <Card title="Lovable prompt" icon="sparkles">
   Use `despia-native` and [Despia's JWT-verified OneSignal API](/native-features/onesignal/reference#jwt-verified-identity). Add a backend endpoint that verifies the Lovable Cloud session and derives the external ID from the verified account before signing a short-lived OneSignal JWT. Keep the signing key on the backend.
 
-  On each authenticated app load, check that `window.despiaCapabilities?.oneSignalIdentity === 1`, register `window.oneSignalEvent`, and call `onesignal://login` with the user's ID and the token. When OneSignal requests a new token, call `onesignal://updatejwt` with the callback's session ID. Call `onesignal://logout` on sign-out and wait for the callback before navigating.
+  On each authenticated app load, check that `despia.oneSignalIdentityAvailable === true`, register `window.oneSignalEvent`, and call `onesignal://login` with the user's ID and the token. When OneSignal requests a new token, call `onesignal://updatejwt` with the callback's session ID. Call `onesignal://logout` on sign-out and wait for the callback before navigating.
 </Card>
 
 Turn on OneSignal's Token Identity Verification once all clients using that OneSignal App ID can sign in with a JWT. The [API reference](/native-features/onesignal/reference#jwt-verified-identity) also includes the legacy setup for older builds.

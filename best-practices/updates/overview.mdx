@@ -75,14 +75,16 @@ Because `despia.bundleNumber` is injected synchronously before your app starts, 
 
 ## Check for a native feature
 
-Use `window.despiaCapabilities` when a feature depends on the native runtime and the app's build settings. For example, the app version alone cannot tell you whether OneSignal was included in the build.
+Use the SDK's availability properties to check whether the installed build can run a command in the current page.
 
 ```javascript
-const hasVerifiedPush = window.despiaCapabilities?.oneSignalIdentity === 1
-const hasContactRecords = window.despiaCapabilities?.contactsRead === 1
+import despia from 'despia-native'
+
+const hasVerifiedPush = despia.oneSignalIdentityAvailable === true
+const hasContactRecords = despia.contactsReadAvailable === true
 ```
 
-Each number identifies a feature's API revision. The runtime exposes supported revisions in the main app WebView before page scripts run. An absent property means that revision is unavailable in the current document. On Android, the feature also requires a system WebView that supports document-start messaging. Check for the revision before showing the feature or sending its command. Your app version and build number still identify the installed store build.
+Older builds and regular browsers may leave these properties undefined. Check for `true` before calling the command. Have your app read these properties again if it enters or leaves Sandbox. On Android, the commands also require a system WebView that supports document-start messaging.
 
 ## Never use "coming soon" in a submission
 

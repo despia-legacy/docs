@@ -64,12 +64,12 @@ despia('registerpush://')
 
 Use this flow when OneSignal must verify that the push subscription belongs to the signed-in user. Use a native build with OneSignal enabled and a backend endpoint that signs short-lived OneSignal JWTs. Builds with this bridge use OneSignal iOS SDK 5.8.0 and Android SDK 5.9.9. Derive the external ID from the authenticated session on the server. Keep the signing key on the server.
 
-Use the existing `despia(uri)` call and define `window.oneSignalEvent` before sending a command. This callback carries login, refresh and logout results. Check `window.despiaCapabilities?.oneSignalIdentity === 1` before fetching or sending a JWT.
+Use the existing `despia(uri)` call and define `window.oneSignalEvent` before sending a command. This callback carries login, refresh and logout results. Check `despia.oneSignalIdentityAvailable === true` before fetching or sending a JWT.
 
 ```javascript
 import despia from 'despia-native'
 
-if (window.despiaCapabilities?.oneSignalIdentity === 1) {
+if (despia.oneSignalIdentityAvailable === true) {
     window.oneSignalEvent = async (event) => {
         if (event.type !== 'jwtInvalidated') {
             showOneSignalStatus(event)
@@ -91,7 +91,7 @@ if (window.despiaCapabilities?.oneSignalIdentity === 1) {
 }
 
 function signOutOfOneSignal() {
-    if (window.despiaCapabilities?.oneSignalIdentity === 1) {
+    if (despia.oneSignalIdentityAvailable === true) {
         despia('onesignal://logout')
     }
 }
@@ -119,7 +119,7 @@ OneSignal applies JWT enforcement to every client that uses the same OneSignal A
   despia(`setonesignalplayerid://?user_id=${encodeURIComponent(userId)}`)
   ```
 
-  The legacy subscription lookup remains available as `getonesignalplayerid://`. Use JWT-verified identity when your supported builds have the feature revision.
+  The legacy subscription lookup remains available as `getonesignalplayerid://`. Use JWT-verified identity on builds where `despia.oneSignalIdentityAvailable` is `true`.
 </Accordion>
 
 ### Check push permission status

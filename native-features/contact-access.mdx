@@ -51,13 +51,13 @@ Read device contacts as records with names, labeled phone numbers, and optional 
 
 ## Read contact records
 
-Enable Contacts for the native build and check `window.despiaCapabilities?.contactsRead === 1` in the main app WebView. Use `requestcontactpermission://` from your permission UI. The SDK call sends the command immediately. Call `contacts://read` after the user has made a choice.
+Enable Contacts for the native build and check `despia.contactsReadAvailable === true` in the main app WebView. Use `requestcontactpermission://` from your permission UI. The SDK call sends the command immediately. Call `contacts://read` after the user has made a choice.
 
 ```javascript
 import despia from 'despia-native'
 
 function loadContacts(scope) {
-    if (window.despiaCapabilities?.contactsRead !== 1) {
+    if (despia.contactsReadAvailable !== true) {
         showManualEntry()
         return
     }
@@ -112,7 +112,7 @@ By default, each record includes `displayName` and `phones`. Request `emails` ex
   const entries = Object.entries(result.contacts ?? {})
   ```
 
-  Request permission before reading. Migrate to `contacts://read` when the installed build advertises the feature revision.
+  Request permission before reading. Migrate to `contacts://read` when `despia.contactsReadAvailable` is `true`.
 </Accordion>
 
 ## Resources

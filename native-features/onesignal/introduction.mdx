@@ -180,7 +180,7 @@ Configure OneSignal with your iOS and Android credentials, then connect everythi
 </Steps>
 
 <Warning>
-  Skipping the rebuild leaves OneSignal inactive even if the correct OneSignal App IDs are added. Check `window.despiaCapabilities?.oneSignalIdentity === 1` in the newly installed app before attempting signed login. If notifications stop arriving after editing settings, rebuild before opening a support ticket.
+  Skipping the rebuild leaves OneSignal inactive even if the correct OneSignal App IDs are added. Check `despia.oneSignalIdentityAvailable === true` in the newly installed app before attempting signed login. If notifications stop arriving after editing settings, rebuild before opening a support ticket.
 </Warning>
 
 ---

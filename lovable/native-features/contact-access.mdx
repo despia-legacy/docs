@@ -7,7 +7,7 @@ description: "Read structured device contacts in a Lovable app with native permi
 Enable Contacts in Despia and rebuild your app. Use the [Contacts reference](/native-features/contact-access#read-contact-records) for the permission scopes, returned fields, and legacy setup.
 
 <Card title="Lovable prompt" icon="sparkles">
-  Use `despia-native` to show a contact search only when `window.despiaCapabilities?.contactsRead === 1`. Request Contacts permission from a user action with `requestcontactpermission://`. After the permission choice, define `window.onContactsRead` and call `contacts://read`.
+  Use `despia-native` to show a contact search only when `despia.contactsReadAvailable === true`. Request Contacts permission from a user action with `requestcontactpermission://`. After the permission choice, define `window.onContactsRead` and call `contacts://read`.
 
   Use `scope=limited` for selected contacts on iOS 18 or later. Use `scope=authorized` on Android after Contacts permission is granted. Request only the fields used in the search and offer manual entry if permission is unavailable.
 </Card>

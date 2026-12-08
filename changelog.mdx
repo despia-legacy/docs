@@ -4,6 +4,20 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 08, 2026" description="More reliable RevenueCat checkout on Despia Legacy Android">
+  ## More reliable Android RevenueCat checkout
+
+  We fixed a Despia Legacy Android routing bug that could leave a RevenueCat request unanswered. This connectivity failure occurred when Android reported no active network at the moment your app requested a paywall or offerings. Despia could intercept the request before it reached RevenueCat, leaving the paywall closed or the offerings request waiting.
+
+  The affected routing was introduced in the Android runtime source on August 23, 2025. We merged the fix to Android staging on December 8, 2026. Existing Android installs get the fix with a new native build.
+
+  Android now sends RevenueCat commands to the native SDK before applying WebView navigation checks. The SDK can use cached information or report a network or billing error. We added a regression check to our Android verification workflows to keep the routing in that order.
+
+  As a goodwill gesture, we returned the credits used by all previous Despia Legacy builds in the December 8 reset, including builds unaffected by this issue. The returned credits are available in your workspace. We also reset the free test deployment allowance for existing projects. Eligible projects have a new free test deployment.
+
+  If customers have reported a paywall that fails to open or an offerings request that never responds, create a fresh Android build, install it through Google Play Internal testing, and retest with a license tester before rolling out the update. [RevenueCat setup](/payments/revenuecat/reference)
+</Update>
+
 <Update label="December 08, 2026" description="Major security update for OneSignal push identity">
   ## Verified push identity for OneSignal
 

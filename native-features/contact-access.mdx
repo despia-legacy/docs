@@ -1,10 +1,10 @@
 ---
 title: "Contact Access"
 icon: "user-large"
-description: "Read structured device contacts using the native permission granted by the user."
+description: "Read names, phone numbers, and email addresses from the user's device."
 ---
 
-Read device contacts as records with names, labeled phone numbers, and optional email addresses. The callback returns the contacts available for the requested permission scope in a single array.
+Use the contacts already on the user's phone when they want to invite someone or fill in a name and number. Despia returns the contacts in one list. Your app decides how to show it.
 
 ## Installation
 
@@ -51,38 +51,43 @@ Read device contacts as records with names, labeled phone numbers, and optional 
 
 ## Read contact records
 
-Enable Contacts for the native build and check `despia.contactsReadAvailable === true` in the main app WebView. Use `requestcontactpermission://` from your permission UI. The SDK call sends the command immediately. Call `contacts://read` after the user has made a choice.
+Give users an **Add from contacts** button so they can choose someone they already know. Add a Contacts usage description in the Despia Editor, then install a new build. Check `despia.contactsReadAvailable` before showing the button.
+
+First, ask for permission when the user taps your button:
+
+```javascript
+despia('requestcontactpermission://')
+```
+
+Once the user has answered the system prompt, register `window.onContactsRead` and read the contacts. This example asks for names, phone numbers, and email addresses:
 
 ```javascript
 import despia from 'despia-native'
 
 function loadContacts(scope) {
     if (despia.contactsReadAvailable !== true) {
+        // Show your manual entry form.
         showManualEntry()
         return
     }
 
     window.onContactsRead = ({ ok, contacts, code }) => {
         if (ok) {
+            // Use the array to build your contact list.
             showContacts(contacts)
         } else {
             showContactsError(code)
         }
     }
 
-    const query = new URLSearchParams({ scope, fields: 'displayName,phones,emails' })
-    despia(`contacts://read?${query}`)
+    const params = new URLSearchParams({ scope, fields: 'displayName,phones,emails' })
+    despia(`contacts://read?${params}`)
 }
 ```
 
-Use `loadContacts('limited')` on iOS 18 or later when the app should read only the contacts the user shared. Use `loadContacts('authorized')` when your app needs the contacts available under its current permission. On Android, pass `authorized` to read the phone's contacts after the user grants Contacts permission.
+On iOS 18 and later, use `loadContacts('limited')` to read only the contacts the user chooses to share. This is also the default when you leave `scope` out. On Android, use `loadContacts('authorized')` to read the contacts after the user grants permission. You can also use `authorized` on iOS to read whichever contacts the user has shared through Limited Access or Full Access.
 
-| Scope | iOS | Android |
-| --- | --- | --- |
-| `limited` (default) | Requires iOS 18 Limited Access. Returns only the contacts shared with the app. | Returns no contact records. |
-| `authorized` | Reads the contacts available under Limited Access or Full Access. | Reads the contacts available after the Contacts permission is granted. |
-
-The read command never opens a permission prompt. If a granted permission allows broad access but the request uses `limited`, the callback returns `limited_access_required`. If contacts are unavailable, `contacts` is `null` and `code` describes the reason. Keep manual entry available for users who decline access.
+Here's an example of the result if the user shared one contact:
 
 ```json
 {
@@ -100,19 +105,17 @@ The read command never opens a permission prompt. If a granted permission allows
 }
 ```
 
-By default, each record includes `displayName` and `phones`. Request `emails` explicitly if your feature needs them. A successful read with no contacts returns an empty array.
+If you leave `fields` out, each contact includes their name and labeled phone numbers. Add `emails` when you need email addresses. A successful read may return an empty array.
+
+The read call won't open the permission prompt. If the user declines access, offer manual entry. On iOS, a `limited` read returns `limited_access_required` if the user granted Full Access. On Android, use `authorized` to get records. Failed reads return `contacts: null` and a `code` you can use to decide what to show next.
 
 <Accordion title="Legacy Setup">
-  Existing apps can continue to use `readcontacts://`. Its response is a map of display names to arrays of phone numbers.
+  Older builds can still use `readcontacts://`. After the user grants permission, call it to get the original object with names as keys and phone number arrays as values.
 
   ```javascript
-  import despia from 'despia-native'
-
   const result = await despia('readcontacts://', ['contacts'])
   const entries = Object.entries(result.contacts ?? {})
   ```
-
-  Request permission before reading. Migrate to `contacts://read` when `despia.contactsReadAvailable` is `true`.
 </Accordion>
 
 ## Resources

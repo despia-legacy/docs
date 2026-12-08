@@ -4,7 +4,7 @@ icon: "circle-info"
 description: "Send targeted push notifications with native OneSignal and verify the signed-in user."
 ---
 
-Despia bundles the native OneSignal SDK to deliver push notifications when your app is open or closed. Use JWT-verified identity to link a device's push subscription to the signed-in account, then send notifications to that account from your backend.
+Send push notifications to your users with OneSignal, even when your app is closed. To send a message to a specific user, connect their app account to OneSignal. You can verify that connection with a signed token from your backend.
 
 ## Installation
 
@@ -51,7 +51,7 @@ Despia bundles the native OneSignal SDK to deliver push notifications when your 
 
 ## How it works
 
-Despia registers the device with OneSignal at launch. After your app authenticates the user, fetch a signed token from your backend and use the [JWT-verified identity flow](/native-features/onesignal/reference#jwt-verified-identity). Your backend can then target that user's external ID through OneSignal's REST API.
+Despia registers the device with OneSignal when the app opens. Once the user signs in, send their user ID and a token from your backend to OneSignal. Then use that same user ID when you send a notification from your backend. [Set up verified login](/native-features/onesignal/reference#jwt-verified-identity)
 
 You can check whether the user has push notifications enabled and prompt them to turn it on if not:
 

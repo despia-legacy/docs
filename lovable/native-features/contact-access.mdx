@@ -1,13 +1,15 @@
 ---
 title: "Contact Access"
 icon: "user-large"
-description: "Read structured device contacts in a Lovable app with native permission."
+description: "Let users add someone from their phone's contacts in your Lovable app."
 ---
 
-Enable Contacts in Despia and rebuild your app. Use the [Contacts reference](/native-features/contact-access#read-contact-records) for the permission scopes, returned fields, and legacy setup.
+Add a Contacts usage description in the Despia Editor, then rebuild your app. Copy the prompt below into Lovable. [SDK example and return values](/native-features/contact-access#read-contact-records)
 
-<Card title="Lovable prompt" icon="sparkles">
-  Use `despia-native` to show a contact search only when `despia.contactsReadAvailable === true`. Request Contacts permission from a user action with `requestcontactpermission://`. After the permission choice, define `window.onContactsRead` and call `contacts://read`.
+<Card title="Lovable Prompt" icon="sparkles">
+  Add an **Add from contacts** button to my app. Install `despia-native` and import it with `import despia from 'despia-native'`.
 
-  Use `scope=limited` for selected contacts on iOS 18 or later. Use `scope=authorized` on Android after Contacts permission is granted. Request only the fields used in the search and offer manual entry if permission is unavailable.
+  1. Show the button when `despia.contactsReadAvailable === true`. When I tap it, request permission with `despia('requestcontactpermission://')`.
+  2. After I've answered the prompt, set `window.onContactsRead` and call `despia('contacts://read?scope=limited&fields=displayName,phones')` on iOS 18 and later. Use `scope=authorized` on Android.
+  3. Use the `contacts` array from the callback to show the names and phone numbers. Let me enter them by hand on older builds, in the browser, or if I don't grant permission.
 </Card>

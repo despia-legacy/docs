@@ -230,7 +230,11 @@ const deviceId = await despia('get-uuid://', ['uuid']);
 
 ### Contacts and clipboard
 
-Use the [structured Contacts API](/native-features/contact-access#read-contact-records) for contact names, phone numbers, and email addresses. Read the clipboard with `getclipboard://`.
+Let users add someone from their phone's contacts with the [Contacts API](/native-features/contact-access#read-contact-records). To read the clipboard, use:
+
+```javascript
+const clipboard = await despia('getclipboard://', ['clipboarddata']);
+```
 
 ### Media and sharing
 
@@ -244,7 +248,7 @@ despia('shareapp://message?=Check out this app&url=https://myapp.com');
 
 ### Push notifications
 
-Use [JWT-verified OneSignal identity](/native-features/onesignal/reference#jwt-verified-identity) to associate the signed-in user with their push subscription.
+Want to send a push notification to one user? Connect their account to OneSignal with [verified login](/native-features/onesignal/reference#jwt-verified-identity).
 
 ### Native safe area
 

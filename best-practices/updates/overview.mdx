@@ -75,7 +75,7 @@ Because `despia.bundleNumber` is injected synchronously before your app starts, 
 
 ## Check for a native feature
 
-Use the SDK's availability properties to check whether the installed build can run a command in the current page.
+If you're adding a new native feature, some users may still be on an older build. Check what their installed app supports before showing the button or calling the SDK.
 
 ```javascript
 import despia from 'despia-native'
@@ -84,7 +84,7 @@ const hasVerifiedPush = despia.oneSignalIdentityAvailable === true
 const hasContactRecords = despia.contactsReadAvailable === true
 ```
 
-Older builds and regular browsers may leave these properties undefined. Check for `true` before calling the command. Have your app read these properties again if it enters or leaves Sandbox. On Android, the commands also require a system WebView that supports document-start messaging.
+Only run the command when the check is `true`. For example, keep manual contact entry available in the browser or on an older build. The checks also reflect whether you're in Sandbox. On Android they require a system WebView that supports these calls.
 
 ## Never use "coming soon" in a submission
 

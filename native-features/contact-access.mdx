@@ -1,18 +1,10 @@
 ---
 title: "Contact Access"
 icon: "user-large"
-description: "Read the user's device contacts through Despia after requesting native permission, returned as a JSON object keyed by contact name."
+description: "Read structured device contacts using the native permission granted by the user."
 ---
 
-<iframe src="https://www.youtube.com/embed/ZvLjcAqitW8" title="YouTube video player" frameborder="0" className="w-full aspect-video rounded-xl" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen />
-
-<Note>
-  The video uses a specific AI coding tool to demonstrate the setup, but the configuration works 1:1 with Cursor, Claude Code, or any other tool. Despia is web framework and tooling agnostic, so the only thing that matters is the SDK call.
-</Note>
-
-`requestcontactpermission://` opens the system permission prompt on iOS and Android. Once the user has granted access, call `readcontacts://` to get the existing display-name-to-phone-numbers map. On supported iOS builds, `contacts://read` can return contact records as an array.
-
----
+Read device contacts as records with names, labeled phone numbers, and optional email addresses. The callback returns the contacts available for the requested permission scope in a single array.
 
 ## Installation
 
@@ -57,52 +49,40 @@ description: "Read the user's device contacts through Despia after requesting na
 
 ---
 
-## How it works
+## Read contact records
 
-Request permission first, then read. The permission call shows the native prompt the first time it runs and is a silent no-op on subsequent calls. The read call returns the contacts inside a `contacts` key on the returned object.
-
-```javascript
-import despia from 'despia-native'
-
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-async function loadContacts() {
-    if (!isDespia) return null
-
-    await despia('requestcontactpermission://')
-    const data = await despia('readcontacts://', ['contacts'])
-    return data.contacts
-}
-```
-
-The shape of `data.contacts` is a flat object: keys are contact display names, values are arrays of phone numbers in international format.
-
-```json
-{
-    "John Appleseed": ["+12345678910"],
-    "Ann Wilson":     ["+12345678910", "+19876543210"]
-}
-```
-
----
-
-## Read contacts as records on iOS
-
-Use `contacts://read` when you need individual contact records. Register `window.onContactsRead` before making the call. Call it from your app’s main WebView. The callback returns one array containing the full set for the requested scope.
+Enable Contacts for the native build and check `window.despiaCapabilities?.contactsRead === 1` in the main app WebView. Use `requestcontactpermission://` from your permission UI. The SDK call sends the command immediately. Call `contacts://read` after the user has made a choice.
 
 ```javascript
 import despia from 'despia-native'
 
-window.onContactsRead = ({ ok, access, contacts, code }) => {
-    if (!ok) {
-        showContactsError(code)
+function loadContacts(scope) {
+    if (window.despiaCapabilities?.contactsRead !== 1) {
+        showManualEntry()
         return
     }
-    showContacts(contacts)
-}
 
-despia('contacts://read?scope=limited&fields=displayName,phones,emails')
+    window.onContactsRead = ({ ok, contacts, code }) => {
+        if (ok) {
+            showContacts(contacts)
+        } else {
+            showContactsError(code)
+        }
+    }
+
+    const query = new URLSearchParams({ scope, fields: 'displayName,phones,emails' })
+    despia(`contacts://read?${query}`)
+}
 ```
+
+Use `loadContacts('limited')` on iOS 18 or later when the app should read only the contacts the user shared. Use `loadContacts('authorized')` when your app needs the contacts available under its current permission. On Android, pass `authorized` to read the phone's contacts after the user grants Contacts permission.
+
+| Scope | iOS | Android |
+| --- | --- | --- |
+| `limited` (default) | Requires iOS 18 Limited Access. Returns only the contacts shared with the app. | Returns no contact records. |
+| `authorized` | Reads the contacts available under Limited Access or Full Access. | Reads the contacts available after the Contacts permission is granted. |
+
+The read command never opens a permission prompt. If a granted permission allows broad access but the request uses `limited`, the callback returns `limited_access_required`. If contacts are unavailable, `contacts` is `null` and `code` describes the reason. Keep manual entry available for users who decline access.
 
 ```json
 {
@@ -110,7 +90,7 @@ despia('contacts://read?scope=limited&fields=displayName,phones,emails')
   "access": "limited",
   "contacts": [
     {
-      "displayName": "Alex",
+      "displayName": "Robin Patel",
       "phones": [{ "label": "mobile", "value": "+15550100123" }],
       "emails": []
     }
@@ -120,119 +100,20 @@ despia('contacts://read?scope=limited&fields=displayName,phones,emails')
 }
 ```
 
-The default scope is `limited`. It requires iOS 18 Limited Access and returns the set the person has shared with the app. If they granted full Contacts access, `limited` returns `limited_access_required` and no contact records. Use `scope=authorized` for all contacts available under the current system permission. The read never prompts. Use `requestcontactpermission://` from your permission UI, then read once the person has made their choice.
+By default, each record includes `displayName` and `phones`. Request `emails` explicitly if your feature needs them. A successful read with no contacts returns an empty array.
 
-The default fields are `displayName` and `phones`. Add `emails` to `fields` when your UI needs them. On success, an empty address book returns `contacts: []`. When a read fails, `contacts` is `null` and `code` describes the failure. The original `readcontacts://` command keeps the existing map response.
+<Accordion title="Legacy Setup">
+  Existing apps can continue to use `readcontacts://`. Its response is a map of display names to arrays of phone numbers.
 
-## Render the contact list
+  ```javascript
+  import despia from 'despia-native'
 
-When you use `readcontacts://`, convert the legacy map into an array of entries before rendering.
+  const result = await despia('readcontacts://', ['contacts'])
+  const entries = Object.entries(result.contacts ?? {})
+  ```
 
-```jsx
-import { useEffect, useState } from 'react'
-import despia from 'despia-native'
-
-function ContactList() {
-    const [contacts, setContacts] = useState([])
-    const [error, setError]       = useState(null)
-
-    useEffect(() => {
-        const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-        if (!isDespia) return
-
-        async function load() {
-            try {
-                await despia('requestcontactpermission://')
-                const data = await despia('readcontacts://', ['contacts'])
-                setContacts(Object.entries(data.contacts))
-            } catch (e) {
-                setError(e)
-            }
-        }
-
-        load()
-    }, [])
-
-    if (error) return <p>Permission denied or contacts unavailable.</p>
-
-    return (
-        <ul>
-            {contacts.map(([name, numbers]) => (
-                <li key={name}>
-                    <strong>{name}</strong>
-                    <ul>
-                        {numbers.map(n => <li key={n}>{n}</li>)}
-                    </ul>
-                </li>
-            ))}
-        </ul>
-    )
-}
-```
-
-`Object.entries` converts `{ "John Appleseed": [...] }` into `[["John Appleseed", [...]], ...]`, which maps cleanly in JSX. Use the name as the React key, since contact names within a single device are practically unique enough for stable rendering.
-
----
-
-## Handle the permission denied case
-
-If the user denies the permission prompt, `readcontacts://` rejects rather than returning an empty object. Wrap the read in `try/catch` and fall back to a manual entry path so the feature stays usable.
-
-```javascript
-async function loadContactsWithFallback() {
-    if (!isDespia) return { contacts: null, denied: false, browser: true }
-
-    try {
-        await despia('requestcontactpermission://')
-        const data = await despia('readcontacts://', ['contacts'])
-        return { contacts: data.contacts, denied: false, browser: false }
-    } catch {
-        return { contacts: null, denied: true, browser: false }
-    }
-}
-```
-
-Once the user denies the prompt, the OS will not show it again on subsequent app launches. The user has to grant the permission manually in Settings, App Permissions, Contacts on Android or in Settings, Privacy & Security, Contacts on iOS. Surface this in your UI rather than letting the user retap a button that does nothing.
-
----
-
-## Privacy and search and send patterns
-
-Contacts are sensitive data. Two patterns keep your implementation defensible during App Store and Play Store review.
-
-Read once, use immediately, do not persist server-side without explicit consent. If you need to invite a contact via SMS or email, send the action through the user's own device handler (`sms:` or `mailto:` links) rather than uploading the entire address book to your backend. This sidesteps the entire class of compliance work around contact data retention.
-
-If you do need server-side processing (matching contacts against existing users, building a friend graph), hash phone numbers client-side before sending. The server never needs to know the raw numbers, only whether two users share a hash.
-
-```javascript
-async function findContactsOnPlatform() {
-    if (!isDespia) return []
-
-    await despia('requestcontactpermission://')
-    const data = await despia('readcontacts://', ['contacts'])
-
-    const numbers = Object.values(data.contacts).flat()
-    const hashed  = await Promise.all(numbers.map(hashNumber))
-
-    const res = await fetch('/api/match-contacts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hashes: hashed }),
-    })
-
-    return res.json()
-}
-
-async function hashNumber(number) {
-    const buf  = new TextEncoder().encode(number)
-    const hash = await crypto.subtle.digest('SHA-256', buf)
-    return Array.from(new Uint8Array(hash))
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join('')
-}
-```
-
----
+  Request permission before reading. Migrate to `contacts://read` when the installed build advertises the feature revision.
+</Accordion>
 
 ## Resources
 

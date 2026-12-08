@@ -73,6 +73,17 @@ import { VersionGuard } from 'despia-version-guard';
 
 Because `despia.bundleNumber` is injected synchronously before your app starts, there is no loading state and no flash of incorrect content.
 
+## Check for a native feature
+
+Use `window.despiaCapabilities` when a feature depends on the native runtime and the app's build settings. For example, the app version alone cannot tell you whether OneSignal was included in the build.
+
+```javascript
+const hasVerifiedPush = window.despiaCapabilities?.oneSignalIdentity === 1
+const hasContactRecords = window.despiaCapabilities?.contactsRead === 1
+```
+
+Each number identifies a feature's API revision. The runtime exposes supported revisions in the main app WebView before page scripts run. An absent property means that revision is unavailable in the current document. Check for the revision before showing the feature or sending its command. Your app version and build number still identify the installed store build.
+
 ## Never use "coming soon" in a submission
 
 <Warning>

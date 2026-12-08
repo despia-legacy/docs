@@ -49,8 +49,6 @@ description: "Full API reference for OneSignal push notifications in Despia: cli
 
 ## Methods
 
-## Methods
-
 ### Register for push (custom setups only)
 
 Despia requests push permission and registers the device with OneSignal automatically at app launch. You do not need to call this. It is only available if you have disabled auto-registration in the Despia dashboard and want to trigger the permission prompt at a specific point in your own flow.
@@ -62,32 +60,16 @@ despia('registerpush://')
 
 ---
 
-### Link user ID
+### JWT-verified identity
 
-Associates the device with your user. Call this on every authenticated app load, immediately after you confirm the user is logged in. This is how OneSignal knows which device to deliver a notification to when you send it.
+Use this flow when OneSignal must verify that the push subscription belongs to the signed-in user. Use a native build with OneSignal enabled and a backend endpoint that signs short-lived OneSignal JWTs. Derive the external ID from the authenticated session on the server. Keep the signing key on the server.
 
-```javascript
-despia(`setonesignalplayerid://?user_id=${userId}`)
-```
-
-| Parameter | Required | Description |
-| --- | --- | --- |
-| `user_id` | Yes | Your user's ID from your own database. This becomes the `external_id` in OneSignal. |
-
-The value you pass here is what you include in `include_external_user_ids` when sending notifications from your backend.
-
----
-
-### JWT-verified identity on iOS
-
-Use this flow when OneSignal must verify that the push subscription belongs to the signed-in user. This bridge uses OneSignal iOS SDK 5.8.0. It requires a new native build and a backend that signs short-lived OneSignal JWTs. Derive the external ID from the authenticated session on the server. Keep the signing key on the server.
-
-Use the existing `despia(uri)` call and define `window.oneSignalEvent` before sending a command. This callback carries login, refresh and logout results. Check `window.despiaOneSignalIdentity === true` before fetching or sending a JWT.
+Use the existing `despia(uri)` call and define `window.oneSignalEvent` before sending a command. This callback carries login, refresh and logout results. Check `window.despiaCapabilities?.oneSignalIdentity === 1` before fetching or sending a JWT.
 
 ```javascript
 import despia from 'despia-native'
 
-if (window.despiaOneSignalIdentity === true) {
+if (window.despiaCapabilities?.oneSignalIdentity === 1) {
     window.oneSignalEvent = async (event) => {
         if (event.type !== 'jwtInvalidated') {
             showOneSignalStatus(event)
@@ -109,7 +91,7 @@ if (window.despiaOneSignalIdentity === true) {
 }
 
 function signOutOfOneSignal() {
-    if (window.despiaOneSignalIdentity === true) {
+    if (window.despiaCapabilities?.oneSignalIdentity === 1) {
         despia('onesignal://logout')
     }
 }
@@ -125,7 +107,20 @@ The callback includes `type`, `status`, `external_id`, `session_id`, `request_id
 | `jwtInvalidated` | `required` | Request a fresh JWT for the current authenticated session and call `onesignal://updatejwt`. |
 | `login`, `jwtUpdate`, `logout` | `failed` | Despia rejected the command. Use `code` to identify the cause. |
 
-The legacy `setonesignalplayerid://` command continues to report through `window.onOneSignalLogin`. OneSignal enforces JWT verification across every client that shares the OneSignal App ID. Enable the OneSignal setting after those clients can send JWTs. See the [OneSignal Identity Verification guide](https://documentation.onesignal.com/docs/en/identity-verification).
+OneSignal applies JWT enforcement to every client that uses the same OneSignal App ID. Enable it in OneSignal after all those clients support signed login. Existing app installations can use the unsigned flow while enforcement is off. Keep the signing key on your backend and mint a token only for the authenticated user's external ID. [OneSignal Identity Verification](https://documentation.onesignal.com/docs/en/identity-verification)
+
+<Accordion title="Legacy Setup">
+  Older builds can associate a user using the unsigned command. Register `window.onOneSignalLogin` for the result on builds that support that callback.
+
+  ```javascript
+  import despia from 'despia-native'
+
+  window.onOneSignalLogin = (result) => showOneSignalStatus(result)
+  despia(`setonesignalplayerid://?user_id=${encodeURIComponent(userId)}`)
+  ```
+
+  The legacy subscription lookup remains available as `getonesignalplayerid://`. Use JWT-verified identity when your supported builds have the feature revision.
+</Accordion>
 
 ### Check push permission status
 
@@ -151,29 +146,9 @@ A good pattern is to check on every app load and show a non-intrusive banner whe
 
 ---
 
-## Full client-side setup
-
-```javascript
-import despia from 'despia-native'
-
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-async function initNotifications(userId) {
-    if (!isDespia) return
-
-    // Link device to your user , call on every authenticated load
-    despia(`setonesignalplayerid://?user_id=${userId}`)
-}
-
-// Call on every authenticated load
-initNotifications(currentUser.id)
-```
-
----
-
 ## Backend: send a notification
 
-Send notifications from your backend using OneSignal's REST API. Use `include_external_user_ids` to target specific users by the same ID you passed to `setonesignalplayerid://`.
+Send notifications from your backend using OneSignal's REST API. Use `include_external_user_ids` to target specific users by the external ID used to sign the user in.
 
 ```javascript
 // POST /api/notifications/send

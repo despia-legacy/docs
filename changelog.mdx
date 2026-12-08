@@ -4,6 +4,22 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 08, 2026" description="Major security update for OneSignal push identity">
+  ## Verified push identity for OneSignal
+
+  Despia Legacy can link a native push subscription to a signed-in account using a JWT from your backend. When you enable Identity Verification in OneSignal, a client that knows another user's ID cannot use that ID alone to claim their push identity. That matters for chat apps and any app sending account-specific alerts.
+
+  The Despia Native SDK bridge handles signed login, token renewal, and logout on iOS and Android. Use a fresh native build to try it and enable OneSignal enforcement after your clients are ready. [Set up verified push identity](/native-features/onesignal/reference#jwt-verified-identity)
+</Update>
+
+<Update label="December 08, 2026" description="Structured contact records in the Despia Native SDK">
+  ## Contact records with names, phone labels, and email
+
+  Build contact search, invitations, or recipient selection from a single array of device contact records. Request the fields your UI needs, including labeled phone numbers and email addresses. On iOS 18 and later, Limited Access lets the person share only selected contacts with your app.
+
+  The new callback is available in fresh iOS and Android builds that include Contacts. Existing builds can keep using their current contact flow. [Read contact records](/native-features/contact-access#read-contact-records)
+</Update>
+
 <Update label="December 07, 2026" description="Major improvement: modern Android system bars, camera picker, and release optimization">
   ## Modernized Android system bars and release builds
 

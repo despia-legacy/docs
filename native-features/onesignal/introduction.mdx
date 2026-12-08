@@ -1,16 +1,10 @@
 ---
 title: "Introduction"
 icon: "circle-info"
-description: "Send targeted push notifications to specific users even when your app is closed, using the native OneSignal SDK bundled at runtime."
+description: "Send targeted push notifications with native OneSignal and verify the signed-in user."
 ---
 
-Send targeted push notifications to specific users even when your app is closed. Despia includes the native OneSignal SDK at runtime. You link your users to their devices with two function calls, then send notifications from your backend using OneSignal's REST API.
-
-<Info>
-  OneSignal is moving away from Player IDs toward `external_id`, your own user ID from your database. Despia supports this. Pass your logged-in user's ID via `setonesignalplayerid://` and use `include_external_user_ids` when sending from your backend.
-</Info>
-
----
+Despia bundles the native OneSignal SDK to deliver push notifications when your app is open or closed. Use JWT-verified identity to link a device's push subscription to the signed-in account, then send notifications to that account from your backend.
 
 ## Installation
 
@@ -57,16 +51,7 @@ Send targeted push notifications to specific users even when your app is closed.
 
 ## How it works
 
-Despia registers the device with OneSignal automatically when the app launches. You link that device to your user by calling `setonesignalplayerid://` with your user's ID on every authenticated app load. OneSignal stores the mapping. When you want to send a notification, your backend calls OneSignal's REST API with `include_external_user_ids` targeting that user ID.
-
-```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-// Call on every authenticated load
-if (isDespia) {
-    despia(`setonesignalplayerid://?user_id=${userId}`)
-}
-```
+Despia registers the device with OneSignal at launch. After your app authenticates the user, fetch a signed token from your backend and use the [JWT-verified identity flow](/native-features/onesignal/reference#jwt-verified-identity). Your backend can then target that user's external ID through OneSignal's REST API.
 
 You can check whether the user has push notifications enabled and prompt them to turn it on if not:
 
@@ -195,7 +180,7 @@ Configure OneSignal with your iOS and Android credentials, then connect everythi
 </Steps>
 
 <Warning>
-  Skipping the rebuild leaves OneSignal inactive even if the correct OneSignal App IDs are added. The `setonesignalplayerid://` call will resolve silently and your backend's `include_external_user_ids` requests will succeed at the API level but never deliver to the device. If notifications stop arriving after editing settings, rebuild before opening a support ticket.
+  Skipping the rebuild leaves OneSignal inactive even if the correct OneSignal App IDs are added. Check `despia.oneSignalIdentityAvailable === true` in the newly installed app before attempting signed login. If notifications stop arriving after editing settings, rebuild before opening a support ticket.
 </Warning>
 
 ---

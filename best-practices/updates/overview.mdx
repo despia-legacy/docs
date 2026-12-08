@@ -73,6 +73,19 @@ import { VersionGuard } from 'despia-version-guard';
 
 Because `despia.bundleNumber` is injected synchronously before your app starts, there is no loading state and no flash of incorrect content.
 
+## Check for a native feature
+
+Use the SDK's availability properties to check whether the installed build can run a command in the current page.
+
+```javascript
+import despia from 'despia-native'
+
+const hasVerifiedPush = despia.oneSignalIdentityAvailable === true
+const hasContactRecords = despia.contactsReadAvailable === true
+```
+
+Older builds and regular browsers may leave these properties undefined. Check for `true` before calling the command. Have your app read these properties again if it enters or leaves Sandbox. On Android, the commands also require a system WebView that supports document-start messaging.
+
 ## Never use "coming soon" in a submission
 
 <Warning>

@@ -230,13 +230,7 @@ const deviceId = await despia('get-uuid://', ['uuid']);
 
 ### Contacts and clipboard
 
-Request contact access, read the address book, and read the current clipboard contents.
-
-```javascript
-despia('requestcontactpermission://');
-const contacts  = await despia('readcontacts://', ['contacts']);
-const clipboard = await despia('getclipboard://', ['clipboarddata']);
-```
+Use the [structured Contacts API](/native-features/contact-access#read-contact-records) for contact names, phone numbers, and email addresses. Read the clipboard with `getclipboard://`.
 
 ### Media and sharing
 
@@ -250,11 +244,7 @@ despia('shareapp://message?=Check out this app&url=https://myapp.com');
 
 ### Push notifications
 
-Register the device for push and map it to your OneSignal external user ID on every app load.
-
-```javascript
-despia(`setonesignalplayerid://?user_id=${userId}`);
-```
+Use [JWT-verified OneSignal identity](/native-features/onesignal/reference#jwt-verified-identity) to associate the signed-in user with their push subscription.
 
 ### Native safe area
 

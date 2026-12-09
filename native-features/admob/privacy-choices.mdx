@@ -1,0 +1,76 @@
+---
+title: "AdMob Privacy Choices"
+description: "Let users reopen Google's native privacy options form on iOS and Android."
+icon: "shield"
+---
+
+Add a **Privacy choices** button to your app's settings so users can review or change their AdMob choices. Despia asks Google's User Messaging Platform (UMP) whether to show the button. When a user taps it, Despia opens Google's native form.
+
+## Set up AdMob
+
+1. In AdMob, open **Privacy & messaging** and publish the messages you need for the correct iOS and Android AdMob App IDs. Google decides which message each user sees.
+2. In the Despia Editor, go to **App > Integrations > AdMob** and enter the AdMob App ID for each platform. Configure at least one native ad format on each platform, then create a fresh iOS and Android build. You can update your published messages in AdMob later without rebuilding.
+3. Add the button to your main app's settings page. Start with the button hidden and show it when UMP reports that an entry point is required.
+
+## Add the button
+
+Install the Despia Native SDK with `npm install despia-native`. Define the global callback before requesting the status or opening the form. The commands run from your app's main page at its configured origin.
+
+```html
+<button id="admob-privacy" type="button" hidden>Privacy choices</button>
+<p id="admob-privacy-error" role="status"></p>
+```
+
+```javascript
+import despia from 'despia-native';
+
+const button = document.querySelector('#admob-privacy');
+const message = document.querySelector('#admob-privacy-error');
+const isDespia = navigator.userAgent.toLowerCase().includes('despia');
+
+if (isDespia) {
+    window.onAdMobPrivacyOptions = (reply) => {
+        button.hidden = reply.status !== 'required';
+
+        if (reply.action === 'form') {
+            button.disabled = false;
+            message.textContent = reply.status === 'required' && reply.result !== 'closed'
+                ? 'Privacy choices could not open. Please try again.'
+                : '';
+        }
+    };
+
+    button.addEventListener('click', () => {
+        button.disabled = true;
+        message.textContent = '';
+        despia('admob://privacyOptions');
+    });
+
+    const refreshPrivacyChoices = () => despia('admob://privacyOptionsStatus');
+    refreshPrivacyChoices();
+    window.addEventListener('focus', refreshPrivacyChoices);
+}
+```
+
+## Commands and results
+
+| Command | Behavior |
+| --- | --- |
+| `admob://privacyOptionsStatus` | Reads whether UMP requires a privacy options entry point. |
+| `admob://privacyOptions` | Opens Google's form when UMP requires it. Call it from a user action. |
+
+The native runtime sets `window.admobPrivacyOptionsResult` and then calls `window.onAdMobPrivacyOptions(result)`.
+
+| Field | Values |
+| --- | --- |
+| `action` | `status` or `form` |
+| `status` | `required`, `notRequired`, or `unknown` |
+| `result` | `status`, `closed`, `unavailable`, or `error` |
+| `canRequestAds` | Whether the native consent flow currently allows ad requests. This is `false` while the form is open. |
+| `errorCode` | Optional code for an unavailable or failed form. |
+
+The status request waits for any initial consent check in progress. If Google still returns `unknown`, keep the button hidden and check again when your settings page regains focus. Builds with Google consent management disabled return `unknown` and cannot open the form. When the form closes, Despia checks ad eligibility again before requesting ads. A closed form does not tell you whether the user accepted personalised ads.
+
+These choices apply to native AdMob ads. Web ad tags inside your app need their own consent setup. On iOS, Apple's App Tracking Transparency permission is separate.
+
+Test a fresh install in each region covered by your messages. Confirm that the initial message appears where required, the button opens the form again, and ad requests respect the updated UMP state. Use the [Android UMP test guidance](https://developers.google.com/admob/android/privacy#testing) or [iOS UMP test guidance](https://developers.google.com/admob/ios/privacy#testing).

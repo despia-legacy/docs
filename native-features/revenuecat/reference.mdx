@@ -369,20 +369,30 @@ StoreKit sets the effective date. Upgrades generally start immediately. Downgrad
 
 ## Schedule an Android subscription change
 
-Use `revenuecat://changePlan` to move an existing subscriber between two distinct, auto-renewing Google Play subscription products at the end of the current billing period or trial. Google Play keeps the current subscription active until then and charges for the new plan when the replacement takes effect.
+Use `revenuecat://changePlan` to move an existing subscriber between two distinct, auto-renewing Google Play subscription products. Choose when the switch takes effect and how Google Play applies the remaining value of the old plan.
 
 Use two active subscription products in Google Play Console and import both into RevenueCat. Enable Google Play real-time developer notifications so RevenueCat can update access when the new plan starts. [Configure Google Play notifications](https://www.revenuecat.com/docs/platform-resources/server-notifications/google-server-notifications)
 
-<Warning>
-  This Android command is available in staging for testing. Build and install a fresh native Android app with RevenueCat enabled. Show the change-plan action only when a successful `products`, `customer`, or `whoami` response returns `capabilities.changePlan === true`. Before enabling the action for customers, use a Google Play license tester to verify that a switch from an active subscription or trial leaves the original plan in effect until renewal and that RevenueCat then reports the replacement.
-</Warning>
+<Note>
+  Create a new Android build with RevenueCat enabled to use proration. When plan changes are available, a successful `products`, `customer`, or `whoami` response reports `capabilities.changePlan === true`. Read `capabilities.changePlanReplacementModes` to see which modes the installed build accepts. Older builds that report only the boolean support `DEFERRED`.
+</Note>
 
 | Parameter | Value |
 | --- | --- |
 | `product` | The new subscription's catalog ID in `subscriptionId:basePlanId` form. |
 | `oldProductId` | The active Google Play subscription's product ID. Take the part before the colon if the customer response includes a base plan suffix. |
-| `replacementMode` | `DEFERRED`. |
+| `replacementMode` | One mode from the table below. |
 | `external_id` | Optional RevenueCat App User ID. When omitted, the bridge uses the current RevenueCat user. |
+
+| Replacement mode | When access and billing change |
+| --- | --- |
+| `DEFERRED` | The current plan stays active until renewal or the end of the trial. |
+| `CHARGE_PRORATED_PRICE` | The upgrade starts immediately. Google Play charges the difference for the remaining period and keeps the billing date. This mode requires a higher price per unit of time. |
+| `WITH_TIME_PRORATION` | The switch starts immediately. Google Play applies the remaining value of the old plan as time on the new plan and moves the next billing date. |
+
+Google Play determines eligibility for each switch. [Google Play replacement modes](https://developer.android.com/google/play/billing/subscriptions#replacement-modes)
+
+Before rollout, use a Google Play license tester with an active subscription. For each immediate mode you offer, confirm the checkout terms and the new entitlement. If you offer deferred switches, verify that the old entitlement stays active until renewal and that RevenueCat then reports the replacement. [Test Google Play Billing](https://developer.android.com/google/play/billing/test#license-testers)
 
 For base plans under the same Google Play subscription product, use Google Play Console's replacement settings. **Charge at the next billing date** delays billing and changes the plan immediately. [Google Play's same-subscription rules](https://developer.android.com/google/play/billing/subscriptions#resubscribe_or_switch_plans_within_the_same_subscription)
 
@@ -393,7 +403,9 @@ Use this click handler for an existing subscriber after binding their RevenueCat
 ```javascript
 import despia from 'despia-native'
 
-function changePlan({ customer, activePlayId, targetPlayId, targetAppStoreId }) {
+function changePlan({
+  customer, activePlayId, targetPlayId, targetAppStoreId, replacementMode = 'DEFERRED',
+}) {
   const ua = navigator.userAgent.toLowerCase()
   let platformHint
   if (ua.includes('despia')) {
@@ -412,17 +424,21 @@ function changePlan({ customer, activePlayId, targetPlayId, targetAppStoreId }) 
     const oldProductId = activePlayId.split(':')[0]
     if (oldProductId.toLowerCase() === targetPlayId.split(':')[0].toLowerCase()) return
 
+    const modes = customer.capabilities.changePlanReplacementModes
+    const supported = Array.isArray(modes) ? modes : ['DEFERRED']
+    if (!supported.includes(replacementMode)) return
+
     const params = new URLSearchParams({
       product: targetPlayId,
       oldProductId,
-      replacementMode: 'DEFERRED',
+      replacementMode,
     })
     despia(`revenuecat://changePlan?${params}`)
   }
 }
 ```
 
-Hide or disable the Android action when the capability is absent. For `source: 'changePlan'` and `ok: true` in `window.onRevenueCatResult`, show the switch as scheduled and keep the subscriber's current access until RevenueCat reports the new plan. For the iOS `purchase` result, refresh the customer's entitlements and let StoreKit determine when the new plan starts.
+Hide or disable modes the installed build doesn't report. For `source: 'changePlan'` and `ok: true` in `window.onRevenueCatResult`, show a deferred switch as scheduled. After an immediate switch, refresh the customer's RevenueCat entitlements. Use active entitlements to grant access in both cases. For the iOS `purchase` result, refresh the customer's entitlements and let StoreKit determine when the new plan starts.
 
 ## Present a RevenueCat paywall
 

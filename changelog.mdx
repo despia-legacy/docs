@@ -12,6 +12,14 @@ icon: "clock-rotate-left"
   Create a fresh Despia Legacy Android build and check the modes it reports before showing an upgrade option. Google Play applies the eligibility rules for each mode. [Set up Android subscription changes](/payments/revenuecat/reference#schedule-an-android-subscription-change) · [Google Play replacement modes](https://developer.android.com/google/play/billing/subscriptions#replacement-modes)
 </Update>
 
+<Update label="December 08, 2026" description="Android Studio builds respect the AppsFlyer setting">
+  ## Local Android builds follow your AppsFlyer setting
+
+  When your App Config has AppsFlyer turned off, Android Studio and direct Gradle builds now leave the SDK out of the app. This keeps unused attribution code out of your release and removes the AppsFlyer R8 warning from those builds.
+
+  Download a fresh Despia Legacy Android source export to get this improvement.
+</Update>
+
 <Update label="December 08, 2026" description="Cleaner Android ad builds">
   ## Cleaner Android ad builds
 

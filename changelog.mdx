@@ -12,6 +12,14 @@ icon: "clock-rotate-left"
   Create a fresh Despia Legacy Android build and check the modes it reports before showing an upgrade option. Google Play applies the eligibility rules for each mode. [Set up Android subscription changes](/payments/revenuecat/reference#schedule-an-android-subscription-change) · [Google Play replacement modes](https://developer.android.com/google/play/billing/subscriptions#replacement-modes)
 </Update>
 
+<Update label="December 08, 2026" description="More reliable AdMob consent on iOS and Android">
+  ## AdMob consent recovers after a connection drop
+
+  If a connection problem interrupts Google's first consent check and there's no valid saved consent, Despia retries once when the user returns to the app. Ad requests wait for Google's decision while the retry runs. When Google requires a consent form, the app can show it after the connection recovers.
+
+  Create a fresh Despia Legacy iOS or Android build to get this improvement. [Set up AdMob privacy choices](/native-features/admob/privacy-choices)
+</Update>
+
 <Update label="December 08, 2026" description="More reliable subscription prices after iOS storefront changes">
   ## More reliable iOS subscription prices after storefront changes
 

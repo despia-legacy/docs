@@ -159,7 +159,7 @@ window.onAdMobRewardedResult = ({ status, code }) => {
 | --- | --- |
 | `rewarded` | AdMob reported an earned reward. |
 | `dismissed` | The ad closed before Despia received a reward callback. |
-| `unavailable` | The runtime could not offer an ad. On Android, if the cache is empty, the tap can start a single load for the next attempt. |
+| `unavailable` | The runtime could not offer an ad. On iOS and Android, if there is no ad ready and requests are allowed, the tap can start one load. The user needs to tap again to show the ad. |
 | `failed` | Despia could not complete the request, for example because the ad failed to present. |
 | `busy` | A previous request is still in progress. |
 

@@ -20,6 +20,16 @@ icon: "clock-rotate-left"
   Create a fresh Despia Legacy Android build and check the modes it reports before showing an upgrade option. Google Play applies the eligibility rules for each mode. [Set up Android subscription changes](/payments/revenuecat/reference#schedule-an-android-subscription-change) · [Google Play replacement modes](https://developer.android.com/google/play/billing/subscriptions#replacement-modes)
 </Update>
 
+<Update label="December 08, 2026" description="Major Android privacy improvement: background downloads with fewer permissions">
+  ## Android background downloads with fewer permissions
+
+  Despia Legacy's Android runtime can now complete native background downloads when the build omits `android.permission.DOWNLOAD_WITHOUT_NOTIFICATION`. Android can show progress during those transfers. The runtime continues to handle file downloads and caching through its native download path.
+
+  We tested both permission configurations on Android and verified that downloads completed after the app went into the background. The existing build configuration keeps silent downloads for projects that use them. Projects with the permission removed pick up the change in a fresh Android build.
+
+  [Android download notifications](https://developer.android.com/reference/android/app/DownloadManager.Request#setNotificationVisibility(int))
+</Update>
+
 <Update label="December 08, 2026" description="Android Studio builds respect the AppsFlyer setting">
   ## Local Android builds follow your AppsFlyer setting
 

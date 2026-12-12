@@ -10,7 +10,7 @@ icon: "trophy"
   The video uses a specific AI coding tool to demonstrate the setup, but the configuration works 1:1 with Cursor, Claude Code, or any other tool. Despia is web framework and tooling agnostic, so the only thing that matters is the SDK call.
 </Note>
 
-Trigger a native AdMob rewarded video through Despia, and grant your in-app reward only when the user watches to completion. The native runtime reports an earned reward through your global `updateRewardedStatus(status)` callback. For rewards stored on your backend, use server-side verification. Add a [Privacy choices](/native-features/admob/privacy-choices) button so users can reopen Google's consent form when required.
+Trigger an AdMob rewarded video from a button in your app. Despia reports the outcome to `window.onAdMobRewardedResult` and keeps the existing `updateRewardedStatus('true')` callback for earned rewards. For rewards stored on your backend, use server-side verification. Add a [Privacy choices](/native-features/admob/privacy-choices) button so users can reopen Google's consent form when required.
 
 ---
 
@@ -59,7 +59,7 @@ Trigger a native AdMob rewarded video through Despia, and grant your in-app rewa
 
 ## How it works
 
-`displayrewardedad://` is fire-and-forget on the request side. The native runtime loads the configured Rewarded Ad Unit ID, plays the video, and then calls your global `updateRewardedStatus(status)` function with the result. Define the callback as a global before triggering the ad. Use it to update the UI when `status === 'true'`.
+Call `despia('displayrewardedad://')` when the user taps your Watch ad button. Use `window.onAdMobRewardedResult` to clear the loading state. Register the callback before the user can tap. The same command and callback work with Native Local Server.
 
 ```javascript
 const isDespia = navigator.userAgent.toLowerCase().includes('despia')
@@ -105,7 +105,7 @@ Configure AdMob, then connect it to Despia. The steps go in order, each one feed
 </Steps>
 
 <Warning>
-  Skipping the rebuild leaves Rewarded Ads inactive even if the toggle reads enabled. The call to `despia('displayrewardedad://')` resolves silently and your callback never fires. If ads stop showing after editing settings, rebuild before opening a support ticket.
+  Create a fresh native build after enabling AdMob or changing an ad unit. On Android, **Remove Tracking Declaration** excludes AdMob from the build even when ad units are configured. Keep that setting enabled if your app should opt out.
 </Warning>
 
 ---
@@ -140,9 +140,36 @@ Google’s demo ad units can test the ad UI. Use your own rewarded ad units with
 
 ---
 
+## Handle the rewarded ad result
+
+Install a fresh iOS or Android build to use this callback. Keep the button disabled while one request is pending. Avoid retrying automatically after an unavailable or failed result.
+
+```javascript
+window.onAdMobRewardedResult = ({ status, code }) => {
+    setRewardedAdLoading(false)
+
+    if (status === 'unavailable' || status === 'failed' || status === 'busy') {
+        showAdUnavailableMessage()
+        console.debug('Rewarded ad', status, code)
+    }
+}
+```
+
+| Status | When it arrives |
+| --- | --- |
+| `rewarded` | AdMob reported an earned reward. |
+| `dismissed` | The ad closed before Despia received a reward callback. |
+| `unavailable` | The runtime could not offer an ad. On iOS and Android, if there is no ad ready and requests are allowed, the tap can start one load. The user needs to tap again to show the ad. |
+| `failed` | Despia could not complete the request, for example because the ad failed to present. |
+| `busy` | A previous request is still in progress. |
+
+Use `status` to decide what to show. The optional `code` provides diagnostic detail. Keep crediting rewards through your existing earned-reward handler or the verified server callback. A mediation adapter can report a reward after dismissal.
+
+---
+
 ## Define the rewarded callback
 
-The native runtime calls `window.updateRewardedStatus(status)` when the ad finishes. Define this function as a global before the user can trigger the ad. The status arrives as a string, never as a boolean, so compare against `'true'` exactly.
+The native runtime calls `window.updateRewardedStatus('true')` when AdMob reports that the user earned a reward. Define it before the user can trigger the ad and compare the value against the string `'true'`.
 
 The user agent check helps keep the client flow inside the installed app. For server-managed balances or entitlements, use the signed server callback.
 
@@ -154,7 +181,6 @@ window.updateRewardedStatus = function (status) {
     if (status === 'true') {
         grantReward()
     }
-    // any other status: ad was skipped, dismissed, or failed, do nothing
 }
 
 function grantReward() {

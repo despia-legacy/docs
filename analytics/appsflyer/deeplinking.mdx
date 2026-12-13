@@ -10,6 +10,10 @@ Deep linking carries the context of a click into your app. When someone taps you
   Your app decides what happens with the data. Despia resolves the link natively and hands you the payload. It never navigates the WebView to a URL built from the link, so there is no 404 risk and no routing you are forced into. What you do with the metadata, redirect, fetch, or render in place, is entirely your app logic.
 </Info>
 
+<Info>
+  [Strict mode on iOS](/analytics/appsflyer/strict-mode) uses Unified Deep Linking only. In Strict mode, deferred routing depends on AppsFlyer matching the click and returning `deep_link_value` and `deep_link_sub1` through `deep_link_sub10`. The conversion-data fallback described below applies to the standard integration.
+</Info>
+
 ## Installation
 
 <Tabs>
@@ -202,7 +206,7 @@ function installDeepLinkHandler(handle) {
 | Organic install, no link | The callback does not fire. `despia.appsFlyerReferrer` is `"organic"`. |
 
 <Info>
-  On iOS, deferred resolution happens after the App Tracking Transparency prompt is answered (the SDK waits up to 60 seconds for it), so on a fresh install the callback can arrive well after your first page render. Keep the handler installed, do not treat it as launch-time-only.
+  In a standard iOS build with App Tracking Transparency enabled, AppsFlyer can wait up to 60 seconds for a response before resolving a deferred link. Keep your callback registered after the first page renders. Strict mode runs without that ATT prompt.
 </Info>
 
 ---

@@ -1,0 +1,51 @@
+---
+title: "Strict mode on iOS"
+description: "Use OneLink for iOS deep linking with the AppsFlyer Strict SDK."
+icon: "shield-check"
+---
+
+AppsFlyer Strict mode is a separate iOS build option for apps that use OneLink to open content or carry an invite through installation. It uses the AppsFlyer Strict SDK for Unified Deep Linking (UDL). Strict mode runs without an App Tracking Transparency prompt and the AppsFlyer Strict SDK cannot collect the Apple advertising identifier (IDFA).
+
+## Set up your iOS build
+
+<Steps>
+  <Step title="Configure OneLink">
+    Set up your iOS app in AppsFlyer. Add your AppsFlyer Dev Key, Apple App ID, and OneLink domain to the Despia project. Follow the [Deep Linking setup](/analytics/appsflyer/deeplinking) to associate your iOS app with the OneLink template.
+  </Step>
+  <Step title="Opt in to Strict mode">
+    Send your Despia project link to Support and ask to enable **AppsFlyer Strict for iOS**. Keep AppsFlyer enabled and set its iOS Dev Key and Apple App ID. The project-wide **Remove Tracking Declaration** setting never enables Strict on its own.
+  </Step>
+  <Step title="Create a fresh iOS build">
+    Install the new build on an iPhone and test your links. A web update cannot switch which AppsFlyer SDK the app bundles.
+  </Step>
+</Steps>
+
+Strict mode applies to iOS builds. It excludes the iOS ATT prompt and the AdMob, Meta Audience Network, and PostHog SDKs. Android continues to use its existing AppsFlyer and tracking settings.
+
+Despia disables IDFV collection, Apple Search Ads collection, SKAdNetwork and AppsFlyer partner sharing in this mode. AppsFlyer still processes install and link data to resolve OneLinks. Review the [AppsFlyer privacy guidance](https://dev.appsflyer.com/hc/docs/preserve-user-privacy-ios) for your store disclosures.
+
+## Handle OneLink results
+
+Register `window.onAppsFlyerDeepLink` on your app’s configured origin before your app starts handling routes. Use the HTTPS OneLink and configure its Universal Links association for iOS. Use `deep_link_value` for the destination and `deep_link_sub1` through `deep_link_sub10` for any values the app needs after installation. For example, set `deep_link_value=offer` and `deep_link_sub1=summer-pass` in your OneLink.
+
+```javascript
+window.onAppsFlyerDeepLink = (payload) => {
+    if (payload.deep_link_value !== 'offer' || !payload.deep_link_sub1) return
+
+    const params = new URLSearchParams({ id: payload.deep_link_sub1 })
+    window.location.assign('/offers?' + params.toString())
+}
+```
+
+Despia delivers the Unified Deep Linking result to this callback. In Strict mode, this flow uses the UDL payload only, without the standard conversion-data fallback. For deferred links, AppsFlyer must match the original click to the first app open. When it resolves the link, the routing fields available to your app are `deep_link_value` and `deep_link_sub1` through `deep_link_sub10`. Keep your normal first-launch screen available when there is no match.
+
+## Test direct and deferred links
+
+1. With the new build installed, open a OneLink on the iPhone and confirm it opens the right screen.
+2. For a separate first-install test, open the OneLink on an iPhone before installing the build. Install and launch within AppsFlyer’s deferred-link matching window. Confirm that your callback receives the destination and the fields your route uses.
+3. Open the app normally as well. The first-launch screen should still work without link data.
+
+## Resources
+
+- [AppsFlyer iOS SDK installation and Strict mode](https://dev.appsflyer.com/hc/docs/install-ios-sdk)
+- [AppsFlyer iOS Unified Deep Linking and testing](https://dev.appsflyer.com/hc/docs/dl_ios_unified_deep_linking)

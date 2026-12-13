@@ -171,6 +171,7 @@
               "analytics/appsflyer/identity",
               "analytics/appsflyer/attribution",
               "analytics/appsflyer/deeplinking",
+              "analytics/appsflyer/strict-mode",
               "analytics/appsflyer/campaigns",
               "analytics/appsflyer/events",
               "analytics/appsflyer/ad-revenue",

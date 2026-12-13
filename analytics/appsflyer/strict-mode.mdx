@@ -4,7 +4,7 @@ description: "Use OneLink for iOS deep linking with the AppsFlyer Strict SDK."
 icon: "shield-check"
 ---
 
-AppsFlyer Strict mode is a separate iOS build option for apps that use OneLink to open content or carry an invite through installation. It uses the AppsFlyer Strict SDK for Unified Deep Linking (UDL). Strict mode runs without an App Tracking Transparency prompt and the AppsFlyer Strict SDK cannot collect the Apple advertising identifier (IDFA).
+Despia automatically uses AppsFlyer Strict for new iOS builds when **AppsFlyer** is enabled and **Remove Tracking Declaration** is on. It uses the AppsFlyer Strict SDK for Unified Deep Linking (UDL). Strict mode runs without an App Tracking Transparency prompt and the AppsFlyer Strict SDK cannot collect the Apple advertising identifier (IDFA).
 
 ## Set up your iOS build
 
@@ -12,15 +12,15 @@ AppsFlyer Strict mode is a separate iOS build option for apps that use OneLink t
   <Step title="Configure OneLink">
     Set up your iOS app in AppsFlyer. Add your AppsFlyer Dev Key, Apple App ID, and OneLink domain to the Despia project. Follow the [Deep Linking setup](/analytics/appsflyer/deeplinking) to associate your iOS app with the OneLink template.
   </Step>
-  <Step title="Opt in to Strict mode">
-    Send your Despia project link to Support and ask to enable **AppsFlyer Strict for iOS**. Keep AppsFlyer enabled and set its iOS Dev Key and Apple App ID. The project-wide **Remove Tracking Declaration** setting never enables Strict on its own.
+  <Step title="Turn on Remove Tracking Declaration">
+    Keep **AppsFlyer** enabled and turn on **Remove Tracking Declaration**. With a configured iOS Dev Key and Apple App ID, Despia selects the Strict SDK automatically on your next iOS build.
   </Step>
   <Step title="Create a fresh iOS build">
     Install the new build on an iPhone and test your links. A web update cannot switch which AppsFlyer SDK the app bundles.
   </Step>
 </Steps>
 
-Strict mode applies to iOS builds. It excludes the iOS ATT prompt and the AdMob, Meta Audience Network, and PostHog SDKs. Android continues to use its existing AppsFlyer and tracking settings.
+Strict mode applies to iOS builds. It excludes the iOS ATT prompt and the AdMob, Meta Audience Network, and PostHog SDKs. On Android, **Remove Tracking Declaration** still excludes AppsFlyer.
 
 Despia disables IDFV collection, Apple Search Ads collection, SKAdNetwork and AppsFlyer partner sharing in this mode. AppsFlyer still processes install and link data to resolve OneLinks. Review the [AppsFlyer privacy guidance](https://dev.appsflyer.com/hc/docs/preserve-user-privacy-ios) for your store disclosures.
 

@@ -4,6 +4,16 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 15, 2026" description="More control over location permissions in Despia Legacy">
+  ## Approximate location for Android builds
+
+  Android apps that only need a general area can now ship with approximate location. Set **Location While Using**, clear the other location descriptions and **Local Network**, and turn off the **Background Location** add-on. Despia removes precise location from the merged Android manifest, including when a dependency requests it. This applies on the next build if your saved settings already match.
+
+  On iOS, switching off the **Background Location** add-on now removes the Always authorization descriptions from new builds, even if a background description is still saved. Foreground access follows your usage descriptions and the user's iOS settings.
+
+  Create a fresh build to apply these changes. [Choose your location permissions](/native-features/gps-location#location-permissions-in-despia-legacy-v3)
+</Update>
+
 <Update label="December 13, 2026" description="AppsFlyer Strict mode for iOS deep links">
   ## AppsFlyer Strict mode for iOS deep links
 

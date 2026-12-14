@@ -57,14 +57,31 @@ Track and retrieve a user's real-time location using the device's native GPS. Su
 
 ## Despia Editor setup
 
-Foreground tracking is enabled by default. Enable Background Location if your app needs to keep recording GPS while the user is in another app or has the screen locked, such as run trackers, delivery apps, or navigation. The long-range mode covered later also depends on this addon. If your use case is a one-time read or in-app tracking only, skip this setup entirely.
+### Location permissions in Despia Legacy V3
+
+Open **App → Settings → Usage Descriptions** and fill in the location fields your app uses. Then create a fresh build for each platform you ship.
+
+| Your app needs | Studio settings |
+| --- | --- |
+| No location access | Clear **Location While Using**, **Always-On Location**, and **Background Location**. Turn off the **Background Location** add-on. |
+| Approximate location on Android | Fill in **Location While Using**. Clear **Always-On Location** and **Background Location**, and turn off the **Background Location** add-on. Android declares approximate location only. On iOS, users control whether to share precise location. |
+| Precise location on Android, while the app is open | Fill in **Location While Using** and **Always-On Location**. Keep the **Background Location** field empty and the add-on off. Android can ask for precise location, and Android 12 or later can still grant approximate access. The **Always-On Location** field alone grants foreground access on both platforms. |
+| Background location | Fill in **Location While Using** and **Background Location**. Turn on the **Background Location** add-on. |
+
+Leave **Local Network** empty for an approximate-only Android build. Despia's Nearby feature needs precise location on Android 10 and 11 when **Local Network** is configured.
+
+If an existing Android app relies on precise foreground location, check that **Always-On Location** is filled in before rebuilding. The new build uses the saved combination of fields.
+
+### Background tracking
+
+Enable Background Location if your app needs to keep recording GPS while the user is in another app or has the screen locked. The long-range mode also requires this add-on. For a one-time location read, use the foreground settings above.
 
 <Steps>
   <Step title="Open the Background Location addon">
     In the Despia Editor, navigate to **App \> Addons \> Background Location**.
   </Step>
   <Step title="Enable the addon">
-    Toggle **Background Location** on. This grants your next build the background location capability the OS requires to let GPS keep running while your app is not in the foreground.
+    Toggle **Background Location** on and fill in the **Background Location** usage description. The operating system uses the background location capability when the app tracks while the screen is locked or another app is open.
   </Step>
   <Step title="Rebuild your app">
     Trigger a fresh build from the Despia Editor. Background location requires native capabilities that have to be compiled into the app binary, so this cannot be applied over-the-air. After the rebuild, calls to `location://` keep recording when the app is backgrounded.

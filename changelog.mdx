@@ -4,6 +4,14 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 15, 2026" description="More reliable Android builds for valid App Links hostnames">
+  ## Android builds preserve App Links hostnames
+
+  Despia Legacy now generates valid Android manifests for App Links hostnames that contain two consecutive hyphens. Previously, these valid hostnames could make an XML comment invalid and stop a build before Android compilation.
+
+  Your App Links settings can stay as they are. If an earlier build failed during manifest validation for this reason, start a fresh Android build to receive the fix.
+</Update>
+
 <Update label="December 15, 2026" description="More control over location permissions in Despia Legacy">
   ## Approximate location for Android builds
 

@@ -202,7 +202,7 @@ When you cache a file, Despia's native layer (Swift on iOS, Kotlin on Android) d
 
 **Background caching:** Downloads continue even when the user closes or backgrounds the app. Native background transfer APIs (NSURLSession on iOS, WorkManager on Android) handle this with built-in retry mechanisms. When users reopen your app - even hours later - `window.contentServerChange(item)` is called for each item that completed in the background. This is the Netflix/Spotify offline experience, now available for web apps.
 
-When you play it back, Local CDN serves the file through Despia Local Server via `http://localhost`. Your web app uses a standard URL - the same way you would load any media from a remote CDN.
+When you play it back, Local CDN serves the file through Despia Local Server via `http://localhost`. Your web app uses a standard URL - the same way you would load any media from a remote CDN. The URL carries a key for its folder, so always use the `local_cdn` URL the API returns and never build one by hand.
 
 When you delete a file, it is removed from device storage immediately, freeing up space.
 
@@ -237,8 +237,8 @@ despia(
   "index_full": "videos/movies/bigbuckbunny.mp4",
   "index": "movie_bigbuckbunny",
   "extension": "mp4",
-  "local_path": "/var/mobile/.../localcdn/videos/movies/bigbuckbunny.mp4",
-  "local_cdn": "http://localhost:7777/localcdn/videos/movies/bigbuckbunny.mp4",
+  "local_path": "/var/mobile/.../despiabase/videos/movies/bigbuckbunny.mp4",
+  "local_cdn": "http://localhost:7777/k/d690a683c5f0bf0ef5f9fad9e6e26964988075fbeca873862253f6b61c19d457/despiabase/videos/movies/bigbuckbunny.mp4",
   "cdn": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
   "size": "158008374",
   "status": "cached",
@@ -265,8 +265,8 @@ console.log(items);
     "index_full": "videos/movies/bigbuckbunny.mp4",
     "index": "movie_bigbuckbunny",
     "extension": "mp4",
-    "local_path": "/var/mobile/.../localcdn/videos/movies/bigbuckbunny.mp4",
-    "local_cdn": "http://localhost:7777/localcdn/videos/movies/bigbuckbunny.mp4",
+    "local_path": "/var/mobile/.../despiabase/videos/movies/bigbuckbunny.mp4",
+    "local_cdn": "http://localhost:7777/k/d690a683c5f0bf0ef5f9fad9e6e26964988075fbeca873862253f6b61c19d457/despiabase/videos/movies/bigbuckbunny.mp4",
     "cdn": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
     "size": "158008374",
     "status": "cached",
@@ -291,7 +291,7 @@ despia(`localcdn://delete?index=${encodeURIComponent(JSON.stringify(["video_bigb
     "index_full": "videos/samples/bigbunny.mp4",
     "index": "video_bigbunny",
     "extension": "mp4",
-    "local_cdn": "http://localhost:7777/localcdn/videos/samples/bigbunny.mp4",
+    "local_cdn": "http://localhost:7777/k/d690a683c5f0bf0ef5f9fad9e6e26964988075fbeca873862253f6b61c19d457/despiabase/videos/samples/bigbunny.mp4",
     "size": "5242880",
     "status": "cached"
   }
@@ -306,7 +306,7 @@ Memory usage is O(1), independent of file size. The file streams from disk to th
 
 We kept everything familiar to web developers:
 
-**Standard URLs.** The `local_cdn` value is a regular HTTP URL. Use it anywhere you would use a CDN URL: `src` attributes, `fetch()` calls, CSS `url()` values.
+**Standard URLs.** The `local_cdn` value is a regular HTTP URL. Use it anywhere you would use a CDN URL: `src` attributes, `fetch()` calls, CSS `url()` values. It has the form `http://localhost:{PORT}/k/{KEY}/despiabase/{filepath}`. Use the value as the API returns it; a local URL without its key works only inside your app's own pages. See [Local URLs and keys](/local-cdn/reference#local-urls-and-keys).
 
 **No encoding.** Files stay as files. No Base64. No ArrayBuffers. No Blobs.
 
@@ -521,8 +521,8 @@ window.contentServerChange = (item) => {
   "index_full": "videos/movies/bigbuckbunny.mp4",
   "index": "movie_bigbuckbunny",
   "extension": "mp4",
-  "local_path": "/var/mobile/.../localcdn/videos/movies/bigbuckbunny.mp4",
-  "local_cdn": "http://localhost:7777/localcdn/videos/movies/bigbuckbunny.mp4",
+  "local_path": "/var/mobile/.../despiabase/videos/movies/bigbuckbunny.mp4",
+  "local_cdn": "http://localhost:7777/k/d690a683c5f0bf0ef5f9fad9e6e26964988075fbeca873862253f6b61c19d457/despiabase/videos/movies/bigbuckbunny.mp4",
   "cdn": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
   "size": "158008374",
   "status": "cached",
@@ -599,15 +599,15 @@ fetch("http://localhost:7777/api/upload", {
   method: "POST",
   body: fd
 });
-// Returns: { success: true, fileName: "myfile.mp4", url: "http://localhost:7777/files/myfile.mp4" }
+// Returns: { success: true, fileName: "myfile.mp4", url: "http://localhost:7777/k/f001614867a6b639a6d520a0d866acd64174c6388d1a2a33010dc27e8680e713/localUploads/myfile.mp4" }
 ```
 
 Files are stored in different directories:
 
-- `localcdn://write` stores to `/localcdn/` directory
-- `/api/upload` stores to `/files/` directory
+- `localcdn://write` stores to the `/despiabase/` directory
+- `/api/upload` stores to the `/localUploads/` directory
 
-Both are served via localhost URLs.
+Both are served via localhost URLs that carry a key for their folder. Use the URL the API returns (`local_cdn`, or `url` in the upload response).
 
 See the [API Reference](/local-cdn/api) for complete HTTP API documentation.
 
@@ -757,7 +757,7 @@ Users queue downloads while on WiFi at home. They close the app. Downloads conti
   </Accordion>
 
   <Accordion title="Can I upload files from a file picker?">
-    Yes, but only when your app is served via Despia Local Server (not from origin). POST to `http://localhost:7777/api/upload` with FormData. Works with any File/Blob source - file inputs, camera, clipboard, etc. Uploaded files are stored in the `/files/` directory.
+    Yes, but only when your app is served via Despia Local Server (not from origin). POST to `http://localhost:7777/api/upload` with FormData. Works with any File/Blob source - file inputs, camera, clipboard, etc. Uploaded files are stored in the `/localUploads/` directory, and the response `url` carries the key for that folder.
   </Accordion>
 
   <Accordion title="Are uploaded files secure?">

@@ -4,14 +4,12 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
-<Update label="December 18, 2026" description="Firebase configuration in Despia V3">
+<Update label="December 18, 2026" description="Simpler iOS build preparation in Despia V3">
   ## iOS builds check Firebase push settings
 
-  If your app doesn’t use native Firebase push, new iOS builds skip `GoogleService-Info.plist` and leave it out of the app bundle. You can keep Firebase push off.
+  Despia V3 now skips an unnecessary file check during iOS build preparation. If your build stopped at `Update GoogleService-Info.plist`, you don’t need to set up Firebase, upload a configuration file, or replace your Apple keys. Studio handles this step automatically.
 
-  If native Firebase push is on, the builder checks that the iOS configuration file is present, contains the required fields, and matches your iOS bundle ID before Xcode builds the app. If the bundle IDs differ, use the configuration file for the correct iOS app in Firebase. Keep your existing store identifier.
-
-  Check Build History before [starting another iOS build](/editor/publishing-an-update#publishing-the-update) to avoid duplicate attempts.
+  Check Build History before [starting another iOS build](/editor/publishing-an-update#publishing-the-update). If a later build failed at a different step, open that failure for the next action.
 </Update>
 
 <Update label="December 18, 2026" description="App Store preparation in Despia V3">

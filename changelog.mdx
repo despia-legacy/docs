@@ -4,6 +4,22 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 17, 2026" description="Custom notification sounds in V3 cloud builds">
+  ## Custom push sounds from CAF files
+
+  Despia Support can now prepare compatible CAF sounds as WAV files for your iOS and Android cloud builds. You can send up to 16 files at a time. Once the sounds are saved to your project, you can reuse them across builds.
+
+  [Send your sounds to Support and set up OneSignal](/native-features/notification-sounds). Install an updated build on each platform before testing.
+</Update>
+
+<Update label="December 17, 2026" description="Android launcher icons in V3 cloud builds">
+  ## More reliable Android launcher icons
+
+  Despia V3 now prepares Android launcher icons with an updated cloud renderer. We verified that it generated all 15 resources for each of the two icon sets we tested, covering square, round and foreground images at five screen densities.
+
+  If a previous attempt stopped at icon rendering before a build started, keep your valid PNGs. [Check Build History before retrying](/deployment/google-android/automatic#android-launcher-icon-recovery).
+</Update>
+
 <Update label="December 17, 2026" description="Precise location controls on iOS and Android">
   ## Request precise location when it matters
 

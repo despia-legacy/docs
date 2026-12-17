@@ -220,6 +220,8 @@ const response = await fetch('https://onesignal.com/api/v1/notifications', {
 | `send_after` | string | Schedule delivery, e.g. `"2026-01-01T09:00:00Z"` |
 | `delayed_option` | string | `"timezone"` to deliver at a specific local time |
 | `delivery_time_of_day` | string | Time for timezone delivery, e.g. `"9:00AM"` |
+| `ios_sound` | string | Exact [bundled sound](/native-features/notification-sounds) filename, including the extension, such as `sound_chime.wav`. |
+| `android_channel_id` | string | ID of the [OneSignal channel](/native-features/notification-sounds#select-a-sound-in-onesignal) configured with the sound. |
 | `ios_critical_alert` | number | Set to `1` to send a critical alert on iOS. Requires the Critical Alerts entitlement and must be enabled in Despia before use. |
 | `collapse_id` | string | Notifications with the same `collapse_id` replace each other, so only the newest stays on the device. Up to 64 characters. |
 | `thread_id` | string | iOS: groups notifications with the same value into one stack in Notification Center. |

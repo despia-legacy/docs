@@ -1,10 +1,10 @@
 ---
 title: "Attribution"
-description: "Read where every user came from across TikTok, Meta, Google, affiliate, or organic using data injected by Despia on every page load."
+description: "Use the native AppsFlyer attribution data available to your web app in standard builds."
 icon: "bullseye-arrow"
 ---
 
-Despia resolves attribution natively through the AppsFlyer SDK, caches it on the device, and injects it into your web layer on every page load. It is also re-injected the moment attribution resolves or updates (first install conversion, re-engagement, deep link click), so the values stay current without any polling.
+In standard builds, Despia delivers attribution when AppsFlyer resolves a match and can reuse a cached result on later page loads. With [Wait for consent](/analytics/appsflyer/consent) enabled, wait for a grant before using attribution. Your app should work even if no result arrives.
 
 ## Installation
 

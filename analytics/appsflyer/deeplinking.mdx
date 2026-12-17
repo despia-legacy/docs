@@ -4,7 +4,7 @@ description: "Carry campaign, affiliate, invite, and content metadata from a lin
 icon: "link"
 ---
 
-Deep linking carries the context of a click into your app. When someone taps your ad, a creator's affiliate link, an invite, or a share of a specific product or episode, the data you attached to that link (a product ID, a creator code, an invite code, an episode ID, an offer) is delivered to your app when it opens. This is the whole point of deferred deep linking: the user does not have the app yet, taps the link, gets sent to the App Store or Play Store, installs, and opens, and the original context still arrives on that first launch. Instead of dumping them on a generic home screen, you open the exact product, creator page, episode, or offer they came for.
+Use OneLinks to open a product, invitation or creator offer in your app. If someone installs the app after tapping a link, AppsFlyer may match the install to that click and deliver the destination on first launch. This is called deferred deep linking.
 
 <Info>
   Your app decides what happens with the data. Despia resolves the link natively and hands you the payload. It never navigates the WebView to a URL built from the link, so there is no 404 risk and no routing you are forced into. What you do with the metadata, redirect, fetch, or render in place, is entirely your app logic.
@@ -71,10 +71,10 @@ flowchart TD
     G --> H["Your app reads the metadata and opens the right content"]
 ```
 
-You attach the context you care about to a OneLink when you create it (which product, which creator, which invite code). AppsFlyer stores that click server-side. When the app opens, the SDK resolves it and Despia calls `window.onAppsFlyerDeepLink(payload)` with that data. On a fresh install this is the deferred case: the click was stored before the app existed on the device, and it is delivered on first launch. Despia keeps registered OneLink domains out of the WebView entirely, so the user never sees a redirect page and your app never has to parse a link.
+Attach a destination such as a product ID or invite code to a OneLink. When AppsFlyer resolves a match, Despia calls `window.onAppsFlyerDeepLink(payload)` with the result.
 
 <Info>
-  Deferred deep linking works even if the user installs days after clicking. AppsFlyer stores the click with a configurable lookback window (default 7 days) and delivers it on the first launch inside that window.
+With [Wait for consent](/analytics/appsflyer/consent) enabled, AppsFlyer cannot resolve a link through its SDK until the user grants consent. Links opened before startup can be missed, and a deferred match can expire. Keep a normal landing screen available and test a new link after granting consent.
 </Info>
 
 ---

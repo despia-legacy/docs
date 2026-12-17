@@ -7,7 +7,7 @@ icon: "flask"
 Before you go live, confirm that when someone installs your app AppsFlyer sees it, and that in-app actions like a purchase or a signup get recorded. This page walks you through verifying installs, events, attribution, and user IDs from your phone and the AppsFlyer dashboard.
 
 <Info>
-  Enable AppsFlyer in your Despia app settings and turn on debug mode before testing. Turn debug mode off again before you submit to the App Store or Google Play, otherwise every install is marked as a test install and your real attribution data is not recorded.
+  Enable AppsFlyer for your app and turn off debug mode before submitting a production build. With **Wait for consent** enabled, [test the native consent state](/analytics/appsflyer/consent#before-you-ship) first. Grant permission before testing installs, links and events. [Strict mode](/analytics/appsflyer/strict-mode) supports OneLink routing without the standard event and identity commands.
 </Info>
 
 ## Installation
@@ -186,7 +186,7 @@ On a fresh install, keep the callback registered while AppsFlyer tries to match 
 
 <Steps>
   <Step title="Turn off debug mode">
-    Turn off debug mode in your Despia AppsFlyer settings. Debug mode is only for testing. If you leave it on, all installs are marked as test installs and your real attribution data is not recorded.
+    Turn off debug mode in your Despia AppsFlyer settings. SDK debug logs can include sensitive information. See AppsFlyer’s [iOS](https://dev.appsflyer.com/hc/docs/integrate-ios-sdk) and [Android](https://dev.appsflyer.com/hc/docs/integrate-android-sdk) testing guides.
   </Step>
   <Step title="Rebuild and submit">
     Rebuild the app in Despia for both iOS and Android and submit the new builds. The change does not take effect until users install the new version.
@@ -197,7 +197,7 @@ On a fresh install, keep the callback registered while AppsFlyer tries to match 
 </Steps>
 
 <Warning>
-  Turning off debug mode requires a fresh native build. If you skip the rebuild, the app users install still runs in debug mode and marks every install as a test install, so no real attribution data is recorded.
+  Turning off debug mode requires a fresh native build. Publishing a web update alone leaves the previous native logging setting in place.
 </Warning>
 
 ---

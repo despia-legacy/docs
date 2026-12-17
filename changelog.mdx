@@ -4,6 +4,14 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 17, 2026" description="Password AutoFill preferences on iOS and Android">
+  ## More control over password suggestions at sign-in
+
+  You can now ask Despia Legacy to reduce password suggestions on a sign-in page without changing how your website works in a browser. Add `data-despia-autofill="off"` to the page's `<html>` element, publish your web change and create a fresh build for each platform.
+
+  Both platforms apply HTML hints to eligible login fields. On Android 8 and later, Despia also asks the system to exclude the entire WebView from Autofill while the setting is active. Password managers can still offer to fill or save passwords. [Set up Password AutoFill preferences](/native-features/password-autofill)
+</Update>
+
 <Update label="December 17, 2026" description="Smoother app resume and automatic recovery on Android">
   ## A smoother return to your app on Android
 

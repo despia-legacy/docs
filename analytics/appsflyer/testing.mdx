@@ -178,7 +178,7 @@ window.onAppsFlyerDeepLink = function (payload) {
 }
 ```
 
-On a fresh install, the deferred deep link arrives on first launch, and on iOS after the App Tracking Transparency prompt is answered. See [Deep Linking](/analytics/appsflyer/deeplinking) for the full routing contract.
+On a fresh install, keep the callback registered while AppsFlyer tries to match the click. An [automatic iOS tracking prompt](/analytics/appsflyer/consent#ios-app-tracking-transparency) can delay the install request by up to 30 seconds. A manual prompt can appear after the callback. See [Deep Linking](/analytics/appsflyer/deeplinking) for the routing details.
 
 ---
 

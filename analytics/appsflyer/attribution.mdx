@@ -60,7 +60,7 @@ despia.appsFlyerUID          // AppsFlyer device ID
 ```
 
 <Info>
-  On the very first launch of a fresh install, `appsFlyerAttribution` is `null` until AppsFlyer responds (typically within a few seconds, and on iOS after the App Tracking Transparency prompt is answered, which the SDK waits up to 60 seconds for). Once resolved, the data is persisted natively and is available immediately on every future cold start, even offline.
+  In standard builds, `appsFlyerAttribution` is `null` on a fresh install until AppsFlyer responds. On iOS, [an automatic tracking prompt at launch](/analytics/appsflyer/consent#ios-app-tracking-transparency) can delay the install request by up to 30 seconds. Once resolved, Despia caches attribution on the device for later launches, including offline.
 </Info>
 
 ---

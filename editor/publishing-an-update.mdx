@@ -4,11 +4,9 @@ description: "Ship a new binary after your first submission, and know which chan
 icon: "rocket"
 ---
 
-After your first submission, most of what you change never goes near the stores again. Your web layer is fetched fresh on every launch, so pages, logic, styling, and fixes reach every installed app over the air with no build, no review, and no credits. A new binary is only needed when the native layer itself changes, and everything that goes into producing one runs from the Despia dashboard.
+Changing the version in Studio saves it for the next native build. It doesn't publish an update or send a notification to users.
 
-<Info>
-  The heavy setup is already behind you. Your developer accounts are linked, bundle IDs are registered, and the app records exist, so an update is a version bump, a publish, and a submission.
-</Info>
+If your app loads a remotely hosted website, publish eligible web changes through your web host. Users see them when the app loads the updated site, subject to caching. Bundled assets and native settings require a new build. Follow the applicable store rules for every update.
 
 ---
 
@@ -16,16 +14,16 @@ After your first submission, most of what you change never goes near the stores 
 
 | Change | How it ships |
 | :-- | :-- |
-| Pages, styling, copy, features, bug fixes | Over the air, on next launch |
-| Backend, API, and database changes | Over the air, on next launch |
+| Pages, styling, copy and fixes on your remote website | Publish to your web host |
+| Backend, API and database changes | Deploy on your server |
 | App icon or splash screen | Publish a new binary |
 | Enabling or disabling a native capability | Publish a new binary |
 | iOS targets: App Clip, Share Extension, Home Widget | Publish a new binary |
-| Push, in-app purchase, or OAuth configuration | Publish a new binary |
-| Bundle IDs, App Groups, associated domains | Publish a new binary |
+| Native push, in-app purchase or OAuth settings | Publish a new binary |
+| App Groups or associated domains | Publish a new binary |
 | Store listing text, screenshots, keywords | Store console only, no binary |
 
-Most apps publish a new binary once or twice a year. Everything else is a web deploy.
+Keep the existing bundle ID, Android package name and signing setup when updating a published app.
 
 ---
 
@@ -33,41 +31,33 @@ Most apps publish a new binary once or twice a year. Everything else is a web de
 
 <Steps>
   <Step title="Raise the version">
-    Open Settings, Configuration, Versioning and press Big, Medium, or Small. The version has to be higher than every version the stores have already seen, including anything in review or rejected.
+    For a new store release, open **Settings → Configuration → Versioning**. Choose **Big**, **Medium** or **Small** and check the resulting version against the latest release in each store.
   </Step>
-  <Step title="Open Publish and pick a platform">
-    Select iOS or Android. Each platform publishes on its own run, so an update going to both stores means two publishes.
+  <Step title="Open Publish App and pick a platform">
+    Select **Apple iOS** or **Google Android**. For both platforms, start one build for each.
   </Step>
-  <Step title="Press Publish Project">
-    Despia builds the app on its own infrastructure, handling code signing and provisioning. Builds usually take 15 to 30 minutes.
+  <Step title="Press Publish Project once">
+    Studio checks the new request against Build History for your project and platform. The button stays disabled during the check. **iOS build accepted** or **Android build accepted** means the build is in progress. Signing, upload and store processing can still take time.
+
+    If you see **Check Build History**, refresh Build History before trying again. If your build is already in progress, let it finish. If it failed, review the error first. If you still can't confirm whether the build started, contact Support from your project with the platform and time of the request.
   </Step>
-  <Step title="Wait for the build to reach the store">
-    On iOS the signed build is uploaded to App Store Connect automatically and appears in TestFlight after 10 to 30 minutes of processing. On Android the AAB is uploaded to your internal testing track automatically, and an APK is produced alongside it for direct device testing.
+  <Step title="Check delivery">
+    After the build completes, check App Store Connect for the processed iOS build in TestFlight or the internal testing track in Google Play Console for the Android build. If automatic upload fails, check the deployment log before retrying.
   </Step>
   <Step title="Submit for review">
     In App Store Connect, create the new version, attach the processed build, and add What's New text. In the Play Console, promote the internal testing release to production and add release notes. Then submit.
   </Step>
 </Steps>
 
-Second and later reviews are usually faster than the first, typically 24 to 72 hours on iOS and quicker on Android.
-
-<Warning>
-  Changing anything in the editor without publishing has no effect on your users. The stores still hold the previous binary and the new setting exists only in the dashboard. Publishing without raising the version first fails at upload, because neither store accepts a version it has already seen.
-</Warning>
+The confirmation covers the build request. Store processing and review are separate steps, and their timing varies.
 
 ---
 
 ## When the Android upload does not happen automatically
 
-Automatic delivery to internal testing depends on Despia's service account having access to your app in the Play Console. Not every account type supports automated uploads, and the most common cause of a build that never appears is that the service account email was never invited to the app as an admin.
+If Build History shows a completed Android build, check whether Google Play already has that version code. If it does, use that release. If it doesn't and your AAB is available for download, upload the AAB to the internal testing track yourself. This avoids paying for another build.
 
-Nothing is lost when this happens. The AAB is produced either way and is available for download, so there are two ways forward.
-
-**Invite the service account and publish again.** Invite the service account email to the app with admin access, then publish a new build. Every build after that uploads on its own.
-
-**Upload the AAB yourself.** Download the AAB from Despia and add it to the internal testing track in the Play Console by hand. This is the faster route when you only need this one release out, since it skips a second build entirely.
-
-Neither option changes the binary. The AAB is the same file whichever way it reaches the Play Console.
+For future automatic uploads, check the service account's access to your app and testing track in Google Play Console. [Check your Android publishing setup](/deployment/google-android/automatic).
 
 ---
 
@@ -122,9 +112,7 @@ Worth using on any release touching purchases, authentication, or push. A wave o
 
 ## When an update is rejected
 
-The version already live is unaffected. Users keep running the approved binary and nothing is taken down while you fix the problem.
-
-The rejected version number is spent, so raise the version again, publish, and resubmit. Use the reviewer notes field to explain anything non-obvious in the build, particularly a permission that is not visibly tied to app functionality or a capability that needs a test account to exercise. Most rejections come down to setup rather than the runtime.
+Read the store's decision before starting another build. A metadata change or a reply to the reviewer may be enough. If you need a new binary, address the issue and check which version and build numbers the store will accept. Include any test account instructions or permission explanations the reviewer needs.
 
 ---
 

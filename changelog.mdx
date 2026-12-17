@@ -4,6 +4,26 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 17, 2026" description="Smoother app resume and automatic recovery on Android">
+  ## A smoother return to your app on Android
+
+  When someone switches back to your app, Despia Legacy now asks Android to redraw the visible page without reloading it. If the page is still running, users can pick up where they left off, even halfway through typing a message.
+
+  If Android has stopped the process that draws the page, Despia creates a fresh WebView. It can reopen the last eligible page on your domain or fall back to your Start URL. Recovery only reopens eligible HTTPS pages loaded with GET. It skips links with query parameters. Unsaved changes can be lost if the process has stopped.
+
+  Create a fresh Android build to get both improvements. No changes to your web app or project settings are required.
+</Update>
+
+<Update label="December 17, 2026" description="More reliable Storage Vault reads and signing on iOS">
+  ## More reliable Storage Vault reads on iOS
+
+  Storage Vault now returns text containing quotes, line breaks and Unicode characters through your existing callback. The native bridge treats each key as a single name, even when it contains dots, and redacts Vault keys and values from its request logs.
+
+  New iOS builds check Apple's iCloud Key-Value Store permission separately from iCloud containers. This keeps the permission in your app when the provisioning profile authorizes key-value storage alone.
+
+  Before creating a fresh iOS build, check that **iCloud** is enabled for your main App ID in Apple Developer and that your provisioning profile includes the [Key-Value Store entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.ubiquity-kvstore-identifier). Refresh the profile if you changed the capability. [Read the Storage Vault guide](/native-features/storage-vault)
+</Update>
+
 <Update label="December 16, 2026" description="More reliable external links and checkout on Android">
   ## More reliable external links on Android
 

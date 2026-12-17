@@ -1,10 +1,31 @@
 ---
 title: "Consent"
-description: "Forward GDPR and DMA consent choices from your cookie banner to the native AppsFlyer SDK."
+description: "Choose when the native AppsFlyer SDK starts, handle consent changes and check the saved choice on iOS and Android."
 icon: "shield-check"
 ---
 
-Forward the user's cookie-banner choice to the AppsFlyer SDK's consent API for DMA compliance. The values control how AppsFlyer processes the user's data and shares it with ad partners.
+Use **Wait for consent** when your app needs a user decision before AppsFlyer starts. Someone who declines can keep using your app without starting AppsFlyer.
+
+## Choose when AppsFlyer starts
+
+For a fresh installation, the Studio setting determines how AppsFlyer starts.
+
+| Studio setting | Before the first decision | On later launches |
+| --- | --- | --- |
+| Off (default) | The SDK can start before your banner appears. | AppsFlyer starts at launch. In standard builds, send your saved preferences each session. |
+| On | Despia waits for an explicit grant. | Despia reads the choice on the device before startup. Only a saved grant allows automatic startup. |
+
+1. In Studio, open **Settings → Integrations → AppsFlyer**. Configure AppsFlyer and turn on **Wait for consent**.
+2. Connect your consent banner and your app's privacy settings to `set_consent` as shown below.
+3. Create and install a fresh build for each platform. Publishing the web page alone cannot change how an installed app starts.
+
+<Warning>
+  **Updating an existing installation.** If you turn off **Wait for consent** in a later build that still includes AppsFlyer, Despia keeps consent controls active on installations with a saved choice. A user who declined stays opted out until they explicitly grant permission. Keep your consent controls available after the update and check `required` at runtime.
+</Warning>
+
+<Note>
+  The choice applies to this app installation across sign-ins. If your app shares a device between accounts or expires consent, withdraw the old grant before switching accounts or expiring it. A change on your server alone cannot prevent a saved grant from starting the SDK before your web page loads.
+</Note>
 
 ## Installation
 
@@ -51,61 +72,85 @@ Forward the user's cookie-banner choice to the AppsFlyer SDK's consent API for D
 
 ## set\_consent
 
-<Tabs>
-  <Tab title="User Accepted">
-    ```javascript
-    despia("appsflyer://set_consent?is_gdpr=true&has_consent=true")
-    ```
-  </Tab>
-  <Tab title="User Declined">
-    ```javascript
-    despia("appsflyer://set_consent?is_gdpr=true&has_consent=false")
-    ```
-  </Tab>
-  <Tab title="Non-GDPR Region">
-    ```javascript
-    despia("appsflyer://set_consent?is_gdpr=false&has_consent=true")
-    ```
-  </Tab>
-</Tabs>
+Call this from the main page of your configured HTTPS origin or supported local server. If your consent manager displays a banner in an iframe, handle its verified decision in the parent page. Send both parameters exactly once as lowercase `true` or `false`, with no extra parameters.
 
 <ParamField path="is_gdpr" type="boolean" required>
-  Whether the user is subject to GDPR (EU, EEA, and UK users).
+  Whether GDPR applies according to your consent manager. Setting this to `false` does not grant permission.
 </ParamField>
 
 <ParamField path="has_consent" type="boolean" required>
-  The user's choice from your consent banner. On iOS and Android, this flag sets both data usage and ad personalization preferences in AppsFlyer.
+  When `required` is `true`, a grant permits startup or restart. Passing `false` keeps AppsFlyer off or stops a running SDK. In standard builds, this value also sets both AppsFlyer data usage and ad personalization preferences.
 </ParamField>
 
----
+Connect the following function to your consent management platform (CMP). Map its decision to booleans. If you collect separate choices for data usage and ad personalization, send a grant only when the user allows both. The command has one shared switch for those preferences.
 
-## When to call it
+```javascript
+import despia from 'despia-native'
 
-<Steps>
-  <Step title="On every launch, as soon as the choice is known">
-    Consent applies to the current SDK session. If you already have a stored choice, forward it immediately on page load, otherwise forward it the moment the user answers your banner.
-  </Step>
-  <Step title="Before identity and events">
-    Check the user’s choice before calling `set_user_id`, `set_email`, `set_phone`, or `log_event`.
-  </Step>
-  <Step title="Again whenever the user changes their mind">
-    In standard builds, call `set_consent` again whenever the user changes their choice. If they withdraw consent, pass `has_consent=false` and stop sending optional events and identifiers. This command updates consent preferences. It does not prevent the SDK from starting or erase previously collected data.
-  </Step>
-</Steps>
+export function onConsentChanged(isGdpr, allowed) {
+  if (typeof isGdpr !== 'boolean' || typeof allowed !== 'boolean') {
+    throw new TypeError('Expected a region flag and a consent decision')
+  }
+  return despia(
+    `appsflyer://set_consent?is_gdpr=${isGdpr}&has_consent=${allowed}`
+  )
+}
+```
 
----
+- **First choice.** For someone subject to GDPR, call `onConsentChanged(true, true)` on acceptance or `onConsentChanged(true, false)` on refusal. While a choice is pending, keep your app usable and skip optional events and identifiers.
+- **Withdrawal.** Stop sending optional events and identifiers immediately and call the same function with `allowed` set to `false`. This does not recall requests already sent or erase historical data.
+- **New grant.** Call it again with `allowed` set to `true` after a new opt-in. Do not replay events from the period without consent.
+
+When `required` is `false`, standard builds forward preferences for the current session. Send the stored decision on every launch and again whenever it changes. In this mode, `has_consent=false` does not stop the SDK.
+
+## Check the native choice
+
+The promise returned by `set_consent` only indicates command dispatch. In a fresh build, request a snapshot with `consent_status` after a choice or on a later launch. Run one status request at a time.
+
+```javascript
+import despia from 'despia-native'
+
+export async function readAppsFlyerConsent() {
+  const reply = await despia('appsflyer://consent_status', ['appsFlyerConsentStatus'])
+  return reply?.appsFlyerConsentStatus ?? null
+}
+```
+
+For example, after a refusal, the native reply in `window.appsFlyerConsentStatus` looks like this.
+
+```json
+{ "required": true, "choice": "denied", "started": false }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `required` | Whether this installation requires consent. This remains `true` after an update that retains a saved choice. |
+| `choice` | `unknown` while a decision is needed, `granted` after acceptance, `denied` after refusal or withdrawal, or `unmanaged` when `required` is `false`. |
+| `started` | Whether Despia has started the SDK and considers it active. This does not confirm a network request or an attribution match. |
+
+If the helper returns `null`, treat consent as unverified. Check the installed build, AppsFlyer configuration and page origin. On Android, use an up-to-date system WebView with document-start scripts and web message listener support. Keep the rest of your app independent of this check.
+
+## Before you ship
+
+1. Start with a clean test installation. Confirm `required: true`, `choice: "unknown"` and `started: false`. Decline, close and reopen the app, then check for `denied` and `false`.
+2. Grant consent in your app and check for `granted` and `true`. Relaunch to check that the grant survives a restart.
+3. Withdraw consent, confirm `denied` and `false` after relaunch, then grant again. Test your [OneLinks](/analytics/appsflyer/deeplinking) after granting permission. Links opened before startup may be missed and delayed activation can affect deferred matches.
+4. To test an upgrade, decline in a build with **Wait for consent** on. Install a new build with the switch off and AppsFlyer still enabled over the first build. Keep the app data. Check for `required: true`, `choice: "denied"` and `started: false`, then grant consent again.
+5. If you need to verify actual network activity, inspect traffic on a test device during each step. This switch controls the native AppsFlyer integration only. Other SDKs and web trackers have their own controls.
 
 ## iOS: App Tracking Transparency
 
-When enabled, AppsFlyer starts at launch in current Despia Legacy iOS builds. App Tracking Transparency (ATT) can delay the install request that AppsFlyer uses to resolve a deferred link.
+The AppsFlyer choice is separate from Apple's App Tracking Transparency (ATT). The Studio setting does not change when your app requests ATT permission. An AppsFlyer grant cannot override an ATT denial.
 
-- **Automatic prompt at launch.** On iOS 14 or later, if your build includes ATT and permission is still undecided, AppsFlyer waits for the user’s answer or **30 seconds**, whichever comes first. If iOS already has a decision, there’s no wait.
-- **Manual prompt.** If you turn off the launch prompt, AppsFlyer sends the install request without waiting for ATT. If your build includes ATT, you can [request permission later](/native-features/tracking-consent) with `despia("trackingconsent://request")`. The initial request can go out without the advertising identifier (IDFA).
-- **[Strict mode](/analytics/appsflyer/strict-mode).** There’s no ATT prompt or wait. The Strict SDK supports OneLink routing without collecting the IDFA. The `set_consent` command is unavailable in this mode.
+- **Automatic prompt at launch.** On iOS 14 or later, if your build includes ATT and permission is still undecided when AppsFlyer starts, AppsFlyer can wait for the answer or up to **30 seconds** before sending its install request.
+- **Manual prompt.** AppsFlyer does not wait for a manual prompt. If the build includes ATT, you can [request permission later](/native-features/tracking-consent) with `despia("trackingconsent://request")`.
+- **[Strict mode](/analytics/appsflyer/strict-mode).** When `required` is `true`, you can control startup for OneLink routing. Strict mode still excludes IDFA and ATT. When `required` is `false`, Strict mode does not offer `set_consent`.
 
-<Info>
-  In standard builds, `set_consent` forwards the user’s consent choices to AppsFlyer. It cannot grant iOS tracking permission or override a denial.
-</Info>
+If you move from **Strict mode to standard iOS** after a user allowed OneLink routing, Despia reports `required: true`, `choice: "unknown"` and `started: false`. Ask for a new decision covering the broader use before sending a grant. Do not automatically reuse the earlier routing permission. A saved refusal stays in effect.
+
+When `required` is `true`, Despia disables SKAdNetwork inside the AppsFlyer SDK on iOS, including after a grant. [AppsFlyer's stop API](https://dev.appsflyer.com/hc/docs/ios-sdk-reference-appsflyerlib#isstopped) otherwise allows some SKAdNetwork requests to continue.
+
+**Keep Wait for consent enabled on future iOS builds** if you want to exclude Apple's automatic postback copies. Apple can send copies of ad attribution results to AppsFlyer independently of the SDK. Despia omits the SKAdNetwork and AdAttributionKit copy destinations from iOS cloud builds with **Wait for consent** or **Strict mode** enabled. Turning the switch off in a later standard build restores those destinations, even on installations where a saved refusal still prevents SDK startup.
 
 ---
 

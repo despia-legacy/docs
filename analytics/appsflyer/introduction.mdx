@@ -4,7 +4,7 @@ description: "Native AppsFlyer attribution, deep linking, events, identity, cons
 icon: "circle-info"
 ---
 
-Despia embeds the native AppsFlyer SDK in your iOS and Android builds and manages its entire lifecycle for you: initialization at launch, session tracking on every foreground, attribution resolution, deep link handling, and local caching. Your web layer never touches the SDK directly. It reads injected variables and sends commands through the `appsflyer://` scheme.
+Despia integrates AppsFlyer into iOS and Android builds. Your web app reads attribution results and sends commands through the `appsflyer://` scheme.
 
 <Info>
   Enable AppsFlyer for your app and add your AppsFlyer Dev Key (plus your Apple App ID on iOS) to your project configuration, then rebuild. No data flows until the SDK is enabled and the app is rebuilt.
@@ -57,7 +57,7 @@ Despia embeds the native AppsFlyer SDK in your iOS and Android builds and manage
 
 ## How it works
 
-Despia starts the native AppsFlyer SDK at launch and starts a new session when the app returns to the foreground. In standard builds, Despia caches attribution data on the device and makes it available to your page when AppsFlyer responds.
+By default, AppsFlyer starts at launch. Turn on [Wait for consent](/analytics/appsflyer/consent) before building to delay startup until your app sends a grant. Despia remembers that choice on the device. In standard builds, once the SDK starts, Despia can cache attribution data and deliver it to your page.
 
 ```javascript
 despia.appsFlyerAttribution  // full attribution object, null until first resolution
@@ -65,9 +65,9 @@ despia.appsFlyerReferrer     // e.g. "tiktok_ad", "facebook_organic", "organic"
 despia.appsFlyerUID          // unique AppsFlyer device ID
 ```
 
-Commands fired from your web layer using `despia("appsflyer://...")` are intercepted natively and forwarded to AppsFlyer in real time. AppsFlyer then postbacks to your connected partners (Meta, TikTok, Google) based on your dashboard configuration. Emails and phone numbers are hashed with SHA256 on the device before transmission, so raw PII never leaves the app.
+In standard builds, send identity and event commands only after consent. AppsFlyer can forward events to connected partners according to your dashboard configuration. Keep sensitive information out of event values and links.
 
-When a user arrives through a OneLink, an ad click or a creator's affiliate link, the native layer resolves it and delivers the click's metadata (the product, creator, invite code, or offer you attached to the link) to your web app through the `window.onAppsFlyerDeepLink` callback. This works even for a brand-new user who installs from the store first: AppsFlyer stores the click server-side and delivers it on that first launch (deferred deep linking). Your app reads the payload and decides what to do with it, redirect, fetch, or render the right content in place. Put anything a fresh install must receive into `deep_link_sub1` through `deep_link_sub10`, the fields AppsFlyer guarantees on deferred resolution.
+When AppsFlyer resolves a link, Despia delivers its metadata to `window.onAppsFlyerDeepLink`. Use `deep_link_value` and `deep_link_sub1` through `deep_link_sub10` to choose a destination. Keep your normal first screen available if consent is pending or AppsFlyer finds no match.
 
 <Info>
   In a standard iOS build, an automatic App Tracking Transparency (ATT) prompt at launch can [delay the install request for up to 30 seconds](/analytics/appsflyer/consent#ios-app-tracking-transparency). A manual prompt adds no wait. With AppsFlyer enabled and **Remove Tracking Declaration** on, new iOS builds use [Strict mode](/analytics/appsflyer/strict-mode) for OneLink routing without an ATT prompt or IDFA collection.
@@ -103,7 +103,7 @@ When a user arrives through a OneLink, an ad click or a creator's affiliate link
   </Card>
 
   <Card title="Consent" icon="shield-check" href="/analytics/appsflyer/consent">
-    Forward GDPR and DMA consent choices from your cookie banner to the native SDK.
+Wait for a decision before starting AppsFlyer, check the saved choice and handle withdrawal.
   </Card>
 
   <Card title="Testing" icon="flask" href="/analytics/appsflyer/testing">
@@ -117,7 +117,7 @@ When a user arrives through a OneLink, an ad click or a creator's affiliate link
 
 <Steps>
   <Step title="Enable AppsFlyer for your app">
-    Add your AppsFlyer Dev Key (and Apple App ID on iOS) to your project configuration and rebuild. The SDK, session tracking, and attribution injection activate automatically.
+Add your AppsFlyer Dev Key (and Apple App ID on iOS). If you enable **Wait for consent**, wire up [consent handling](/analytics/appsflyer/consent) before testing. Create a fresh native build and use the examples below after permission is granted in a standard build.
   </Step>
   <Step title="Read the referrer">
     ```javascript

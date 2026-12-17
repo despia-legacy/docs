@@ -1,6 +1,37 @@
 ---
 title: "Notification Sounds"
+description: "Bundle custom WAV sounds in Despia V3 cloud builds and select each sound in OneSignal."
 icon: "music"
-hidden: true
 ---
 
+You can give different push notifications different sounds. For example, use a chime for reminders and keep the default sound for ordinary messages. Despia Support adds the audio to your V3 project. You choose which notifications use it in [OneSignal](/native-features/onesignal/introduction).
+
+## Add sounds to your project
+
+1. Choose **1 to 16 files per batch**, each **under 30 seconds** and **up to 6 MiB**. Use 16-bit Linear PCM WAV or send compatible CAF files for assisted conversion. Give each sound a unique name using 1 to 48 lowercase letters, numbers or underscores, such as `chime.caf`.
+2. Sign in to Studio, open **Customer Support** in your project and share the project link and files. If chat won't accept CAF, share download links with Support. Confirm that you have permission to distribute the audio and agree to hosting the prepared files at **publicly accessible URLs**. Keep private recordings out of your app assets.
+3. Support checks each file and prepares the WAVs for your project. For example, `chime.caf` becomes `sound_chime.wav`. The `sound_` prefix helps keep the audio in optimized Android builds. Changing the extension alone won't convert the file.
+4. Wait for Support to confirm the final filenames. [Create and install a fresh build](/editor/publishing-an-update) for each platform you use. Both builds include the same WAVs. Once saved to your project, the sounds carry into later cloud builds without another conversion. Existing installations need the update to play them.
+
+## Select a sound in OneSignal
+
+**iOS.** Enter the exact filename, including the extension, in the notification's sound field. For the OneSignal API, set `ios_sound` to `sound_chime.wav`.
+
+**Android.** In OneSignal, open **Settings → Push & in-app setup → Android Notification Channels**. Create a group and a channel, set importance to **High**, choose **Custom** sound and enter `sound_chime` without the extension. Select this channel when sending the notification. For the API, use the channel ID from OneSignal in `android_channel_id`. Create a separate channel for each distinct sound.
+
+For a reminder sent to both platforms, add these fields to your existing OneSignal request on your server. Replace the placeholder with your OneSignal channel ID.
+
+```json
+{
+  "ios_sound": "sound_chime.wav",
+  "android_channel_id": "YOUR_ONESIGNAL_CHANNEL_ID"
+}
+```
+
+Leave your normal messages on their existing settings. A custom push sound plays once per notification when device settings permit it. Adding a sound doesn't create a continuously ringing incoming call or add answer and decline controls.
+
+## Test on a device
+
+Send a test push to the updated app with the app in the background. If you hear the default sound, compare the filename and channel against the names Support confirmed. If you hear nothing, check notification permission, sound settings, Focus or Do Not Disturb, and the Android channel's settings. Android users can change a channel's sound. To test a different app-defined sound on Android 8 and later, create a new channel and select it for the test.
+
+See [OneSignal's notification sound guide](https://documentation.onesignal.com/docs/en/notification-sounds) and [Android notification channels](https://developer.android.com/develop/ui/views/notifications/channels).

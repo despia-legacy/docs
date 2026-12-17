@@ -74,7 +74,7 @@ Forward the user's cookie-banner choice to the AppsFlyer SDK's consent API for D
 </ParamField>
 
 <ParamField path="has_consent" type="boolean" required>
-  The user's choice from your consent banner. On iOS this single flag drives both AppsFlyer consent dimensions: data usage and ads personalization.
+  The user's choice from your consent banner. On iOS and Android, this flag sets both data usage and ad personalization preferences in AppsFlyer.
 </ParamField>
 
 ---
@@ -86,10 +86,10 @@ Forward the user's cookie-banner choice to the AppsFlyer SDK's consent API for D
     Consent applies to the current SDK session. If you already have a stored choice, forward it immediately on page load, otherwise forward it the moment the user answers your banner.
   </Step>
   <Step title="Before identity and events">
-    Send consent before `set_user_id`, `set_email`, `set_phone`, and any `log_event` calls so nothing is processed against the user's choice.
+    Check the user’s choice before calling `set_user_id`, `set_email`, `set_phone`, or `log_event`.
   </Step>
   <Step title="Again whenever the user changes their mind">
-    If the user updates their preference in your settings screen, call `set_consent` again with the new values.
+    In standard builds, call `set_consent` again whenever the user changes their choice. If they withdraw consent, pass `has_consent=false` and stop sending optional events and identifiers. This command updates consent preferences. It does not prevent the SDK from starting or erase previously collected data.
   </Step>
 </Steps>
 

@@ -540,7 +540,14 @@
       "perplexity",
       "mcp",
       "cursor",
-      "vscode"
+      "vscode",
+      "grok",
+      "aistudio",
+      "devin",
+      "windsurf",
+      "add-mcp",
+      "devin-mcp",
+      "download-pdf"
     ]
   },
   "footer": {

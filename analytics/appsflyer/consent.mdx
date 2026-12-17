@@ -148,7 +148,9 @@ The AppsFlyer choice is separate from Apple's App Tracking Transparency (ATT). T
 
 If you move from **Strict mode to standard iOS** after a user allowed OneLink routing, Despia reports `required: true`, `choice: "unknown"` and `started: false`. Ask for a new decision covering the broader use before sending a grant. Do not automatically reuse the earlier routing permission. A saved refusal stays in effect.
 
-When `required` is `true`, Despia disables AppsFlyer's SKAdNetwork integration on iOS, including after a grant. [AppsFlyer's stop API](https://dev.appsflyer.com/hc/docs/ios-sdk-reference-appsflyerlib#isstopped) otherwise allows some SKAdNetwork requests to continue.
+When `required` is `true`, Despia disables SKAdNetwork inside the AppsFlyer SDK on iOS, including after a grant. [AppsFlyer's stop API](https://dev.appsflyer.com/hc/docs/ios-sdk-reference-appsflyerlib#isstopped) otherwise allows some SKAdNetwork requests to continue.
+
+**Keep Wait for consent enabled on future iOS builds** if you want to exclude Apple's automatic postback copies. Apple can send copies of ad attribution results to AppsFlyer independently of the SDK. Despia omits the SKAdNetwork and AdAttributionKit copy destinations from iOS cloud builds with **Wait for consent** or **Strict mode** enabled. Turning the switch off in a later standard build restores those destinations, even on installations where a saved refusal still prevents SDK startup.
 
 ---
 

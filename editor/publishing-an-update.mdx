@@ -110,6 +110,18 @@ Worth using on any release touching purchases, authentication, or push. A wave o
 
 ---
 
+## Retrying a free test build
+
+Despia V3 shares one free test build across iOS and Android for each eligible project. When the build service confirms that a free attempt failed, Studio makes it available again. A successful free build uses the allowance.
+
+1. Open **Publish App → Build History** and refresh. If a build is still running, let it finish.
+2. Open the failed build and correct the first error. If Apple requests an agreement, ask the Account Holder to check the [Apple Developer account](https://developer.apple.com/account/) before retrying.
+3. Return to the same project and check the cost before you start another build. If Studio still asks you to pay for a retry you expected to be free, stop and open **Customer Support** in the editor.
+
+This applies to failed free builds. A cancelled build, a timeout or a store rejection after a successful build follows a different process. A licensed deployment uses the licence’s normal build terms.
+
+---
+
 ## When an update is rejected
 
 Read the store's decision before starting another build. A metadata change or a reply to the reviewer may be enough. If you need a new binary, address the issue and check which version and build numbers the store will accept. Include any test account instructions or permission explanations the reviewer needs.

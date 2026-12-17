@@ -4,6 +4,16 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 18, 2026" description="Cloud build recovery in Despia V3">
+  ## Retry a failed free build
+
+  If your free iOS or Android test build fails, Studio automatically restores the project’s free attempt once the build service confirms the failure. This works again if the retry fails.
+
+  Refresh **Build History** and correct the reported error before you retry. If Studio still asks for credits, pause and [check the retry steps](/editor/publishing-an-update#retrying-a-free-test-build).
+
+  iOS signing also stops at the original provisioning error and keeps your team’s distribution certificates in place.
+</Update>
+
 <Update label="December 18, 2026" description="Simpler iOS build preparation in Despia V3">
   ## iOS builds check Firebase push settings
 

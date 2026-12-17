@@ -59,18 +59,31 @@ Track and retrieve a user's real-time location using the device's native GPS. Su
 
 ### Location permissions in Despia Legacy V3
 
-Open **App → Settings → Usage Descriptions** and fill in the location fields your app uses. Then create a fresh build for each platform you ship.
+Open **Settings → Configuration → Usage Descriptions**. Find **Precise Location (Android)** just below **Location While Using**. Save your changes and create a fresh Android build. The Android field has no effect on iOS.
 
 | Your app needs | Studio settings |
 | --- | --- |
-| No location access | Clear **Location While Using**, **Always-On Location**, and **Background Location**. Turn off the **Background Location** add-on. |
-| Approximate location on Android | Fill in **Location While Using**. Clear **Always-On Location** and **Background Location**, and turn off the **Background Location** add-on. Android declares approximate location only. On iOS, users control whether to share precise location. |
-| Precise location on Android, while the app is open | Fill in **Location While Using** and **Always-On Location**. Keep the **Background Location** field empty and the add-on off. Android can ask for precise location, and Android 12 or later can still grant approximate access. The **Always-On Location** field alone grants foreground access on both platforms. |
-| Background location | Fill in **Location While Using** and **Background Location**. Turn on the **Background Location** add-on. |
+| No location access | Clear **Location While Using**, **Precise Location (Android)**, **Always-On Location** and **Background Location**. Turn off the **Background Location** add-on and check **Local Network** below. |
+| Approximate location on Android | Fill in **Location While Using**. Leave the other location descriptions and **Local Network** empty. Turn off the **Background Location** add-on. |
+| Precise foreground location on Android | Explain why your app needs accuracy in **Precise Location (Android)**. Leave **Always-On Location** and **Background Location** empty and the background add-on off. If you also need foreground access on iOS, fill in **Location While Using**. |
+| Background location | Fill in **Location While Using** and **Background Location**. Turn on the **Background Location** add-on. The Android precision field alone does not enable background access. |
 
-Leave **Local Network** empty for an approximate-only Android build. Despia's Nearby feature needs precise location on Android 10 and 11 when **Local Network** is configured.
+For example, a map app could enter “Show your position on the trail while the map is open.” A nonempty **Precise Location (Android)** field adds both `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` to the Android manifest. Android controls the system prompt. On [Android 12 and later](https://developer.android.com/develop/sensors-and-location/location/permissions/runtime), someone can still choose approximate access. Test both choices, and provide an alternative such as manual map selection if permission is denied.
 
-If an existing Android app relies on precise foreground location, check that **Always-On Location** is filled in before rebuilding. The new build uses the saved combination of fields.
+**Existing projects.** A blank **Precise Location (Android)** field keeps the previous rules. If you already use **Always-On Location** for precise foreground access, you can keep it. If your iOS app does not need that description, move the Android reason into **Precise Location (Android)** and clear **Always-On Location**. Keep any descriptions needed for iOS and rebuild iOS if you change them.
+
+**Nearby devices.** Despia’s Nearby feature requires precise location on Android 10 and 11 when **Local Network** is configured. Review this setting before shipping an approximate-only build.
+
+### Check the Android build from your web app
+
+In a new Android build, use this check after the page loads to see whether the installed app declares precise location.
+
+```javascript
+const declaresFineLocation =
+  window.permissions?.includes('android_fine_location') === true
+```
+
+The existing `location_when_in_use` key covers foreground location at either precision. The new key reflects the permissions Android reports for the installed app. It cannot tell you whether the user granted precise access. Older builds may lack this key even when they declare precise location.
 
 ### Background tracking
 

@@ -4,12 +4,12 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
-<Update label="December 17, 2026" description="Independent foreground precision on Android">
-  ## Choose precise location for Android independently
+<Update label="December 17, 2026" description="Precise location controls on iOS and Android">
+  ## Request precise location when it matters
 
-  Apps that show a live route or pinpoint a pickup can now request precise foreground location on Android without changing iOS settings or enabling background access. Fill in **Precise Location (Android)** under **Usage Descriptions** and create a fresh Android build.
+  Let someone browse a map with approximate location and ask for more precision when they choose a pickup point. Configure **Precise Location (Android)** and **Temporary Precise Location (iOS)** independently under **Usage Descriptions**. Neither field enables background access.
 
-  Leave the field blank to keep your current settings. Android users retain control over the access they grant. [Choose your location permissions](/native-features/gps-location#location-permissions-in-despia-legacy-v3)
+  Create fresh builds and use `preciselocation://status` to check accuracy permission or `preciselocation://request` when the user asks for precision. On iOS 14 and later, temporary precision requires existing location permission. Leave the new fields blank to keep your previous configuration. [Set up precise location](/native-features/gps-location#location-permissions-in-despia-legacy-v3)
 </Update>
 
 <Update label="December 17, 2026" description="AppsFlyer consent controls on iOS and Android">

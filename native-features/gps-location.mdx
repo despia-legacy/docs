@@ -59,31 +59,84 @@ Track and retrieve a user's real-time location using the device's native GPS. Su
 
 ### Location permissions in Despia Legacy V3
 
-Open **Settings → Configuration → Usage Descriptions**. Find **Precise Location (Android)** just below **Location While Using**. Save your changes and create a fresh Android build. The Android field has no effect on iOS.
+Open **Settings → Configuration → Usage Descriptions**. Choose the location descriptions for each platform. Save and create a fresh native build for each platform you changed. Existing installations need the update before they can use new settings and commands.
 
 | Your app needs | Studio settings |
 | --- | --- |
-| No location access | Clear **Location While Using**, **Precise Location (Android)**, **Always-On Location** and **Background Location**. Turn off the **Background Location** add-on and check **Local Network** below. |
-| Approximate location on Android | Fill in **Location While Using**. Leave the other location descriptions and **Local Network** empty. Turn off the **Background Location** add-on. |
+| No location access | Clear **Location While Using**, **Temporary Precise Location (iOS)**, **Precise Location (Android)**, **Always-On Location** and **Background Location**. Turn off the **Background Location** add-on and check **Local Network** below. |
+| Approximate location on Android | Fill in **Location While Using**. Clear **Precise Location (Android)**, **Always-On Location**, **Background Location** and **Local Network**. Turn off the **Background Location** add-on. |
 | Precise foreground location on Android | Explain why your app needs accuracy in **Precise Location (Android)**. Leave **Always-On Location** and **Background Location** empty and the background add-on off. If you also need foreground access on iOS, fill in **Location While Using**. |
+| Temporary full accuracy on iOS 14 and later | Fill in **Location While Using** and **Temporary Precise Location (iOS)**. Request temporary precision from your app only when a feature needs it. |
 | Background location | Fill in **Location While Using** and **Background Location**. Turn on the **Background Location** add-on. The Android precision field alone does not enable background access. |
+
+The Android precision field has no effect on iOS, and the iOS temporary precision field has no effect on Android. You can enable both for the same project.
 
 For example, a map app could enter “Show your position on the trail while the map is open.” A nonempty **Precise Location (Android)** field adds both `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` to the Android manifest. Android controls the system prompt. On [Android 12 and later](https://developer.android.com/develop/sensors-and-location/location/permissions/runtime), someone can still choose approximate access. Test both choices, and provide an alternative such as manual map selection if permission is denied.
 
-**Existing projects.** A blank **Precise Location (Android)** field keeps the previous rules. If you already use **Always-On Location** for precise foreground access, you can keep it. If your iOS app does not need that description, move the Android reason into **Precise Location (Android)** and clear **Always-On Location**. Keep any descriptions needed for iOS and rebuild iOS if you change them.
+For existing projects, a blank **Precise Location (Android)** field keeps the previous rules. If you already use **Always-On Location** for precise foreground access, you can keep it. If your iOS app does not need that description, move the Android reason into **Precise Location (Android)** and clear **Always-On Location**. Keep any descriptions needed for iOS and rebuild iOS if you change them.
 
-**Nearby devices.** Despia’s Nearby feature requires precise location on Android 10 and 11 when **Local Network** is configured. Review this setting before shipping an approximate-only build.
+Despia’s Nearby feature requires precise location on Android 10 and 11 when **Local Network** is configured. Review this setting before shipping an approximate-only build.
 
-### Check the Android build from your web app
+### Temporary precision on iOS
 
-In a new Android build, use this check after the page loads to see whether the installed app declares precise location.
+Write a specific reason in **Temporary Precise Location (iOS)**, for example “Pinpoint your pickup entrance so your driver can find you.” Despia adds this text to [Apple’s temporary location usage dictionary](https://developer.apple.com/documentation/bundleresources/information-property-list/nslocationtemporaryusagedescriptiondictionary) under `DespiaPreciseLocation`. Keep **Location While Using** filled in.
+
+First request ordinary foreground location when a user chooses a feature that needs it. A [single location read](#read-a-single-location) can prompt for this permission. If iOS grants reduced accuracy, you can offer a **Use precise location** button. iOS decides whether to show a prompt and when temporary access ends. Recheck before relying on it again.
+
+### Check or request precise location
+
+Use `preciselocation://status` to check access without showing a prompt. Call `preciselocation://request` directly from a tap, click or keyboard activation on the app’s trusted main page while the app is active. Check the status before offering a button so the handler can send the request immediately. Neither command reads coordinates, starts tracking or asks for background access. Android can request foreground location directly. On iOS the user must already have authorized location access.
+
+```javascript
+import despia from 'despia-native'
+
+export async function checkPrecision() {
+  const result = await despia('preciselocation://status', ['preciseLocationResult'])
+  return result?.preciseLocationResult ?? null
+}
+
+// Connect this handler to the "Use precise location" button.
+export async function onPreciseLocationTap() {
+  const result = await despia('preciselocation://request', ['preciseLocationResult'])
+  return result?.preciseLocationResult ?? null
+}
+```
+
+Both commands return a snapshot in `window.preciseLocationResult`. For example, a device with approximate access may report the following.
+
+```json
+{ "status": "reduced", "canRequest": true }
+```
+
+Use `canRequest` to decide whether to offer a request button. On iOS this requires reduced accuracy, an active app and a configured temporary purpose. On Android, this value may remain `true` after a refusal. The OS may suppress a prompt even if `canRequest` is `true`.
+
+Wait for one command to finish before sending the next. If the SDK times out, the helpers return `null`. Keep a manual alternative available and check the installed build and page origin. If a permission dialog was still open, check status again after the user answers.
+
+| Status | Next step |
+| --- | --- |
+| `full` | Read a location when needed. Full permission cannot guarantee the quality of a GPS fix. |
+| `reduced` | Use the approximate result or offer to request precision if `canRequest` is true. |
+| `notDetermined` | Request normal location access on iOS first. On Android, this means the app has no foreground grant and this precision API has no recorded decision yet. |
+| `denied`, `restricted` | Respect the decision. Continue with manual input or another fallback. |
+| `notConfigured` | Check the usage descriptions and installed build. An approximate-only Android build reports this for both commands. On iOS, you can still check existing accuracy with **Location While Using** alone. |
+| `unsupported` | Use the platform's available location access without requesting a precision upgrade. |
+| `busy`, `inactive`, `error` | Finish the current request or return to the foreground. Let the user retry when ready. |
+
+Test on a device by first choosing approximate location, then requesting precision from the button. Check again after reopening the app and after changing permission in system settings. On Android 12 and later, [switching to approximate access can restart the app](https://developer.android.com/develop/sensors-and-location/location/permissions/runtime).
+
+### Check what the installed build supports
+
+After the page loads, use these flags to check whether your build includes the Android permission or the iOS temporary accuracy configuration.
 
 ```javascript
 const declaresFineLocation =
   window.permissions?.includes('android_fine_location') === true
+
+const supportsTemporaryPrecision =
+  window.permissions?.includes('ios_precise_location') === true
 ```
 
-The existing `location_when_in_use` key covers foreground location at either precision. The new key reflects the permissions Android reports for the installed app. It cannot tell you whether the user granted precise access. Older builds may lack this key even when they declare precise location.
+On Android, the existing `location_when_in_use` key covers foreground location at either precision. The new keys indicate build capabilities only. Use `preciselocation://status` to check the user's current permission. Older builds may lack these keys.
 
 ### Background tracking
 
@@ -197,9 +250,9 @@ const isDespia = navigator.userAgent.toLowerCase().includes('despia')
 
 if (isDespia) {
     const data = await despia('location://simple', ['locationSession'])
-    const fix  = data.locationSession[0]
+    const fix = data?.locationSession?.[0]
 
-    console.log(fix.latitude, fix.longitude)
+    if (fix) console.log(fix.latitude, fix.longitude)
 }
 ```
 

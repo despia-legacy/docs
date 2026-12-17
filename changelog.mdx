@@ -4,6 +4,14 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 18, 2026" description="App Store preparation in Despia V3">
+  ## Automatic privacy manifests for iOS builds
+
+  New Despia V3 iOS builds now include an app-level `PrivacyInfo.xcprivacy` file. It tells Apple why the runtime uses preferences, local file metadata and elapsed time. If your app includes the image widget or share extension, each gets its own manifest too.
+
+  [Create a fresh iOS build](/editor/publishing-an-update#publishing-the-update) to include these declarations. No new Studio settings or RevenueCat changes are needed. Complete [Apple’s App Privacy questionnaire](https://developer.apple.com/app-store/app-privacy-details/) separately based on the data your app and its services collect.
+</Update>
+
 <Update label="December 17, 2026" description="Build confirmation in Despia Studio">
   ## See when your build starts
 

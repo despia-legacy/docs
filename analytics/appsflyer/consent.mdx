@@ -97,10 +97,14 @@ Forward the user's cookie-banner choice to the AppsFlyer SDK's consent API for D
 
 ## iOS: App Tracking Transparency
 
-Consent and ATT are separate layers, and Despia handles the second one for you. On iOS the AppsFlyer SDK waits up to 60 seconds for the user to answer the ATT prompt before finalizing install attribution. If the user denies ATT, AppsFlyer operates without the IDFA regardless of what you pass in `set_consent`.
+When enabled, AppsFlyer starts at launch in current Despia Legacy iOS builds. App Tracking Transparency (ATT) can delay the install request that AppsFlyer uses to resolve a deferred link.
+
+- **Automatic prompt at launch.** On iOS 14 or later, if your build includes ATT and permission is still undecided, AppsFlyer waits for the user’s answer or **30 seconds**, whichever comes first. If iOS already has a decision, there’s no wait.
+- **Manual prompt.** If you turn off the launch prompt, AppsFlyer sends the install request without waiting for ATT. If your build includes ATT, you can [request permission later](/native-features/tracking-consent) with `despia("trackingconsent://request")`. The initial request can go out without the advertising identifier (IDFA).
+- **[Strict mode](/analytics/appsflyer/strict-mode).** There’s no ATT prompt or wait. The Strict SDK supports OneLink routing without collecting the IDFA. The `set_consent` command is unavailable in this mode.
 
 <Info>
-  `set_consent` is about privacy regulation (GDPR and DMA). ATT is about the device identifier. You need both to be in order. Despia manages the ATT flow natively, your web layer only supplies `set_consent`.
+  In standard builds, `set_consent` forwards the user’s consent choices to AppsFlyer. It cannot grant iOS tracking permission or override a denial.
 </Info>
 
 ---

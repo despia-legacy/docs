@@ -57,7 +57,7 @@ Despia embeds the native AppsFlyer SDK in your iOS and Android builds and manage
 
 ## How it works
 
-Despia activates the native AppsFlyer SDK at app launch and starts a new session every time the app returns to the foreground. Attribution data is resolved natively, cached on the device, and injected into your web layer on every page load, with no setup, no requests, and no waiting:
+Despia starts the native AppsFlyer SDK at launch and starts a new session when the app returns to the foreground. In standard builds, Despia caches attribution data on the device and makes it available to your page when AppsFlyer responds.
 
 ```javascript
 despia.appsFlyerAttribution  // full attribution object, null until first resolution
@@ -70,7 +70,7 @@ Commands fired from your web layer using `despia("appsflyer://...")` are interce
 When a user arrives through a OneLink, an ad click or a creator's affiliate link, the native layer resolves it and delivers the click's metadata (the product, creator, invite code, or offer you attached to the link) to your web app through the `window.onAppsFlyerDeepLink` callback. This works even for a brand-new user who installs from the store first: AppsFlyer stores the click server-side and delivers it on that first launch (deferred deep linking). Your app reads the payload and decides what to do with it, redirect, fetch, or render the right content in place. Put anything a fresh install must receive into `deep_link_sub1` through `deep_link_sub10`, the fields AppsFlyer guarantees on deferred resolution.
 
 <Info>
-  When App Tracking Transparency is enabled on a standard iOS build, AppsFlyer can wait up to 60 seconds for a response before finalizing install attribution. [Strict mode on iOS](/analytics/appsflyer/strict-mode) is selected automatically for new iOS builds when AppsFlyer is enabled and **Remove Tracking Declaration** is on. It provides Unified Deep Linking without an ATT prompt or IDFA collection.
+  In a standard iOS build, an automatic App Tracking Transparency (ATT) prompt at launch can [delay the install request for up to 30 seconds](/analytics/appsflyer/consent#ios-app-tracking-transparency). A manual prompt adds no wait. With AppsFlyer enabled and **Remove Tracking Declaration** on, new iOS builds use [Strict mode](/analytics/appsflyer/strict-mode) for OneLink routing without an ATT prompt or IDFA collection.
 </Info>
 
 ---

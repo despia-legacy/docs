@@ -206,7 +206,7 @@ function installDeepLinkHandler(handle) {
 | Organic install, no link | The callback does not fire. `despia.appsFlyerReferrer` is `"organic"`. |
 
 <Info>
-  In a standard iOS build with App Tracking Transparency enabled, AppsFlyer can wait up to 60 seconds for a response before resolving a deferred link. Keep your callback registered after the first page renders. Strict mode runs without that ATT prompt.
+  On iOS, an [automatic ATT prompt at launch](/analytics/appsflyer/consent#ios-app-tracking-transparency) can delay the install request by up to 30 seconds. Manual prompts and Strict mode skip this wait. Network and matching time can vary, so keep your callback registered after the first page renders.
 </Info>
 
 ---

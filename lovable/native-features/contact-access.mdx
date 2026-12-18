@@ -1,15 +1,18 @@
 ---
 title: "Contact Access"
-icon: "user-large"
-description: "Let users add someone from their phone's contacts in your Lovable app."
+description: "Lovable guide. Read names, phone numbers, and email addresses from the user's device."
 ---
 
-Add a Contacts usage description in the Despia Editor, then rebuild your app. Copy the prompt below into Lovable. [SDK example and return values](/native-features/contact-access#read-contact-records)
+Read names, phone numbers, and email addresses from the user's device.
 
-<Card title="Lovable Prompt" icon="sparkles">
-  Add an **Add from contacts** button to my app. Install `despia-native` and import it with `import despia from 'despia-native'`.
+[Open the current Contact Access implementation guide](/native-features/contact-access)
 
-  1. Show the button when `despia.contactsReadAvailable === true`. When I tap it, request permission with `despia('requestcontactpermission://')`.
-  2. After I've answered the prompt, set `window.onContactsRead` and call `despia('contacts://read?scope=limited&fields=displayName,phones')` on iOS 18 and later. Use `scope=authorized` on Android.
-  3. Use the `contacts` array from the callback to show the names and phone numbers. Let me enter them by hand on older builds, in the browser, or if I don't grant permission.
-</Card>
+## Paste into Lovable
+
+> Let the user choose a contact for an invitation. Use the Despia MCP and follow https://setup.despia.com/native-features/contact-access for the exact integration. Work in the existing web project. Keep the browser usable and flag any provider or native build settings I need to change.
+
+## Check the result
+
+Cancel first. Only the chosen contact should populate the form.
+
+[All Lovable tasks](/lovable/features) · [When to rebuild](/best-practices/updates/overview)

@@ -1,17 +1,18 @@
 ---
-title: "OneSignal"
-icon: "bell-ring"
-description: "Send OneSignal push notifications to signed-in users in your Lovable app."
+title: "OneSignal push notifications"
+description: "Lovable guide. Send targeted push notifications with native OneSignal and verify the signed-in user."
 ---
 
-Set up OneSignal on iOS and Android, add your App ID in Despia, and rebuild. Once your test build is installed, copy the prompt below into Lovable. [OneSignal setup guide](/native-features/onesignal/introduction#onesignal-and-despia-setup)
+Send targeted push notifications with native OneSignal and verify the signed-in user.
 
-<Card title="Lovable Prompt" icon="sparkles">
-  Connect the signed-in user in my app to OneSignal. Install `despia-native` and import it with `import despia from 'despia-native'`.
+[Open the current OneSignal push notifications implementation guide](/native-features/onesignal/introduction)
 
-  1. Add a backend endpoint that checks the user's Lovable Cloud session, uses that account's ID, and returns a short-lived OneSignal JWT. Keep the signing key on the backend.
-  2. After the user signs in, check `despia.oneSignalIdentityAvailable === true`. Set `window.oneSignalEvent`, fetch the token and user ID from my backend, and call `despia('onesignal://login?...')` with `user_id` and `jwt`.
-  3. On `jwtInvalidated`, fetch a new token and use `onesignal://updatejwt` with the `session_id` from that callback. On sign-out, call `despia('onesignal://logout')` and wait for the logout callback before navigating.
-</Card>
+## Paste into Lovable
 
-Test signed login in your new build first. Turn on Token Identity Verification in OneSignal once every app using that App ID supports signed login. [Code example and callback reference](/native-features/onesignal/reference#jwt-verified-identity)
+> Connect OneSignal to the signed-in user and unlink on logout. Use the Despia MCP and follow https://setup.despia.com/native-features/onesignal/introduction for the exact integration. Work in the existing web project. Keep the browser usable and flag any provider or native build settings I need to change.
+
+## Check the result
+
+On a test device, switch accounts. A message for the old account must not reach the new one.
+
+[All Lovable tasks](/lovable/features) · [When to rebuild](/best-practices/updates/overview)

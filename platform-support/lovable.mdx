@@ -1,131 +1,79 @@
 ---
 title: "Despia for Lovable"
-description: "Ship your Lovable app to the App Store and Google Play with native billing, push notifications, attribution, and offline support built in."
+description: "Compare Despia with Lovable’s built-in mobile apps for web updates, push notifications, subscriptions, widgets and offline use."
 icon: "code"
 ---
 
-You built your app in Lovable. Despia gets it into the App Store and Google Play, with native billing, push notifications, install attribution, and offline support all included, no plugins required.
+## One Lovable project, one set of screens
 
----
+A customer tells you the keyboard covers **Book now**. You fix the layout in Lovable and publish the website. When the Despia app loads that update, the fix is on iPhone and Android too. **No new binary, store review or customer download for that layout fix.**
 
-## In-app purchases, built in
+[Connect Despia MCP](/lovable/connect-mcp) · [Use your own domain](/lovable/ownership) · [Build your first app](/lovable/how-it-works) · [Browse native features](/lovable/features)
 
-This is the most important difference for most apps. Lovable's Capacitor export does not include native billing. If your app sells digital content, subscriptions, premium features, one-time purchases, you cannot use Stripe inside a native app. Apple and Google require their own billing systems and will reject apps that try to route around them.
+## Where Despia saves a release cycle
 
-Despia includes RevenueCat as a first-class built-in. No plugin, no native dependency, no Xcode required.
+Lovable’s built-in mobile option creates an Expo and React Native app. It can share accounts and data with your website. Its screens ship separately. Despia uses your live web screens inside an iOS and Android app, so you only maintain that booking form once.
 
-```javascript
-import despia from 'despia-native'
+## Despia Native vs Lovable Native
 
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
+### How much work follows a change?
 
-if (isDespia) {
-    // Launch native paywall configured in your RevenueCat dashboard
-    despia(`revenuecat://launchPaywall?external_id=${userId}&offering=default`)
-} else {
-    // Web fallback, link the purchase to their account
-    window.location.href = `https://pay.rev.cat/<your_token>/${encodeURIComponent(userId)}`
-}
-```
-
-Check entitlements on every app load, instant and offline-capable, no backend needed:
-
-```javascript
-const data    = await despia('getpurchasehistory://', ['restoredData'])
-const active  = (data.restoredData ?? []).filter(p => p.isActive)
-const premium = active.some(p => p.entitlementId === 'premium')
-
-// Wire the purchase callback to the same check
-window.onRevenueCatPurchase = () => checkEntitlements()
-```
-
-The web fallback links the purchase to the user's account via their ID. When they open the mobile app, the entitlement is already there.
-
----
-
-## Push notifications, built in
-
-OneSignal is included. Register the device and link it to your user on every app load:
-
-```javascript
-despia(`setonesignalplayerid://?user_id=${userId}`)
-```
-
-Send targeted notifications from your backend using OneSignal's REST API with `include_external_user_ids`.
-
----
-
-## Install attribution and ad analytics, built in
-
-AppsFlyer ships with every Despia app. Three variables are injected automatically on every page load:
-
-```javascript
-despia.appsFlyerReferrer     // 'tiktok_ad', 'meta_organic', 'organic'
-despia.appsFlyerAttribution  // full attribution object
-despia.appsFlyerUID          // unique AppsFlyer user ID
-```
-
-Log conversion events back to TikTok, Meta, and Google with one call:
-
-```javascript
-despia('appsflyer://log_event?event_name=purchase&event_values={"revenue":9.99}')
-```
-
-Without attribution you cannot know which ad or creator drove each install, optimise spend by channel, or run accurate ROAS reporting. This is essential the moment you start running paid traffic.
-
----
-
-## Offline support, no `file://`
-
-Lovable's Capacitor export runs offline from the `file://` protocol by default. This breaks Supabase auth, OAuth flows, and most third-party SDKs that require an `http://` or `https://` origin. Sign In with Apple will not load on `file://` at all.
-
-Despia serves your app from `http://localhost` via an on-device HTTP server. Your app behaves identically to `yourapp.lovable.app`. Cookies work, auth works, every SDK loads normally.
-
-Optional: enable the Local Server add-on for full offline support. Your app loads in milliseconds from the local cache with no network dependency after first launch.
-
----
-
-## One-click deployment, no Xcode
-
-Connecting Lovable's Capacitor export requires Xcode, provisioning profiles, and signing certificates on a Mac. Despia manages all of that from the dashboard. Connect your Lovable app URL and click publish.
-
-OTA updates are included at no cost with no MAU limits. When you redeploy in Lovable, the update reaches users on their next launch, no store review required.
-
----
-
-## No lock-in
-
-Connect Despia to your **custom domain** rather than your `yourapp.lovable.app` URL directly. If you ever move to self-hosting or a different framework, update your DNS to point the same domain at the new host. The Despia app keeps loading the same URL, and nothing changes in the stores.
-
-Your App Store listing, ratings, RevenueCat entitlements, and AppsFlyer attribution all live in Despia, not in Lovable. They stay intact through any hosting or framework change.
-
----
-
-## Feature summary
-
-|  | Despia | Capacitor (Lovable built-in) |
+| Decision | Despia Native | Lovable Native |
 | --- | --- | --- |
-| In-app purchases | Built in via RevenueCat | Requires plugin, not included |
-| Push notifications | Built in via OneSignal | Requires plugin |
-| Install attribution | Built in via AppsFlyer | Not included |
-| Offline support | Full, via localhost server | `file://`, breaks auth and SDKs |
-| OTA updates | Free, no MAU limits | Appflow discontinued (Feb 2025) |
-| Deployment | One click, no Xcode | Xcode and provisioning required |
+| Where to build the product | Keep your current web project and add native calls | Add an Expo and React Native app to the project |
+| How many screens to maintain | One web UI for desktop, mobile web and the installed apps, with optional platform-specific behavior | Website screens and a separate mobile UI shared by iPhone and Android |
+| Fix a checkout layout | Publish once to the URL the app loads | Update the mobile screen and distribute a new build |
+| Deliver a copy change on a screen | Over the air on the next web refresh | A bundled mobile screen changes with the next installed version |
+| Change data on the server | Connected clients see updated data when they fetch it | Shared database changes can also reach installed clients without a build |
+| Update server code | Deploy your backend while keeping older clients compatible | Publish the website to update the shared backend |
+| Deliver a native SDK change | Build and submit the new binary | Build and submit the new binary |
+| Recover from a web regression | Restore the previous web deployment and check cached clients | A web rollback does not replace code bundled into a mobile screen |
+| Make a mobile-only product | Add responsive layouts and native actions to your web UI | Design an independent mobile UI with React Native |
+| Start from an older Lovable project | Use its live web URL | Adding mobile to an existing React + Vite site requires a stack upgrade |
 
-<CardGroup cols={2}>
-  <Card title="In-App Purchases" icon="credit-card" href="/native-features/revenuecat">
-    RevenueCat built in
-  </Card>
+One project can contain two interfaces. For a team changing checkout, onboarding or search every week, the advantage is fewer screens to keep in sync and fewer store releases for routine changes.
 
-  <Card title="Push Notifications" icon="bell" href="/native-features/onesignal">
-    OneSignal built in
-  </Card>
+### What can your customers do?
 
-  <Card title="AppsFlyer" icon="chart-bar" href="/analytics/appsflyer">
-    Attribution built in
-  </Card>
+| Customer experience | Despia Native | Lovable Native |
+| --- | --- | --- |
+| See the next booking without opening the app | [Home Screen widgets](/native-features/home-widgets) on iOS and Android | No Home Screen widgets in the built-in builder |
+| Ask Siri to start a task | [Siri Shortcuts](/native-features/siri-shortcuts) on iOS | In-app buttons or icon shortcuts instead |
+| Send a document from another app | [Share extension](/native-features/share-extension) for incoming content | No share extensions in the built-in builder |
+| Start an action by holding the app icon | [Quick actions](/native-features/quick-actions) | Home Screen icon actions are also available |
+| Receive an alert when an order ships | [Remote push via OneSignal](/native-features/onesignal/introduction) triggered by your backend | The mobile guide documents scheduled notifications. Check remote delivery separately |
+| Get a reminder without a network connection | [Schedule a local notification](/native-features/offline-push) | Scheduled reminders are supported |
+| Subscribe to premium content | [Built-in RevenueCat integration](/payments/revenuecat/introduction), with your store products | Ask Lovable to add purchase support and configure products separately |
+| Recover a subscription | [Restore purchases](/native-features/restore-purchase) through the billing integration | Include restoration in your purchase implementation |
+| Open the interface offline | [Local Server](/local-server/introduction) caches the website after setup and download | Mobile screens ship in the app. Offline data still requires a design |
 
-  <Card title="Native Features" icon="mobile" href="/native-features">
-    All despia() capabilities
-  </Card>
-</CardGroup>
+### What happens if your team changes tools?
+
+| Ownership or release decision | Despia Native | Lovable Native |
+| --- | --- | --- |
+| Manage the listing | Publish under your own Apple and Google accounts | You also use your own developer accounts |
+| Export source | Keep your web repo and export the [Swift](/deployment/apple-ios/manual) and [Android Studio](/deployment/google-android/manual) app projects | Mobile code is available in the project’s expo folder and through Git sync |
+| Hold your own Android upload key | Use your own keystore for manual signing. Check for the keystore in the export and back it up separately | Lovable-generated upload keys cannot be downloaded. Existing Play apps can supply an existing key |
+| Publish an Android release | Choose [managed publishing](/deployment/google-android/automatic) or export and build locally | Download the signed bundle and upload it in Play Console |
+| Change from Lovable to Claude Code, Codex or Cursor | Edit the same web repo and publish to the same custom domain. The installed app keeps loading that address | You can edit the exported code too. Mobile screen changes still need an app build and signing |
+| Move the website to another host | Keep the hostname, HTTPS, routes, data and callbacks working to preserve the installed app’s update path | Moving the website alone does not replace the installed React Native UI |
+| Separate the website from the mobile workflow | Connect an existing site without adding a mobile target inside Lovable | Lovable says it cannot remove an added mobile app or website from the same project |
+| Change how you build native binaries | Export the native projects and maintain your own builds | Maintain the Expo project and arrange signing and distribution for independent builds |
+
+For Android, the upload key and Google’s distribution signing key can differ. Read [Lovable’s Play publishing guide](https://docs.lovable.dev/features/mobile-apps-google-play) and [Google’s signing guide](https://developer.android.com/studio/publish/app-signing) before moving a live listing.
+
+**Keep the address. Change the tools.** Put your app on a domain you own before the first release. [Follow the migration checklist](/lovable/ownership) to switch hosts without stranding existing installs.
+
+Source: [Lovable’s mobile documentation](https://docs.lovable.dev/features/mobile-apps). These differences apply to the built-in workflow. Custom React Native development can extend what that workflow provides.
+
+## Which route fits your app?
+
+If you want a separate mobile experience with different screens, Lovable’s native app gives you that flexibility. If your customers use the same product on the web and on their phones, Despia keeps those screens in sync as you publish. You can change web builders later while keeping your production address and native integrations.
+
+- **Work offline.** [Local Server](/local-server/introduction) keeps a copy of the web files on the phone after setup and an initial download. Plan separately for data sync and requests that require a connection.
+- **Bring actions outside your app.** Add [Siri Shortcuts](/native-features/siri-shortcuts) or open the right screen from a [deep link](/native-features/deeplinking).
+- **Build for your business.** Track installs with [AppsFlyer](/analytics/appsflyer/introduction), measure usage with [PostHog](/analytics/posthog/introduction) or offer [rewarded ads](/native-features/admob/rewarded-ads).
+
+## What still goes through the stores?
+
+The first release and changes to the native binary, including new permissions, SDKs and extensions, need a new build. Keep web changes within the reviewed purpose of the app. A store can still review changes to content or behavior. [Check what needs a rebuild](/best-practices/updates/overview) before you ship.

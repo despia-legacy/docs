@@ -1,0 +1,168 @@
+---
+title: "Lovable feature library"
+description: "Find a Despia feature, paste the task into Lovable and check the result on a phone."
+icon: "book"
+---
+
+First, [connect Despia MCP](/lovable/connect-mcp). Choose the change you want to make. Each task links to the current SDK instructions and includes a check for the installed app. [Start with the setup guide](/lovable/how-it-works) if this is your first build.
+
+## App behavior
+
+- [User Agent](/lovable/native-features/user-agent) — Detect the Despia runtime on the client and show native controls only when available.
+- [Deeplinking](/lovable/native-features/deeplinking) — Route a shared order link to its detail page after login.
+- [URL Scheme](/lovable/native-features/url-scheme) — Open the configured app scheme from a trusted link with a browser alternative.
+- [Service Workers](/lovable/native-features/service-workers) — Audit the existing service worker for stale HTML before changing caching.
+- [Focus Events](/lovable/native-features/focus-events) — Refresh the visible record when the app returns to the foreground.
+- [App Settings](/lovable/native-features/app-settings) — Offer a settings button when permission has been denied.
+- [External Links](/lovable/native-features/external-links) — Open external help links outside the app while keeping internal links in place.
+- [Sandbox](/lovable/native-features/sandbox) — Prepare a test-only environment switch with a clear way back.
+
+## Messaging
+
+- [OneSignal push notifications](/lovable/native-features/onesignal) — Connect OneSignal to the signed-in user and unlink on logout.
+- [OneSignal API reference](/lovable/native-features/onesignal/reference) — Handle a notification tap once and route it to the correct record.
+- [Offline Push](/lovable/native-features/offline-push) — Schedule a local reminder for a time selected by the user.
+- [Notification Sounds](/lovable/native-features/notification-sounds) — Select a bundled sound for an order notification and identify the required build settings.
+
+## Sign-in and privacy
+
+- [Easy OAuth](/lovable/native-features/oauth/easy-login-flow) — Return from OAuth to the original screen without losing the session.
+- [Password AutoFill](/lovable/native-features/password-autofill) — Reduce unwanted password suggestions on the specified field while keeping login usable.
+- [Biometrics](/lovable/native-features/biometrics) — Require local authentication before revealing a sensitive view.
+- [App Privacy](/lovable/native-features/app-privacy) — Read trackingDisabled before starting analytics that require tracking consent.
+- [Tracking Consent](/lovable/native-features/tracking-consent) — Gate tracking on the documented consent state.
+- [Age Assurance](/lovable/native-features/age-assurance) — Use the documented age range response to gate age-restricted content.
+- [Device Indexing](/lovable/native-features/device-indexing) — Associate an installation with the session without using the device ID as authentication.
+- [Storage Vault](/lovable/native-features/storage-vault) — Persist a private preference with the vault and handle unavailable storage.
+- [Simple Storage](/lovable/native-features/simple-storage) — Read a non-sensitive preference from an existing legacy storage slot.
+
+## Payments and ads
+
+- [Purchases](/lovable/native-features/purchases) — Start one purchase for the selected store product and verify entitlement before granting access.
+- [Paywalls](/lovable/native-features/paywalls) — Show a RevenueCat paywall to users without the entitlement.
+- [Restore Purchase](/lovable/native-features/restore-purchase) — Add Restore purchases and refresh verified entitlements.
+- [Interstitial Ads](/lovable/native-features/admob/Iinterstitial) — Show a test interstitial at the end of a round.
+- [Inline Ads](/lovable/native-features/admob/inline-ads) — Place a test inline ad between feed entries.
+- [Rewarded Ads](/lovable/native-features/rewarded-ads) — Grant a reward only after the documented earned event.
+- [AdMob Privacy Choices](/lovable/native-features/admob/privacy-choices) — Add a privacy choices control when the consent SDK requires one.
+
+## Layout and interaction
+
+- [Safe Areas](/lovable/native-features/safe-areas) — Keep the bottom navigation above the home indicator and content below the notch.
+- [Screen Radius](/lovable/native-features/screen-radius) — Match a bottom card to supported screen corners and keep a CSS fallback.
+- [Prevent Autoscroll](/lovable/native-features/prevent-autoscroll) — Prevent keyboard focus from moving the page unexpectedly.
+- [Light & Dark Mode](/lovable/native-features/light-and-dark-mode) — Keep the app chrome and the website theme in sync.
+- [Haptic Feedback](/lovable/native-features/haptic-feedback) — Play a light haptic after a favorite is saved.
+- [Action Sheet](/lovable/native-features/action-sheet) — Present an action sheet with a cancel option for a selected record.
+- [Screen Brightness](/lovable/native-features/screen-brightness) — Brighten the ticket while a barcode is visible and restore the old level on exit.
+- [In-App Rating](/lovable/native-features/in-app-rating) — Request a store rating after a meaningful success.
+
+## Outside the app
+
+- [Home Widgets](/lovable/native-features/home-widgets) — Show the next booking in a Home Screen widget and list the extension setup.
+- [Siri Shortcuts](/lovable/native-features/siri-shortcuts) — Expose a repeat action as a Siri Shortcut on iOS.
+- [Quick Actions](/lovable/native-features/quick-actions) — Add a Home Screen shortcut to create a note.
+- [Share Extension](/lovable/native-features/share-extension) — Receive a URL from another app and validate it before saving.
+- [Share Dialog](/lovable/native-features/share-dialog) — Share a public link through the native share sheet.
+- [Store Location](/lovable/native-features/store-location) — Read the current store region and handle an unavailable value.
+
+## Files and media
+
+- [File Picker](/lovable/native-features/file-picker) — Attach a document using the native picker.
+- [File Viewer](/lovable/native-features/file-viewer) — Preview an invoice inside the app.
+- [File Sharing](/lovable/native-features/file-sharing) — Share a generated receipt file.
+- [Print Documents](/lovable/native-features/print-documents) — Print an invoice from its detail view.
+- [Camera Roll](/lovable/native-features/camera-roll) — Save a user-selected image to Photos.
+- [Screenshot](/lovable/native-features/screenshot) — Save the visible result screen to Photos on request.
+- [Clipboard](/lovable/native-features/clipboard) — Paste an invite code from the clipboard only when the user requests it.
+- [Audio](/lovable/native-features/audio-player) — Add native playback controls for the selected episode.
+
+## Device access
+
+- [GPS Location](/lovable/native-features/gps-location-1) — Show nearby locations after a user requests location access.
+- [Gyroscope](/lovable/native-features/gyroscope) — Use device rotation for a tilt interaction only while its view is open.
+- [Contact Access](/lovable/native-features/contact-access) — Let the user choose a contact for an invitation.
+- [Speech recognition](/lovable/native-features/speech-recognition) — Dictate into a text field while keeping keyboard input available.
+- [Apple Health](/lovable/native-features/health-data/apple-health) — Request only the Apple Health data needed for a daily summary.
+- [Google Health](/lovable/native-features/health-data/google-health) — Read a daily summary from Health Connect on Android.
+
+## Legacy integrations
+
+- [HealthKit (legacy)](/lovable/native-features/health-kit) — Audit the existing legacy HealthKit calls before migrating to Apple Health.
+- [Legacy sign-in](/lovable/native-features/oauth/introduction) — Inventory the current sign-in redirects before a migration.
+- [Apple Auth](/lovable/native-features/o-auth-2-0/apple-auth) — Check the current Apple sign-in callback and preserve the existing user identity.
+- [Google Auth](/lovable/native-features/oauth/google) — Check the existing Google sign-in return path.
+- [TikTok Auth](/lovable/native-features/oauth/tiktok) — Check the existing TikTok callback and session handling.
+
+## Connectivity and capture
+
+- [NFC](/lovable/native-features/connectivity/nfc) — Read a supported NFC tag after a user tap. Keep writing disabled.
+- [WebSockets](/lovable/native-features/connectivity/websockets) — Receive live order updates through a native WebSocket without double subscriptions.
+- [OCR](/lovable/native-features/machine-learning/vision/ocr) — Extract text from a receipt on the device and let the user edit the result.
+- [PK Pass](/lovable/native-features/wallet/pkpass) — Offer a signed event pass to the wallet on supported devices.
+
+## Local files and offline use
+
+- [Local Server](/lovable/native-features/local-server/introduction) — Plan a Local Server setup for the existing build and identify paths that require a network.
+- [Local CDN](/lovable/native-features/local-cdn/introduction) — Cache a frequently used asset through Local CDN and handle a miss.
+
+## Accounts and revenue
+
+- [Clerk](/lovable/native-features/authentication/clerk/introduction) — Plan a Clerk sign-in integration without replacing the existing identity system until mapping is confirmed.
+- [RevenueCat](/lovable/native-features/payments/revenuecat/introduction) — Connect the existing signed-in account to a RevenueCat test offering.
+- [Stripe](/lovable/native-features/payments/stripe/introduction) — Open a Stripe test payment sheet for an eligible physical order. Keep secret keys server-side.
+
+## Measurement
+
+- [AppsFlyer](/lovable/native-features/analytics/appsflyer/introduction) — Map an install and a test conversion to AppsFlyer with consent controls.
+- [PostHog](/lovable/native-features/analytics/posthog/introduction) — Send one consented product event to a test PostHog project.
+
+## More integrations and deployment guides
+
+### Local Ecosystem
+
+[Local Server Introduction](/local-server/introduction) · [Local Server Reference](/local-server/reference) · [Local CDN Introduction](/local-cdn/introduction) · [Local CDN Reference](/local-cdn/reference)
+
+### Authentication
+
+[Clerk Introduction](/authentication/clerk/introduction) · [Clerk Reference](/authentication/clerk/reference) · [Auth Methods](/authentication/clerk/auth-methods) · [Session](/authentication/clerk/sessions) · [Backend](/authentication/clerk/backend) · [Account](/authentication/clerk/account)
+
+### Payments
+
+[Payments Introduction](/payments/introduction) · [RevenueCat Introduction](/payments/revenuecat/introduction) · [RevenueCat Reference](/payments/revenuecat/reference) · [Stripe Introduction](/payments/stripe/introduction) · [Payment](/payments/stripe/payment)
+
+### Analytics
+
+[AppsFlyer Introduction](/analytics/appsflyer/introduction) · [Testing](/analytics/appsflyer/testing) · [Identity](/analytics/appsflyer/identity) · [Attribution](/analytics/appsflyer/attribution) · [Deep Linking](/analytics/appsflyer/deeplinking) · [Strict mode on iOS](/analytics/appsflyer/strict-mode) · [Campaigns](/analytics/appsflyer/campaigns) · [Events](/analytics/appsflyer/events) · [Ad Revenue](/analytics/appsflyer/ad-revenue) · [Consent](/analytics/appsflyer/consent) · [PostHog Introduction](/analytics/posthog/introduction) · [PostHog Reference](/analytics/posthog/reference)
+
+### Connectivity
+
+[WebSockets](/connectivity/websockets) · [NFC](/connectivity/nfc)
+
+### Machine Learning
+
+[OCR](/machine-learning/vision/ocr) · [Speech Recognition](/machine-learning/voice/speech-recognition)
+
+### Wallets
+
+[PK Pass](/wallet/pkpass)
+
+### Best Practices
+
+[Structure](/best-practices/frontend/structure) · [Performance](/best-practices/frontend/performance) · [Animations](/best-practices/frontend/animations) · [User Session](/best-practices/backend/user-session) · [User Session](/best-practices/backend/revenuecat/user-session) · [Webhooks](/best-practices/backend/revenuecat/webhooks) · [Cron Jobs](/best-practices/backend/revenuecat/cron-jobs) · [User Session](/best-practices/backend/one-signal/user-session) · [Updates Overview](/best-practices/updates/overview) · [Interface](/best-practices/updates/interface) · [Logic](/best-practices/updates/logic) · [Editor](/best-practices/updates/editor)
+
+### Deployment
+
+[Apple iOS Automatic](/deployment/apple-ios/automatic) · [Apple iOS Manual](/deployment/apple-ios/manual) · [Google Android Automatic](/deployment/google-android/automatic) · [Google Android Manual](/deployment/google-android/manual)
+
+### Editor
+
+[Versioning](/editor/versioning) · [Publishing an Update](/editor/publishing-an-update)
+
+### Roadblocks
+
+[HealthKit](/roadblocks/deployment/apple-ios/health-kit) · [ATT & Tracking](/roadblocks/deployment/apple-ios/att-and-tracking) · [Update Bundle IDs](/roadblocks/deployment/update-bundle-id) · [Missing Item](/roadblocks/revenue-cat/missing-item) · [No OTA Updates](/roadblocks/runtime/no-ota-updates) · [Lost Auth Tokens](/roadblocks/runtime/lost-auth-tokens) · [OAuth Failures](/roadblocks/runtime/o-auth-failures) · [Slow Apps](/roadblocks/runtime/slow-apps) · [Empty Pages](/roadblocks/runtime/empty-pages) · [Wrong Framework](/roadblocks/runtime/wrong-framework) · [Watermark Bug](/roadblocks/runtime/watermark-bug) · [Legacy Setups](/roadblocks/runtime/legacy-setups)
+
+### Store Rejections
+
+[Store Rejections Introduction](/store-rejections/introduction) · [Minimum Functionality](/store-rejections/common-rejection/minimum-functionality) · [Non-Mobile Design](/store-rejections/common-rejection/non-mobile-design) · [In-App Purchases](/store-rejections/common-rejection/in-app-purchases) · [Deceptive Paywalls](/store-rejections/common-rejection/deceptive-paywalls) · [Privacy Policy](/store-rejections/common-rejection/privacy-policy) · [Tracking Transparency](/store-rejections/common-rejection/tracking-transparency) · [AI Processing](/store-rejections/common-rejection/ai-processing) · [Spam and Copies](/store-rejections/common-rejection/spam-and-copies) · [Social Login Options](/store-rejections/common-rejection/social-login-options) · [User-Specific Data](/store-rejections/common-rejection/user-specific-data) · [Blank Screen Redirects](/store-rejections/common-rejection/blank-screen-redirects)

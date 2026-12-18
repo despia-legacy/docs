@@ -4,6 +4,16 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 18, 2026" description="Despia for Lovable">
+  ## Fix it once in Lovable. Ship it on web, iOS and Android.
+
+  A checkout button disappears behind the keyboard. Fix the layout in Lovable and publish the site. Your Despia app picks up the fix when it loads the updated page, without a new store submission for that web change.
+
+  We’ve refreshed the [Lovable guides](/lovable/how-it-works) for the latest publishing workflow. [Connect the Despia MCP](/lovable/connect-mcp) and use the [feature library](/lovable/features) to add widgets, push notifications, subscriptions and more.
+
+  Planning to switch to Claude Code, Codex or Cursor later? [Start with your own domain](/lovable/ownership) to keep shipping web updates to the same installed app. [Compare the two mobile workflows](/platform-support/lovable).
+</Update>
+
 <Update label="December 18, 2026" description="Cloud build recovery in Despia V3">
   ## Retry a failed free build
 
@@ -1152,7 +1162,7 @@ icon: "clock-rotate-left"
 
   Available on all modern iPhones from XS onwards and most Android phones with NFC hardware. On devices without an NFC chip, scheme calls resolve silently.
 
-  Documentation: [NFC](/native-features/nfc).
+  Documentation: [NFC](/connectivity/nfc).
 
   **Packages:**
 
@@ -1310,7 +1320,7 @@ icon: "clock-rotate-left"
   - **Android refund fallback.** Google Play does not allow in-app refund requests, so configure a `customUrl` management option in the RevenueCat dashboard and route Android users to a `mailto:` link or your support page from the `managementOptionSelected` event. iOS continues to use the native flow.
   - **Fully safe restore pattern.** On `restoreCompleted`, `refundCompleted`, and `dismissed`, re-query the native store with the existing `getpurchasehistory://` scheme and re-run your entitlement check. The event payload's `activeEntitlements` array is informational, the native store query is authoritative.
 
-  Full implementation details, event field reference, and Android refund routing examples are documented in the [in-app purchases reference](/docs/in-app-purchases/reference).
+  Full implementation details, event field reference, and Android refund routing examples are documented in the [in-app purchases reference](/payments/revenuecat/reference).
 
   **Packages:**
 

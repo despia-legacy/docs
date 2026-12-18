@@ -1,0 +1,39 @@
+---
+title: "Keep your app when you change builders"
+description: "Move a Lovable web project to another host or coding tool while keeping your Despia app, store listings and update path."
+icon: "key"
+---
+
+**Start with a domain you control.** If the installed app loads `https://app.example.com`, you can change the service behind that address without asking people to install another app. Replace the example with your own hostname.
+
+## Before your first build
+
+1. [Connect your custom domain in Lovable](https://docs.lovable.dev/features/custom-domain). Make it primary and verify HTTPS. Check that opening a nested link leaves the browser on your domain.
+2. Set that exact URL in Despia. Avoid hard-coding preview or builder domains in links, login callbacks and API settings.
+3. [Sync the web project to your GitHub account](https://docs.lovable.dev/integrations/github). Check you can clone it and build it separately. Back up uploaded files, data and server configuration through the relevant provider. Git alone does not include them.
+4. Publish under **your own Apple Developer and Google Play Console accounts**. Record the bundle ID and Android package name. Keep the existing app records for future releases.
+
+## What you control
+
+| Asset | Where to find it |
+| --- | --- |
+| Website source | Your synced repository. Open it in Claude Code, Codex or Cursor. |
+| iOS source | In Despia, select **Export Project → Swift Project → Export Source Code + Dependencies**. [Xcode export guide](/deployment/apple-ios/manual) |
+| Android source | Use **Export Project** to download the Android Studio project, Java/Kotlin sources and dependencies. [Android export guide](/deployment/google-android/manual) |
+| Android signing | Back up the upload keystore and credentials securely. The export includes a keystore when available. With [Play App Signing](https://developer.android.com/studio/publish/app-signing), Google manages the distribution signing key separately. |
+| Store listings and updates | Use the same developer accounts, app identifiers and signing arrangements. A change of coding tool does not require a second listing. |
+
+The native exports cover your app projects. They do not include provider infrastructure or hosted databases. You can keep using Despia’s managed builds when switching web tools. Maintaining a native fork is optional.
+
+## Moving from Lovable to Claude Code, Codex or Cursor
+
+Changing editors alone requires no DNS change. Keep publishing from the repository your host builds. If you also change hosting, follow this sequence.
+
+1. Deploy the same web revision to the new host first. Recreate server functions, environment settings, routing, auth redirects and data access. Keep secrets out of the web bundle.
+2. Test nested URLs, login, checkout, push links, caching and any offline asset manifest against a staging domain. Preserve the paths used by installed versions.
+3. Configure the new host to serve your existing hostname with a valid certificate. Save the old DNS configuration, then switch the domain using the host’s instructions.
+4. Open an **already installed** app and verify a harmless visible web change, an existing session, a deep link and an offline-to-online refresh. Keep the previous host available until caches expire and checks pass. Restore the prior DNS records if needed.
+
+<Warning>
+  If your installed app points directly to a lovable.app address, changing DNS for your own domain cannot change that installed URL. Keep the old address working during migration. Plan a native update to move the app to your own domain and test older versions before retiring the old host.
+</Warning>

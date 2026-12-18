@@ -1,216 +1,55 @@
 ---
-title: "How it Works"
-icon: "circle-info"
-description: "Add real native device features to your Lovable-generated app and deploy to App Stores - no native code required."
-mode: "default"
+title: "Build a mobile app with Lovable and Despia"
+sidebarTitle: "Start here"
+description: "Connect a published Lovable site to Despia, add your first native action and ship web fixes across iOS and Android."
+icon: "heart"
 ---
 
-<iframe src="https://www.youtube.com/embed/n5C5EvdJ584" title="YouTube video player" frameborder="0" className="w-full aspect-video rounded-xl" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen />
+Keep editing your existing website in Lovable. Despia loads the published site and adds native features through JavaScript. You can start with an existing React + Vite project or a newer TanStack Start site. You do not need to ask Lovable to create another mobile app.
 
-<Warning>
-  **Lovable now supports importing and using any npm package directly. The standard Despia npm installation works without any special Lovable-specific setup - just follow the regular documentation here [https://setup.despia.com/introduction](https://setup.despia.com/introduction)**
-</Warning>
+[Compare the two mobile workflows](/platform-support/lovable) · [Find a feature prompt](/lovable/features)
 
-## **Overview**
+## 1. Connect the Despia MCP
 
-Despia bridges the gap between web and native mobile development. Build your React web app using Lovable's AI-powered platform, then deploy it as a truly native application to the App Store and Google Play - complete with hardware acceleration, offline support, and deep OS integration.
+[Add Despia in Lovable](/lovable/connect-mcp) so the project chat can check SDK calls before it edits your website.
 
-Lovable generates the React codebase through natural language prompts, while Despia provides 25\+ native device APIs and automated app store deployment. You get the best of both worlds: rapid AI-driven development and full native capabilities.
+## 2. Connect the published site
 
-## **Installation**
+1. [Publish your Lovable project](https://docs.lovable.dev/features/publish). Open the live URL in a private browser window. Check that visitors see the intended first screen or your own login page.
+2. In [Despia Studio](https://v3.despia.com/), create or open your app and use that production URL. **Use a custom domain you own from the first build.** [Keep your app when you change builders](/lovable/ownership). Keep this address stable across releases.
+3. Test sign-in and the return from any external provider on the installed app. [Check the login flow](/native-features/oauth/easy-login-flow) if the browser works but the app does not.
 
-Simply ask Lovable to add native features to your app, or install manually:
+## 3. Try one native interaction
 
-```text
-npm install despia-native
+Paste this into the chat of your **existing** Lovable project. Change the example action to one your app already has.
+
+> Add a light haptic when saving a favorite succeeds. Use the Despia MCP to read https://setup.despia.com/native-features/haptic-feedback and https://setup.despia.com/native-features/user-agent. Install despia-native if missing. Call it from the client after the save succeeds, exactly once. Keep the existing visual confirmation on the website. Do not change the database, login, routing or mobile project structure. Show me the diff before publishing.
+
+The native call inside the supported client path is:
+
+```ts
+import despia from 'despia-native'
+
+despia('lighthaptic://')
 ```
 
-Then import in your Lovable-generated React components:
+Keep browser-only code out of server rendering. On a device with haptics enabled, save once, cancel once and try a failed save. Only the successful save should vibrate. The browser preview can verify the confirmation but cannot prove the native vibration.
 
-```javascript
-import despia from 'despia-native';
-```
+## 4. Test and distribute
 
-**Important**: This SDK is required for TypeScript/React apps. It provides type safety, command queuing, and variable watching that vanilla JavaScript implementations lack.
+Build an installed test app using the [iOS guide](/deployment/apple-ios/automatic) or [Android guide](/deployment/google-android/automatic). Verify the web fallback and the native result independently. Configure any provider accounts, permissions and native extensions before the store build.
 
-## **Key Capabilities**
+## Publish a web fix once
 
-### **Automated Publishing Pipeline**
+If your Despia app loads your published Lovable site, the website and mobile app share the same web screens. Keep working in the existing web project. You can use this workflow without creating a separate mobile project in Lovable.
 
-Despia manages the complete app store deployment process:
+1. **Check the address.** Compare the live URL in [Lovable’s publishing settings](https://docs.lovable.dev/features/publish) with the address your Despia app loads. Use the published URL or connected custom domain. A preview link can show changes your customers cannot see.
+2. **Publish a small fix.** For example, move a checkout button above the keyboard. Publish the updated site and verify the change in a fresh mobile browser tab at that exact address.
+3. **Check the installed app.** Open the same screen on iOS and Android while online. If you use Despia Local Server, allow the background update to finish and reopen the app. Check the keyboard and bottom safe area on both platforms.
+4. **If the app still shows the old screen**, compare the final URL after redirects, then check whether an old service worker or cached HTML is serving an earlier deployment. See [Troubleshooting updates](/roadblocks/runtime/no-ota-updates) before changing caching or clearing user data.
 
-- Automatic build generation for iPhone, iPad, Vision Pro, and Android devices
-- Automated code signing and certificate management
-- Direct submission to App Store and Google Play
-- One-click deployment with built-in CI/CD pipelines
-- Over-the-air updates without app store review
+### Paste into Lovable before publishing
 
-### **25\+ Native Device Features**
+> Review the current web project for a Despia deployment. Tell me which changed files affect the screen, whether a service worker could keep serving old HTML, and whether the fix depends on a new native SDK, permission or entitlement. Check that the existing website still works outside Despia. Give me one quick check for iPhone and one for Android. Flag anything you cannot verify. Do not publish, clear storage or create another app.
 
-Access comprehensive native functionality through simple JavaScript commands:
-
-**Core Native Features:**
-
-```javascript
-// Haptic Feedback - 5 different types
-despia('lighthaptic://');     // Light vibration
-despia('heavyhaptic://');     // Heavy vibration  
-despia('successhaptic://');   // Success feedback
-despia('warninghaptic://');   // Warning alert
-despia('errorhaptic://');     // Error feedback
-
-// App Information & Device Data
-const appInfo = await despia('getappversion://', ['versionNumber', 'bundleNumber']);
-const deviceId = await despia('get-uuid://', ['uuid']);
-const storeData = await despia('getstorelocation://', ['storeLocation']);
-
-// UI Controls & Status Bar
-despia('spinneron://');       // Show loading spinner
-despia('spinneroff://');      // Hide loading spinner
-despia('hidebars://on');      // Full screen mode
-despia('statusbarcolor://{255, 255, 255}');  // Status bar color
-```
-
-Use the Lovable prompts to [add contacts](/lovable/native-features/contact-access) or [send push notifications with OneSignal](/lovable/native-features/onesignal).
-
-**Advanced Native Features:**
-
-```javascript
-// Background Location Services
-despia('backgroundlocationon://');
-const watchId = navigator.geolocation.watchPosition(
-  (position) => console.log('Location:', position)
-);
-
-// In-App Purchases (RevenueCat)
-despia('revenuecat://purchase?external_id=user_777&product=monthly_premium');
-
-// Biometric Authentication
-despia('bioauth://');  // Face ID, Touch ID, fingerprint
-
-// File & Media Operations
-despia('takescreenshot://');
-despia('savethisimage://?url=https://example.com/image.jpg');
-
-// Native Widgets & App Clips
-despia(`widget://${svg}?refresh=${refreshTime}`);
-
-// Sharing
-despia('shareapp://message?=Check out this app&url=https://myapp.com');
-```
-
-### **Native Safe Area Support**
-
-Automatic CSS variables for device-specific layouts:
-
-```text
-.my-element {
-  padding-top: var(--safe-area-top);
-  padding-bottom: var(--safe-area-bottom);
-}
-```
-
-## **Implementation Process**
-
-### **1. Build with Lovable**
-
-Use natural language to create your React web app:
-
-- _"Create a task management app with user authentication"_
-- _"Add a dashboard with charts and data visualization"_
-- _"Include a settings page with dark mode toggle"_
-
-### **2. Add Native Features via AI**
-
-Ask Lovable to integrate Despia native capabilities:
-
-- _"Add haptic feedback when users complete a task"_
-- _"Enable push notifications for task reminders"_
-- _"Add biometric authentication for app security"_
-- _"Include background location tracking for delivery features"_
-
-Lovable will automatically generate the proper `despia()` function calls in your React components.
-
-### **3. AI-Enhanced Native Integration**
-
-Lovable intelligently generates native feature implementations:
-
-```javascript
-// Generated when you ask: "Add haptic feedback to the save button"
-const handleSave = async () => {
-  try {
-    await saveTask();
-    despia('successhaptic://'); // Success vibration
-    setShowSuccess(true);
-  } catch (error) {
-    despia('errorhaptic://');   // Error vibration
-    setShowError(true);
-  }
-};
-
-// Generated when you ask: "Add app version display in settings"
-const [appInfo, setAppInfo] = useState(null);
-
-useEffect(() => {
-  const getAppInfo = async () => {
-    if (navigator.userAgent.includes('despia')) {
-      const info = await despia('getappversion://', ['versionNumber', 'bundleNumber']);
-      setAppInfo(info);
-    }
-  };
-  getAppInfo();
-}, []);
-```
-
-### **4. Environment Detection**
-
-Lovable can generate proper environment handling:
-
-```javascript
-// Auto-generated environment detection
-if (navigator.userAgent.includes('despia')) {
-  // Use native features in mobile app
-  despia('lighthaptic://');
-} else {
-  // Fallback for web browser
-  console.log('Running in web browser - native features unavailable');
-}
-```
-
-### **5. Deploy Everywhere**
-
-- **Web**: Deploy your Lovable app to any hosting platform
-- **Mobile**: Use Despia's one-click deployment to app stores
-- **Updates**: Push changes instantly with OTA updates
-
-## **AI-Powered Mobile Development**
-
-**Natural Language Native Features**: Request any native functionality in plain English and Lovable generates the implementation:
-
-- _"Add camera access for profile photos"_
-- _"Add home screen widgets showing user stats"_
-- _"Include in-app purchase for premium features"_
-
-## **Complete Ownership**
-
-- **Source Code Export**: Get complete Xcode and Android Studio projects
-- **No Vendor Lock-in**: Full access to generated code with no restrictions
-- **GitHub Integration**: Lovable syncs your code to GitHub automatically
-- **Extensible**: Add any npm packages or custom native code
-
-## **Performance & Reliability**
-
-- **60fps GPU-accelerated rendering** on native devices
-- **Command queuing** ensures sequential execution
-- **Variable watching** for async native responses
-- **Type safety** with full TypeScript support
-- **Automatic timeout handling** and error management
-
-## **Need Help?**
-
-- **Lovable Support**: Use the built-in AI assistant for development guidance
-- **Despia Support**: Contact [**support@despia.com**](mailto:support@despia.com) for native integration questions
-
----
-
-**Ready to transform your web app?** Start building with Lovable, add native features with a simple `npm install despia-native`, and deploy to app stores in a weekend.
+For a new native capability, [check the release requirements](/best-practices/updates/overview). Ship the required native build first and keep a fallback for users on earlier versions.

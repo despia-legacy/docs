@@ -8,6 +8,10 @@ description: "Complete guide for building and publishing Android applications us
   **Google Play has changed how apps are created.** You must now register your package name **before** creating your app listing. Once set, the package name cannot be changed. Get your Bundle ID from **Despia \> Project \> Android \> Bundle ID** and enter it when registering your package name in the Play Console.
 </Warning>
 
+<Note>
+  **Using automatic uploads?** Follow the [Google Play publishing security steps](#secure-automatic-uploads) before creating a JSON key. These steps take precedence over older video instructions.
+</Note>
+
 <iframe src="https://www.youtube.com/embed/5Y78EpiKtKI" title="YouTube video player" frameborder="0" className="w-full aspect-video rounded-xl" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen />
 
 ## **Table of Contents**
@@ -237,6 +241,38 @@ Google Play now requires you to **register your package name before creating you
    - You'll see a dashboard with to-do items
 
 > **Critical:** The package name cannot be changed once registered. Always copy it directly from Despia to avoid typos.
+
+### Secure automatic uploads
+
+*Despia Security Team · Updated 18 December 2026*
+
+For automatic uploads from Despia V3, create a **new Google Cloud project just for publishing this app**. Keep your existing Play Store listing, package name and signing keystore. The JSON key lets Despia upload builds to Google Play. Your keystore signs the upload.
+
+You can use your existing Google login or a separate, organization-approved Google account with two-step verification. The person managing the Cloud project can be different from the Play Console owner. A Play Console administrator grants the service account access to the app. You only need one Play developer account.
+
+#### Set up Google Cloud
+
+1. In [Google Cloud Console](https://console.cloud.google.com/projectcreate), create a project such as `myapp-play-publishing`. Select it in the project picker and check the project ID.
+2. Open **Billing** and check that the new project has **no linked Cloud Billing account**. Leave it unlinked for this workflow. Keep your Play payments profile and developer registration unchanged.
+3. Using your administrator login, enable the [Google Play Android Developer API](https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com) in that project. Automatic uploads do not require Vertex AI, the Cloud Billing API or access to your backend.
+4. Go to **IAM & Admin → Service Accounts → Create service account**. Name it `play-publisher`, skip the optional project roles and copy the service account email.
+5. Check **IAM** for inherited access too. Keep the publisher out of other projects and billing accounts. It needs no Owner, Editor, Service Usage Admin or billing role. It should have no permission to enable additional APIs.
+
+#### Connect the app in Play Console and Despia V3
+
+1. In [Play Console](https://play.google.com/console), open **Users and permissions → Invite new users**. Enter the service account email. Under **App permissions**, select just this app.
+2. For internal testing, grant access to view the app and **Release apps to testing tracks**. Send the invitation. Keep production, financial and account-wide admin permissions off for test uploads. [Review Google Play permissions](https://support.google.com/googleplay/android-developer/answer/9844686?hl=en) before granting additional access.
+3. In Google Cloud, open the service account and select **Keys → Add key → Create new key → JSON**. If your organization blocks key creation or requires linked billing, consult your administrator or upload your AAB manually. Keep organization safeguards in place.
+4. In Studio, open **Publish App → Google Android → Build Configuration → Add New Developer Account**. Under **Connect Google Service Account**, upload the JSON and select **Link with Google**. Check the selected development team before building.
+5. After your next internal upload, confirm that the expected version code appears under **Internal testing** in Play Console. If access is denied, check the service account email, app selection and track permission before changing roles.
+
+#### Protect the key
+
+Despia V3’s storage provider [Xano encrypts stored data at rest](https://security.xano.com/documents/data-privacy-and-security). Anyone with a usable copy of the JSON can still act as the service account. Keep keys out of shared folders, repositories, support chats and AI prompts. Restrict access by browser extensions and coding agents to downloads, project files and signed-in sessions. Remove unnecessary local copies after linking. Store any required copy in an approved secrets manager.
+
+**Already using a shared project?** Set up the dedicated project above. [Disabling billing on an existing project](https://cloud.google.com/billing/docs/how-to/modify-project) can interrupt other services. Verify the new connection and check other apps and integrations before retiring the old key. Use separate credentials for services such as RevenueCat.
+
+**Suspect a key was exposed?** Disable the affected key immediately, review activity and follow [Google’s key security guidance](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys). Removing a downloaded copy alone leaves the key active.
 
 ---
 

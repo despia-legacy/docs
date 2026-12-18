@@ -4,6 +4,8 @@ description: "Move a Lovable web project to another host or coding tool while ke
 icon: "key"
 ---
 
+**Your app is yours, even if you leave Despia.** You can export the native app projects, keep your web source and download the Android upload keystore Despia generated for your project. A change of build provider does not require a new store listing when you retain the existing app identity, accounts and signing access.
+
 **Start with a domain you control.** If the installed app loads `https://app.example.com`, you can change the service behind that address without asking people to install another app. Replace the example with your own hostname.
 
 ## Before your first build
@@ -20,10 +22,19 @@ icon: "key"
 | Website source | Your synced repository. Open it in Claude Code, Codex or Cursor. |
 | iOS source | In Despia, select **Export Project → Swift Project → Export Source Code + Dependencies**. [Xcode export guide](/deployment/apple-ios/manual) |
 | Android source | Use **Export Project** to download the Android Studio project, Java/Kotlin sources and dependencies. [Android export guide](/deployment/google-android/manual) |
-| Android signing | Back up the upload keystore and credentials securely. The export includes a keystore when available. With [Play App Signing](https://developer.android.com/studio/publish/app-signing), Google manages the distribution signing key separately. |
+| Android signing | From the account that manages the project credentials, download your Despia-generated upload keystore. If you brought your own key, keep your original backup. With [Play App Signing](https://developer.android.com/studio/publish/app-signing), Google manages the distribution signing key separately. |
 | Store listings and updates | Use the same developer accounts, app identifiers and signing arrangements. A change of coding tool does not require a second listing. |
 
 The native exports cover your app projects. They do not include provider infrastructure or hosted databases. You can keep using Despia’s managed builds when switching web tools. Maintaining a native fork is optional.
+
+## Before switching native build providers
+
+1. Export both projects while you still have access. Verify you can open them in Xcode and Android Studio. Keep your own copy of the web repository and backend configuration.
+2. Download the Android keystore separately if it is absent from the source ZIP. Securely retain the alias, keystore password and key password. Never paste these into an AI chat.
+3. Compare the upload certificate fingerprint with the **upload** certificate in Play Console. Verify an Android bundle can be signed locally before retiring your old build process.
+4. Keep access to your Apple Developer team and App Store Connect record. Confirm the new build uses the same bundle ID, capabilities and provisioning. Verify an archive before switching.
+
+If you started on Lovable, [its Google Play guide](https://docs.lovable.dev/features/mobile-apps-google-play) says Lovable-generated upload keys are unavailable for download. Exporting code alone does not transfer that key. For an eligible Play App Signing app, arrange an upload key reset with Google if needed before leaving. Keep the existing listing.
 
 ## Moving from Lovable to Claude Code, Codex or Cursor
 

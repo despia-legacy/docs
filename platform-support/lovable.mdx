@@ -4,7 +4,13 @@ description: "Compare Despia with Lovable’s built-in mobile apps for web updat
 icon: "code"
 ---
 
-## One Lovable project, one set of screens
+## Your app. Your keys. Your choice.
+
+Keep your store listings in your developer accounts. Export your Swift and Android Studio projects and download your Despia-generated Android upload keystore. Keep your web source in Git and publish to a custom domain you own. You can switch editors, hosting providers or native build tools without starting over.
+
+[See what to back up before you leave](/lovable/ownership)
+
+## Fix it once. Test what works.
 
 A customer tells you the keyboard covers **Book now**. You fix the layout in Lovable and publish the website. When the Despia app loads that update, the fix is on iPhone and Android too. **No new binary, store review or customer download for that layout fix.**
 
@@ -23,7 +29,8 @@ Lovable’s built-in mobile option creates an Expo and React Native app. It can 
 | Where to build the product | Keep your current web project and add native calls | Add an Expo and React Native app to the project |
 | How many screens to maintain | One web UI for desktop, mobile web and the installed apps, with optional platform-specific behavior | Website screens and a separate mobile UI shared by iPhone and Android |
 | Fix a checkout layout | Publish once to the URL the app loads | Update the mobile screen and distribute a new build |
-| Deliver a copy change on a screen | Over the air on the next web refresh | A bundled mobile screen changes with the next installed version |
+| Ship an urgent web UI fix | Publish the corrected page now. Installed apps pick it up on refresh | A bundled mobile screen fix needs a new build and installation |
+| A/B test an existing booking form | [Test both layouts over the air](/best-practices/updates/interface) with web flags or configured PostHog | Previously bundled variants can use flags too. Shipping a new bundled layout follows the mobile build process |
 | Change data on the server | Connected clients see updated data when they fetch it | Shared database changes can also reach installed clients without a build |
 | Update server code | Deploy your backend while keeping older clients compatible | Publish the website to update the shared backend |
 | Deliver a native SDK change | Build and submit the new binary | Build and submit the new binary |
@@ -53,7 +60,7 @@ One project can contain two interfaces. For a team changing checkout, onboarding
 | --- | --- | --- |
 | Manage the listing | Publish under your own Apple and Google accounts | You also use your own developer accounts |
 | Export source | Keep your web repo and export the [Swift](/deployment/apple-ios/manual) and [Android Studio](/deployment/google-android/manual) app projects | Mobile code is available in the project’s expo folder and through Git sync |
-| Hold your own Android upload key | Use your own keystore for manual signing. Check for the keystore in the export and back it up separately | Lovable-generated upload keys cannot be downloaded. Existing Play apps can supply an existing key |
+| Hold your own Android upload key | Download your Despia-generated upload keystore from the account that manages the project credentials, or sign manually with your own | Lovable-generated upload keys cannot be downloaded. Existing Play apps can supply an existing key |
 | Publish an Android release | Choose [managed publishing](/deployment/google-android/automatic) or export and build locally | Download the signed bundle and upload it in Play Console |
 | Change from Lovable to Claude Code, Codex or Cursor | Edit the same web repo and publish to the same custom domain. The installed app keeps loading that address | You can edit the exported code too. Mobile screen changes still need an app build and signing |
 | Move the website to another host | Keep the hostname, HTTPS, routes, data and callbacks working to preserve the installed app’s update path | Moving the website alone does not replace the installed React Native UI |
@@ -64,7 +71,7 @@ For Android, the upload key and Google’s distribution signing key can differ. 
 
 **Keep the address. Change the tools.** Put your app on a domain you own before the first release. [Follow the migration checklist](/lovable/ownership) to switch hosts without stranding existing installs.
 
-Source: [Lovable’s mobile documentation](https://docs.lovable.dev/features/mobile-apps). These differences apply to the built-in workflow. Custom React Native development can extend what that workflow provides.
+This compares [Lovable’s documented mobile workflow](https://docs.lovable.dev/features/mobile-apps) with Despia. Expo also offers [OTA updates for compatible builds](https://docs.expo.dev/eas-update/runtime-versions/) with separate configuration.
 
 ## Which route fits your app?
 

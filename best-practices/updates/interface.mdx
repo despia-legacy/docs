@@ -1,44 +1,40 @@
 ---
 title: "Interface"
-description: "UI changes are the safest and most common use of OTA. They ship instantly, require no binary, and reach every user on the next app open."
+description: "Ship urgent web fixes and test interface variants in your installed app. Learn when a native release is still required."
 icon: "pen-nib"
 ---
 
-## Ship UI changes via OTA without hesitation
+## Ship a fix today. Test a better design tomorrow.
 
-Any change to how your app looks, including layout, typography, colour, spacing, copy, and component structure, is a web layer change. Deploy it. Users get it silently on next launch. No review, no rebuild.
+A checkout button disappears behind the keyboard. Publish a layout fix to your website immediately. When the installed Despia app loads the updated page, the fix reaches iOS and Android without a new store submission for that web change. A cached or offline app can still show the previous layout until it refreshes.
 
-This is the primary update path for the vast majority of work you will do on your app.
+## Run an A/B test on an existing screen
 
-## Despia's defaults give you room to move
+Should the booking button sit below the date picker or stay pinned above the keyboard? You can test both layouts in the same installed app. Keep the action, price, disclosures and booking terms identical.
 
-Despia declares a broad set of permissions in every binary by default, including camera, microphone, contacts, and location. If your new UI uses any of those capabilities, the permission is already declared. You do not need a new binary just because you are adding a screen that accesses the camera or shows a contact picker. Ship it via OTA.
+1. Choose one outcome, such as completed bookings per visitor who saw the form. Track errors and cancellations alongside it.
+2. Use your existing web experiment service or [Despia’s PostHog integration](/analytics/posthog/introduction#feature-flags) if configured. Create a multivariate flag named `booking_layout` with `control` and `sticky`. Keep assignment stable for each visitor.
+3. Publish both layouts in one web deployment. Read the variant once when the form opens. Fall back to the original layout if the flag is missing. Avoid moving the button while someone is typing.
+4. Test both layouts on iOS, Android and the web before increasing exposure. Record the variant actually displayed, respect consent choices and compare outcomes by platform.
+5. Roll out the preferred layout or set the experiment back to control. Changes take effect when clients refresh their flags. Keep the original web deployment available for rollback.
 
-The cases that require a new binary are new native SDK integrations, not new screens that use already-declared capabilities.
+For the installed app, call this helper on the client with the imported Despia SDK after flag evaluation. In a regular browser, use your web experiment provider or show the control.
 
-## Never include "coming soon" in a submission
-
-<Warning>
-  Do not ship placeholder sections, locked features with an unlock date, or any UI that implies something will appear later. Reviewers are looking for exactly this. A "coming soon" block is direct evidence that a feature was withheld from the submission and planned for OTA delivery, the precise behaviour Guideline 3.3.2 targets.
-</Warning>
-
-If it is not ready, do not show it. Ship it fully when it is.
-
-## Use VersionGuard to show coming soon safely
-
-If you need a teaser state, gate both the placeholder and the real feature behind a version check. The placeholder shows to users below the required binary version. The real feature shows to everyone who meets it.
-
-```jsx
-import { VersionGuard } from 'despia-version-guard';
-
-<VersionGuard min_version="2.1.0" fallback={<ComingSoonPlaceholder />}>
-  <RealFeature />
-</VersionGuard>
+```js
+function bookingLayout(despia) {
+  return despia?.postHogFlags?.booking_layout === 'sticky' ? 'sticky' : 'control'
+}
 ```
 
-<Note>
-  Reviewers always run the latest binary. They see the live feature. The placeholder is invisible to them. Nothing in the submission signals a workaround.
-</Note>
+## Paste into Lovable
+
+> Use the Despia MCP to check PostHog feature flags. Add a booking_layout experiment to the existing booking form. Keep the control unchanged. In sticky, pin the same button above the keyboard and bottom safe area. Keep one submit handler and identical terms. Default to control if unavailable. Show me both variants, how to measure completion without personal data, and how to roll back. Do not publish yet.
+
+## What needs another release?
+
+A styling experiment within existing functionality can run without a separate store submission for each variant. New native dependencies, entitlements and permissions require an updated binary. A change to the app’s purpose, billing, data collection or functionality needs a separate policy review before rollout.
+
+Apply the same assignment rules to reviewers and users. Document variants and provide access to each relevant flow in review notes. Never use flags to conceal a feature or change what the app does after review. See [Apple’s review guidelines](https://developer.apple.com/app-store/review/guidelines/) and [Google Play’s behavior transparency rules](https://support.google.com/googleplay/android-developer/answer/9888077).
 
 ## Gate new UI on the binary version when it uses a new native API
 

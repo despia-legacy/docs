@@ -1,0 +1,72 @@
+user-agent|App behavior|Detect the Despia runtime on the client and show native controls only when available.|Open the same URL in a browser and the app. A browser must never unlock paid content through its user agent.
+deeplinking|App behavior|Route a shared order link to its detail page after login.|Test a cold launch, a warm launch and an order belonging to someone else. The last must stay private.
+url-scheme|App behavior|Open the configured app scheme from a trusted link with a browser alternative.|Try a valid link, an unknown destination and a phone without the app.
+service-workers|App behavior|Audit the existing service worker for stale HTML before changing caching.|Publish a new label and reopen online. Confirm the new label appears and offline behavior still works.
+focus-events|App behavior|Refresh the visible record when the app returns to the foreground.|Background and resume three times. Count one refresh per return and preserve unsaved input.
+app-settings|App behavior|Offer a settings button when permission has been denied.|Return from Settings after changing permission. Show the actual new state.
+external-links|App behavior|Open external help links outside the app while keeping internal links in place.|Visit help, return and check that the original form is intact.
+sandbox|App behavior|Prepare a test-only environment switch with a clear way back.|Use a test build. Check the target origin before and after restoring it.
+onesignal/introduction|Messaging|Connect OneSignal to the signed-in user and unlink on logout.|On a test device, switch accounts. A message for the old account must not reach the new one.
+onesignal/reference|Messaging|Handle a notification tap once and route it to the correct record.|Try a notification when the app is closed and when it is open. Check the back stack.
+offline-push|Messaging|Schedule a local reminder for a time selected by the user.|Schedule a short reminder, go offline and confirm it appears once.
+notification-sounds|Messaging|Select a bundled sound for an order notification and identify the required build settings.|Verify the sound in a new build with notifications and sound enabled.
+oauth/easy-login-flow|Sign-in and privacy|Return from OAuth to the original screen without losing the session.|Test success, cancellation and an expired callback. Cancel must leave the user signed out.
+password-autofill|Sign-in and privacy|Reduce unwanted password suggestions on the specified field while keeping login usable.|Check suggestions on both platforms and verify manual login still works.
+biometrics|Sign-in and privacy|Require local authentication before revealing a sensitive view.|Cancel the prompt and confirm the protected view stays hidden. Check the fallback on a device without biometrics.
+app-privacy|Sign-in and privacy|Read trackingDisabled before starting analytics that require tracking consent.|Try restricted tracking and confirm the tracker stays off.
+tracking-consent|Sign-in and privacy|Gate tracking on the documented consent state.|Decline on a clean install. Ensure tracking stays off and core screens still work.
+age-assurance|Sign-in and privacy|Use the documented age range response to gate age-restricted content.|Check allowed, restricted and unknown responses. Unknown must not act as approval.
+device-indexing|Sign-in and privacy|Associate an installation with the session without using the device ID as authentication.|Sign out and check the next user cannot access the first user’s data.
+storage-vault|Sign-in and privacy|Persist a private preference with the vault and handle unavailable storage.|Read it after relaunch and verify account changes do not expose another user’s preference.
+simple-storage|Sign-in and privacy|Read a non-sensitive preference from an existing legacy storage slot.|Verify a new write replaces the previous value and handle an empty slot.
+purchases|Payments and ads|Start one purchase for the selected store product and verify entitlement before granting access.|Use sandbox products. Check success, cancellation and repeated taps.
+paywalls|Payments and ads|Show a RevenueCat paywall to users without the entitlement.|Test an existing subscriber and a new user. Dismissing the paywall must not grant access.
+restore-purchase|Payments and ads|Add Restore purchases and refresh verified entitlements.|Restore with a sandbox subscriber, then with an account that has no purchase.
+admob/Iinterstitial|Payments and ads|Show a test interstitial at the end of a round.|Dismiss the ad and verify the next round starts once. No fill must also allow progress.
+admob/inline-ads|Payments and ads|Place a test inline ad between feed entries.|Scroll, rotate and switch tabs. Check alignment and remove the ad when leaving the feed.
+admob/rewarded-ads|Payments and ads|Grant a reward only after the documented earned event.|Close a test ad early and then complete one. Only the completed view earns a single reward.
+admob/privacy-choices|Payments and ads|Add a privacy choices control when the consent SDK requires one.|Reopen the consent form and verify that changed choices apply.
+safe-areas|Layout and interaction|Keep the bottom navigation above the home indicator and content below the notch.|Rotate the phone and open the keyboard. Check for covered buttons and doubled padding.
+screen-radius|Layout and interaction|Match a bottom card to supported screen corners and keep a CSS fallback.|Check a rounded phone and a browser with no native radius.
+prevent-autoscroll|Layout and interaction|Prevent keyboard focus from moving the page unexpectedly.|Focus the final field, submit and dismiss the keyboard. Verify the input stays reachable.
+light-and-dark-mode|Layout and interaction|Keep the app chrome and the website theme in sync.|Switch system appearance while the app is open. Check text contrast and status icons.
+haptic-feedback|Layout and interaction|Play a light haptic after a favorite is saved.|A successful save vibrates once on a supported phone. Failed saves stay silent.
+action-sheet|Layout and interaction|Present an action sheet with a cancel option for a selected record.|Cancel, then choose an action. Only the selected record should change.
+screen-brightness|Layout and interaction|Brighten the ticket while a barcode is visible and restore the old level on exit.|Leave via back navigation and by backgrounding. Check the previous brightness.
+in-app-rating|Layout and interaction|Request a store rating after a meaningful success.|Verify the flow continues even when the OS suppresses the prompt.
+home-widgets|Outside the app|Show the next booking in a Home Screen widget and list the extension setup.|Add the widget, change the booking and check the next refresh. Test signed-out content.
+siri-shortcuts|Outside the app|Expose a repeat action as a Siri Shortcut on iOS.|Run it with the app closed. Confirm it opens the right action and respects login.
+quick-actions|Outside the app|Add a Home Screen shortcut to create a note.|Long-press the icon and launch the action twice. Each launch opens one blank note.
+share-extension|Outside the app|Receive a URL from another app and validate it before saving.|Share from the browser, cancel and retry. Only the confirmed URL is saved.
+share-dialog|Outside the app|Share a public link through the native share sheet.|Cancel once, then send to a test target. Check the URL contains no session data.
+store-location|Outside the app|Read the current store region and handle an unavailable value.|Check the displayed region and verify the fallback without a store account.
+file-picker|Files and media|Attach a document using the native picker.|Try a valid file, an unsupported type and cancellation. Keep the previous attachment on cancel.
+file-viewer|Files and media|Preview an invoice inside the app.|Open a valid PDF and a missing one. Ensure the viewer can be dismissed.
+file-sharing|Files and media|Share a generated receipt file.|Open the received file and check its name, contents and access boundaries.
+print-documents|Files and media|Print an invoice from its detail view.|Open print preview, check pagination and cancel without changing the order.
+camera-roll|Files and media|Save a user-selected image to Photos.|Try permission denial, then allow access. Verify only one image is saved.
+screenshot|Files and media|Save the visible result screen to Photos on request.|Inspect the saved image for private data and test denied photo access.
+clipboard|Files and media|Paste an invite code from the clipboard only when the user requests it.|Copy a test code, tap Paste and verify the field. Handle denial without overwriting existing input.
+audio-player|Files and media|Add native playback controls for the selected episode.|Pause, resume and change episodes. Check metadata follows the active track.
+gps-location|Device access|Show nearby locations after a user requests location access.|Try denied and approximate access. Keep manual location entry usable.
+gyroscope|Device access|Use device rotation for a tilt interaction only while its view is open.|Close and reopen the view. Check no duplicate sensor events or motion when disabled.
+contact-access|Device access|Let the user choose a contact for an invitation.|Cancel first. Only the chosen contact should populate the form.
+speech-recognition|Device access|Dictate into a text field while keeping keyboard input available.|Start, stop and deny microphone access. Existing text must survive.
+health-data/apple-health|Device access|Request only the Apple Health data needed for a daily summary.|Check partial access, empty data and a known sample with the correct units.
+health-data/google-health|Device access|Read a daily summary from Health Connect on Android.|Check missing Health Connect, denied access and a known sample.
+healthkit|Legacy integrations|Audit the existing legacy HealthKit calls before migrating to Apple Health.|Compare the same date range and units before replacing the old path.
+oauth/introduction|Legacy integrations|Inventory the current sign-in redirects before a migration.|Record the expected return path for each provider without logging tokens.
+oauth/apple|Legacy integrations|Check the current Apple sign-in callback and preserve the existing user identity.|Try a returning account and cancellation. Verify no duplicate account.
+oauth/google|Legacy integrations|Check the existing Google sign-in return path.|Test success and cancellation on a device. Confirm browser sign-in still works.
+oauth/tiktok|Legacy integrations|Check the existing TikTok callback and session handling.|Reject a stale callback and check that cancellation leaves the previous session intact.
+connectivity/nfc|Connectivity and capture|Read a supported NFC tag after a user tap. Keep writing disabled.|Use a test tag, cancel a scan and try a phone without NFC.
+connectivity/websockets|Connectivity and capture|Receive live order updates through a native WebSocket without double subscriptions.|Reload the web view and reconnect. Verify each order event is applied once.
+machine-learning/vision/ocr|Connectivity and capture|Extract text from a receipt on the device and let the user edit the result.|Check a clean image and an unreadable one. Confirm no image upload occurs.
+wallet/pkpass|Connectivity and capture|Offer a signed event pass to the wallet on supported devices.|Use a test pass, cancel once and make sure an invalid pass shows a useful error.
+local-server/introduction|Local files and offline use|Plan a Local Server setup for the existing build and identify paths that require a network.|After the first download, open offline and check the shell. Reconnect and verify an updated label.
+local-cdn/introduction|Local files and offline use|Cache a frequently used asset through Local CDN and handle a miss.|Test a cold download and an offline read, then replace the asset and verify freshness.
+authentication/clerk/introduction|Accounts and revenue|Plan a Clerk sign-in integration without replacing the existing identity system until mapping is confirmed.|Test cancellation, returning users and sign-out without creating duplicate accounts.
+payments/revenuecat/introduction|Accounts and revenue|Connect the existing signed-in account to a RevenueCat test offering.|After a sandbox purchase, verify entitlement on the backend and switch users to check isolation.
+payments/stripe/introduction|Accounts and revenue|Open a Stripe test payment sheet for an eligible physical order. Keep secret keys server-side.|Test cancellation and success in test mode. Only a verified payment should fulfill an order.
+analytics/appsflyer/introduction|Measurement|Map an install and a test conversion to AppsFlyer with consent controls.|Confirm only the intended test events arrive and no private fields are included.
+analytics/posthog/introduction|Measurement|Send one consented product event to a test PostHog project.|Check the event on device, revoke consent and confirm tracking stops.

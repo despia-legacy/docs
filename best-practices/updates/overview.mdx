@@ -1,20 +1,14 @@
 ---
 title: "Overview"
-description: "Getting OTA updates right means your app stays fast, your users stay unblocked, and you never give a reviewer a reason to push back."
+description: "Choose between a web deployment and a new native release. Plan experiments, caching and compatibility with older apps."
 icon: "book"
 ---
 
 ## Ship web changes via OTA. Ship native changes as a binary.
 
-The distinction is simple: changes made in Despia affect the native binary and require a new submission. Changes made to your web app are delivered over the air automatically.
+Publish fixes to existing web screens at your production URL. A connected app picks them up as it loads fresh content. [Test a new layout with PostHog](/best-practices/updates/interface) without shipping a different binary for each design.
 
-When in doubt, ask: does this change require a new SDK, a new permission, or a new entitlement? If yes, it is a binary change. Everything else is OTA.
-
-## Despia's defaults give you more flexibility than you might expect
-
-Despia declares a broad set of permissions and capabilities in every binary by default: camera, microphone, contacts, location, and more. This means most casual OTA deployments that touch those capabilities are already covered. You are not starting from a minimal binary and adding permissions one by one.
-
-For the majority of feature additions, the native side is already declared and you can ship the web layer freely via OTA. The cases that still require a new binary are genuinely new native integrations: adding a payments SDK, biometrics, a third-party analytics library at the native level, or anything that was not included in Despia's defaults.
+Check the capabilities in the installed build. A new native SDK, entitlement or permission requires a native release. If a change materially affects the app’s purpose or behavior, check the store rules before shipping even if the implementation is entirely web-based.
 
 ## Use the local server for offline apps
 
@@ -96,22 +90,6 @@ The same applies to: "available in the next update," greyed-out locked features 
 
 If a feature is not ready, do not show it. Ship it fully via OTA when it is, with no prior indication it was coming.
 
-## Use VersionGuard to show coming soon safely
-
-If you want to tease upcoming functionality without the compliance risk, gate both states behind a version check. Show the placeholder only to users below the required version, and show the real feature to everyone who meets it.
-
-```jsx
-import { VersionGuard } from 'despia-version-guard';
-
-<VersionGuard min_version="2.1.0" fallback={<ComingSoonPlaceholder />}>
-  <RealFeature />
-</VersionGuard>
-```
-
-<Note>
-  Reviewers always run the latest binary. They land on the live feature, never the placeholder. The coming soon state is only visible to users whose device has not yet received the new binary. Nothing in the submission signals a planned workaround to review.
-</Note>
-
 ## Be conservative with major UI changes
 
 Both stores permit OTA updates to the web layer, but Apple's interpretation of Guideline 3.3.2 is subjective. Updates that dramatically change what a user experiences can attract review questions even when they are technically compliant.
@@ -144,6 +122,6 @@ If a change substantially alters the nature of your app, consider shipping it as
 
 If updates are not appearing: check for service worker caching, purge your CDN cache, and confirm the app was fully force-closed.
 
-## Use OTA for critical fixes without hesitation
+## Ship critical web fixes
 
-Stores are not punitive when the reasoning is sound. If something is genuinely broken and the existing experience is unacceptable without a fix, shipping it as an OTA update is reasonable and generally accepted by both Apple and Google. If you can explain the fix clearly and it serves the user, it is defensible.
+For an urgent regression in a web screen, restore the last working web deployment or ship a targeted fix. Verify the affected flow on an existing install, including cached clients. If the defect is in native code, prepare a corrected binary and follow the store release process.

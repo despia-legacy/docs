@@ -442,66 +442,164 @@
         "group": "Lovable",
         "icon": "heart",
         "tag": "Integration",
-        "expanded": true,
+        "expanded": false,
         "pages": [
+          "lovable/connect-mcp",
           "lovable/how-it-works",
+          "lovable/ownership",
+          "lovable/features",
           {
-            "group": "Native Features",
-            "icon": "bolt-lightning",
-            "hidden": true,
+            "group": "App behavior",
             "pages": [
               "lovable/native-features/user-agent",
-              "lovable/native-features/onesignal",
               "lovable/native-features/deeplinking",
-              {
-                "group": "OAuth 2.0",
-                "icon": "key",
-                "pages": [
-                  "lovable/native-features/o-auth-2-0/apple-auth",
-                  "lovable/native-features/oauth/google",
-                  "lovable/native-features/oauth/tiktok"
-                ]
-              },
-              "lovable/native-features/paywalls",
-              "lovable/native-features/restore-purchase",
-              "lovable/native-features/storage-vault",
-              "lovable/native-features/gps-location-1",
-              "lovable/native-features/rewarded-ads",
-              "lovable/native-features/external-links",
-              "lovable/native-features/device-indexing",
-              "lovable/native-features/haptic-feedback",
-              "lovable/native-features/contact-access",
-              "lovable/native-features/health-kit",
-              "lovable/native-features/siri-shortcuts",
-              "lovable/native-features/biometrics",
-              "lovable/native-features/app-privacy",
-              "lovable/native-features/safe-areas",
-              "lovable/native-features/camera-roll",
-              "lovable/native-features/offline-push",
+              "lovable/native-features/url-scheme",
+              "lovable/native-features/service-workers",
+              "lovable/native-features/focus-events",
               "lovable/native-features/app-settings",
-              "lovable/native-features/home-widgets",
-              "lovable/native-features/file-sharing",
-              "lovable/native-features/screen-brightness",
-              "lovable/native-features/share-dialog",
-              "lovable/native-features/clipboard",
-              "lovable/native-features/store-location",
-              "lovable/native-features/share-extension",
-              "lovable/native-features/quick-actions",
-              "lovable/native-features/simple-storage",
-              "lovable/native-features/print-documents",
-              "lovable/native-features/screenshot"
+              "lovable/native-features/external-links",
+              "lovable/native-features/sandbox"
             ]
           },
           {
-            "group": "Legacy Features",
+            "group": "Messaging",
+            "pages": [
+              "lovable/native-features/onesignal",
+              "lovable/native-features/onesignal/reference",
+              "lovable/native-features/offline-push",
+              "lovable/native-features/notification-sounds"
+            ]
+          },
+          {
+            "group": "Sign-in and privacy",
+            "pages": [
+              "lovable/native-features/oauth/easy-login-flow",
+              "lovable/native-features/password-autofill",
+              "lovable/native-features/biometrics",
+              "lovable/native-features/app-privacy",
+              "lovable/native-features/tracking-consent",
+              "lovable/native-features/age-assurance",
+              "lovable/native-features/device-indexing",
+              "lovable/native-features/storage-vault",
+              "lovable/native-features/simple-storage"
+            ]
+          },
+          {
+            "group": "Payments and ads",
+            "pages": [
+              "lovable/native-features/purchases",
+              "lovable/native-features/paywalls",
+              "lovable/native-features/restore-purchase",
+              "lovable/native-features/admob/Iinterstitial",
+              "lovable/native-features/admob/inline-ads",
+              "lovable/native-features/rewarded-ads",
+              "lovable/native-features/admob/privacy-choices"
+            ]
+          },
+          {
+            "group": "Layout and interaction",
+            "pages": [
+              "lovable/native-features/safe-areas",
+              "lovable/native-features/screen-radius",
+              "lovable/native-features/prevent-autoscroll",
+              "lovable/native-features/light-and-dark-mode",
+              "lovable/native-features/haptic-feedback",
+              "lovable/native-features/action-sheet",
+              "lovable/native-features/screen-brightness",
+              "lovable/native-features/in-app-rating"
+            ]
+          },
+          {
+            "group": "Outside the app",
+            "pages": [
+              "lovable/native-features/home-widgets",
+              "lovable/native-features/siri-shortcuts",
+              "lovable/native-features/quick-actions",
+              "lovable/native-features/share-extension",
+              "lovable/native-features/share-dialog",
+              "lovable/native-features/store-location"
+            ]
+          },
+          {
+            "group": "Files and media",
+            "pages": [
+              "lovable/native-features/file-picker",
+              "lovable/native-features/file-viewer",
+              "lovable/native-features/file-sharing",
+              "lovable/native-features/print-documents",
+              "lovable/native-features/camera-roll",
+              "lovable/native-features/screenshot",
+              "lovable/native-features/clipboard",
+              "lovable/native-features/audio-player"
+            ]
+          },
+          {
+            "group": "Device access",
+            "pages": [
+              "lovable/native-features/gps-location-1",
+              "lovable/native-features/gyroscope",
+              "lovable/native-features/contact-access",
+              "lovable/native-features/speech-recognition",
+              "lovable/native-features/health-data/apple-health",
+              "lovable/native-features/health-data/google-health"
+            ]
+          },
+          {
+            "group": "Legacy integrations",
+            "pages": [
+              "lovable/native-features/health-kit",
+              "lovable/native-features/oauth/introduction",
+              "lovable/native-features/o-auth-2-0/apple-auth",
+              "lovable/native-features/oauth/google",
+              "lovable/native-features/oauth/tiktok"
+            ]
+          },
+          {
+            "group": "Connectivity and capture",
+            "pages": [
+              "lovable/native-features/connectivity/nfc",
+              "lovable/native-features/connectivity/websockets",
+              "lovable/native-features/machine-learning/vision/ocr",
+              "lovable/native-features/wallet/pkpass"
+            ]
+          },
+          {
+            "group": "Local files and offline use",
+            "pages": [
+              "lovable/native-features/local-server/introduction",
+              "lovable/native-features/local-cdn/introduction"
+            ]
+          },
+          {
+            "group": "Accounts and revenue",
+            "pages": [
+              "lovable/native-features/authentication/clerk/introduction",
+              "lovable/native-features/payments/revenuecat/introduction",
+              "lovable/native-features/payments/stripe/introduction"
+            ]
+          },
+          {
+            "group": "Measurement",
+            "pages": [
+              "lovable/native-features/analytics/appsflyer/introduction",
+              "lovable/native-features/analytics/posthog/introduction"
+            ]
+          },
+          {
+            "group": "GPS location archive",
             "hidden": true,
             "pages": [
-              "lovable/legacy-features/one-signal-v1",
               "lovable/native-features/gps-location"
             ]
+          },
+          {
+            "group": "OneSignal archive",
+            "hidden": true,
+            "pages": [
+              "lovable/legacy-features/one-signal-v1"
+            ]
           }
-        ],
-        "hidden": true
+        ]
       },
       {
         "group": "Messaging",

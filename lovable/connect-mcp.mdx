@@ -1,0 +1,37 @@
+---
+title: "Connect Despia MCP to Lovable"
+description: "Add the free Despia documentation connector to Lovable and verify it with a real SDK lookup before editing your project."
+icon: "plug"
+---
+
+Give Lovable the Despia SDK reference before asking it to write code. The connector searches the public guides while you work. Your installed app uses the JavaScript SDK separately.
+
+## Add the connector
+
+1. Open [Connectors in Lovable](https://lovable.dev/dashboard?connectors) in the workspace that contains your web project.
+2. Select **Add custom** → **MCP server**. Name it **Despia**.
+3. If you see **Connection**, keep **Direct connection**.
+4. Paste this **Server URL** exactly:
+
+   ```text
+   https://setup.despia.com/mcp
+   ```
+
+5. Choose **No authentication**. This public documentation server needs no API token, store credentials or signing keys.
+6. Under **Sharing**, leave **Only me** selected or share the setup with teammates. Each teammate connects individually.
+7. Click **Add server**. Return to your existing web project and open its chat.
+
+## Verify the connection
+
+Paste this before asking for changes:
+
+> Use the Despia MCP to look up Haptic Feedback. Show the exact npm package, the light haptic call and the link to the source you used. Do not edit the project yet.
+
+Look for the connector call and the [Haptic Feedback guide](/native-features/haptic-feedback). The answer should include `despia-native` and `despia('lighthaptic://')`. A correct guess without a search does not confirm the connection.
+
+- **MCP server is disabled.** Ask your workspace admin to allow Custom MCP. Lovable documents this option on all plans.
+- **It asks for a token.** Check the URL and replace the default OAuth selection with **No authentication** for this public server.
+- **It answers without searching.** Check the server is connected in your account, then explicitly ask Lovable to use Despia. You can also paste the [feature guide](/lovable/features) directly.
+- **Nothing happens in preview.** The connector provides instructions. Native calls run inside an installed Despia build.
+
+[Connect your domain and build](/lovable/how-it-works) · [Lovable’s connector instructions](https://docs.lovable.dev/integrations/custom-mcp)

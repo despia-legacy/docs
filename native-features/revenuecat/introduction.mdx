@@ -63,7 +63,7 @@ Configure RevenueCat, then connect it to Despia. The steps go in order, each one
     In RevenueCat, go to **Project settings \> Apps \> \+ New** and choose **App Store**. Enter your iOS bundle ID (e.g. `com.despia.myapp`), upload a new App Store Connect API key (App Manager), and an in-app purchase key. RevenueCat needs both to validate iOS receipts on your behalf.
   </Step>
   <Step title="Create an Android app in RevenueCat">
-    Repeat **Project settings \> Apps \> \+ New** and choose **Play Store**. Enter your Android package name and upload your Google Play Service Account credentials JSON. This lets RevenueCat verify Play Store purchases.
+    Repeat **Project settings \> Apps \> \+ New** and choose **Play Store**. Enter your Android package name and upload the JSON key for a service account dedicated to RevenueCat purchase verification. Keep the [Despia publishing account](/deployment/google-android/automatic#secure-automatic-uploads) separate.
   </Step>
   <Step title="Configure entitlements and offerings">
     In RevenueCat, go to **Entitlements \> \+ New** and create entitlements that represent the things users unlock, like `premium` or `no_ads`. Then go to **Products** and import your App Store Connect and Play Console products, attaching each to the matching entitlement. Finally, go to **Offerings** and group products into offerings that drive your paywalls (e.g. a `default` offering with monthly and annual packages).

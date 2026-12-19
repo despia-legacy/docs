@@ -4,12 +4,38 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 19, 2026" description="Launch colors on iOS and Android">
+  ## Keep your splash color through startup
+
+  The main iOS launch screen now uses your configured background color. On Android, the window behind the fading splash uses that same color. This helps avoid a brief flash when opening a dark app.
+
+  Install a new native build on each platform. [Match your first web page to the splash color](/roadblocks/runtime/empty-pages#match-the-background-during-startup).
+</Update>
+
+<Update label="December 19, 2026" description="WhatsApp on iOS and Android">
+  ## Open a WhatsApp chat with a message ready to send
+
+  A tap can open a `whatsapp://send` link with the recipient and message filled in. The person using the app chooses whether to send it. On Android, a generic link can also open WhatsApp Business when the regular app is unavailable.
+
+  Install a new V3 build for each platform. [See the WhatsApp button examples](/native-features/external-links#open-whatsapp).
+</Update>
+
+<Update label="December 19, 2026" description="iOS Universal Links and Android App Links">
+  ## Take people straight to a shared place or record
+
+  Register `window.onUniversalLink` to receive the full address, path, query parameters and fragment when someone opens a verified link. Your app can check sign-in and access before showing the record, even when the app was closed.
+
+  Build for each platform with your domain configured. [See the callback and test steps](/native-features/deeplinking#handle-a-universal-link-in-your-web-app).
+</Update>
+
 <Update label="December 18, 2026" description="PDF attachments on Android and iOS">
   ## Share invoices and receipts as PDFs
 
   One tap can now open the native share sheet with the PDF attached. Customers can send a document straight to a compatible messaging or email app, including when the PDF comes from a short-lived signed link.
 
   Install a new Despia V3 build on each platform and call `sharefile://` from your Share button. Existing preview and download actions stay unchanged. [Copy the PDF sharing example](/native-features/file-sharing#share-a-pdf).
+
+  **December 19 update for iOS and Android.** The optional `filename` parameter in `sharefile://` lets you suggest a name such as `Invoice 42.pdf` without changing the signed download URL. Install a fresh native build before adding the parameter. Earlier versions reject the extra parameter. [See the filename example](/native-features/file-sharing#choose-a-pdf-filename).
 </Update>
 
 <Update label="December 18, 2026" description="Despia for Lovable">

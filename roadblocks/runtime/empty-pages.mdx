@@ -4,6 +4,23 @@ icon: "page"
 description: "Your app loads but shows a blank white screen. Here's how to fix it."
 ---
 
+## Match the background during startup
+
+If the splash appears normally but a different color flashes briefly before or after it, check where the transition happens.
+
+1. Install a [new native build](/editor/publishing-an-update#publishing-the-update) on each platform after changing the splash background. The main iOS launch screen and the Android window behind the fading splash use your configured color.
+2. Give the first page of your web app the same background before JavaScript loads. For a dark gray splash, put this in the page head and replace the sample color with yours.
+
+```html
+<style>
+  html, body { background-color: #2a2a2a; }
+</style>
+```
+
+3. Fully close the app and reopen it from its icon. Check light and dark appearance. If the flash starts when web content appears, check the first page, loading placeholders and any theme change after sign-in.
+
+If the screen stays blank or the splash never appears, continue below.
+
 ## Splash screen never appears (most common)
 
 **App "crashes" or shows white screen immediately on launch. You never see the splash screen logo.**

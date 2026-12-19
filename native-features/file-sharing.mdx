@@ -71,6 +71,29 @@ function shareInvoice(pdfUrl) {
 
 The customer can cancel the share sheet. Dispatching the command gives no delivery confirmation. To let the customer read the document first, use [File Viewer](/native-features/file-viewer).
 
+## Choose a PDF filename
+
+<Note>
+  Install a new Despia V3 build on each platform before adding this option. Older builds reject the extra parameter and may leave the share sheet closed.
+</Note>
+
+If a recipient sees `Document.pdf` or a generated name, use the optional `filename` parameter to suggest a name such as `Invoice 42.pdf` to the receiving app.
+
+```javascript
+function shareNamedInvoice(pdfUrl, filename) {
+  despia('sharefile://?src=' + encodeURIComponent(pdfUrl)
+    + '&filename=' + encodeURIComponent(filename))
+}
+
+shareNamedInvoice(pdfUrl, 'Invoice 42.pdf')
+```
+
+Put `src` first and `filename` second. Put `src` first and `filename` second. Encode the URL and the filename separately. Keep the complete signed query inside `src`. The name stays local to the app until sharing. Avoid including secrets or sensitive details in the filename.
+
+Use a single filename ending in `.pdf`, up to 255 UTF-8 bytes including the extension. Start with a letter, number, underscore, hyphen or parenthesis. The rest of the name can also contain combining marks, spaces, single periods, `&` and `+`. Avoid consecutive periods and a space immediately before the extension. An invalid filename prevents sharing.
+
+Omit `filename` for the original behavior. iOS uses `Document.pdf` and Android generates a unique name. The URL path and `Content-Disposition` header do not set the attachment name. The receiving app can still choose a different name. On an older build, if a download option is available, save the PDF, rename it in the device’s file manager and share it from there.
+
 ## Serving the file
 
 - Return the PDF directly over HTTPS from a public DNS hostname. Use HTTP 200, `Content-Type: application/pdf`, a file starting with `%PDF-` and a maximum size of 20 MiB.

@@ -95,6 +95,71 @@ Bundle ID is shown in the Despia Publishing Panel. Team ID is shown in your Appl
 
 ---
 
+## Handle a Universal Link in your web app
+
+<Note>
+  Install a new Despia V3 build for each platform. Publishing a web update alone cannot add the callback to an older installation.
+</Note>
+
+If tapping a shared link opens your app at the home screen, the operating system has already found the app. Your web page still needs to decide which record to show. Use `window.onUniversalLink` for iOS Universal Links and Android App Links. AppsFlyer is optional.
+
+### Before you build
+
+1. Set up the [iOS association](#ios-configuration) and [Android association](#android-configuration) for your domain. The signed app must declare that same domain.
+2. Use a remotely hosted start page. The link, start page and receiving page must share the same HTTPS origin on the default port. For example, `example.com` and `www.example.com` are different hosts. Keep links within 8,192 UTF-8 bytes. Links containing a username or password, local bundles, sandbox overrides and iframes are excluded.
+3. Keep the default native routing. For exported projects this means `ShowExternalLink = false` on iOS and both `IS_DEEP_LINKING_ENABLED` and `IS_CUSTOM_SCHEME_ENABLED` set to `true` on Android. Explicit direct navigation on iOS takes precedence over the callback.
+
+### Read the link
+
+The handler receives a JavaScript object. For example, tapping a link to a shared place could deliver the following values.
+
+```json
+{
+  "href": "https://app.example.com/places/42?tab=map&tag=cafe&tag=park&note=#photos",
+  "path": "/places/42",
+  "query": { "tab": "map", "tag": ["cafe", "park"], "note": "" },
+  "fragment": "photos"
+}
+```
+
+- `href` is the full address received from the operating system. Use it when you need the original query string.
+- `path` is the URL pathname, including its leading slash.
+- `query` contains decoded values. A single value is a string, repeated values form an array in order, and an empty value is `""`. A literal plus sign in a value must be encoded as `%2B`.
+- `fragment` is the URL hash without the leading `#`, or `""` when absent.
+
+### Open a protected route
+
+Register one handler in the main page as it starts. Replace the example origin and route pattern. This example assumes your app already checks sign-in and access on each place page.
+
+```js
+window.onUniversalLink = ({ href, path }) => {
+  let url
+  try {
+    url = new URL(href)
+  } catch {
+    return
+  }
+  if (url.origin !== 'https://app.example.com' || url.username || url.password) return
+  if (url.pathname !== path || !/^\/places\/[a-zA-Z0-9_-]+$/.test(path)) return
+
+  // Use your router here if the app handles navigation without a page reload.
+  window.location.assign(path + url.search + url.hash)
+}
+```
+
+If sign-in needs to happen first, keep the validated destination in memory while the person signs in. After your backend verifies access, continue to that destination. If access is denied, show a message and stay on a safe page. A link alone never grants access. Treat query values as untrusted input. Validate each option in your route, ignore unknown keys and avoid logging full links. For example, use the map view only when `query.tab === "map"`. A repeated `tab` value produces an array and fails that check.
+
+### Test and troubleshoot
+
+- **App closed.** Tap a link from a message. The start page loads first. The most recent waiting link stays in memory for up to 60 seconds while the main page and handler become ready.
+- **App open.** Tap a different link. Confirm the new record opens once. Test signed out, with a missing record and with an account that cannot access the record.
+- **Browser opens.** Check the domain association, signed app and device link preferences. A JavaScript callback can run only after the operating system opens the app.
+- **App opens at home.** Check the installed build, origin and routing settings. Assign the handler before waiting for sign-in. Inspect the path using a test record with no sensitive data. Do not rely on redelivery after your handler runs.
+
+Links handled by an active native authentication session or the OneLink integration stay with those handlers. The callback does not provide deferred installation attribution.
+
+---
+
 ## Android configuration
 
 Host the Digital Asset Links file at:

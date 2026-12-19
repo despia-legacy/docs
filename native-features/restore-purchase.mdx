@@ -5,7 +5,9 @@ icon: "recycle"
 hidden: true
 ---
 
-Use RevenueCat Customer Center for a user-initiated restore. It presents native restore and subscription-management options, then reports the outcome to your web app.
+For V3 iOS staging builds without RevenueCat, call `despia('restorepurchases://')` on a Restore button tap. See [direct StoreKit](/payments/storekit#restore-purchases) for the result and server checks. The separate `getpurchasehistory://` command reads an entitlement snapshot.
+
+For apps with RevenueCat, use Customer Center for a user-initiated restore. It presents native restore and subscription-management options, then reports the outcome to your web app.
 
 ```javascript
 import despia from 'despia-native'
@@ -40,7 +42,7 @@ The purchase-history examples below remain available for existing integrations. 
 <iframe src="https://www.youtube.com/embed/N5KsbfD8wqU" title="YouTube video player" frameborder="0" className="w-full aspect-video rounded-xl" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen />
 
 <Card title="AI Prompt" icon="sparkles">
-  Add restore purchases functionality to my app using the Despia SDK from: [**https://www.npmjs.com/package/despia-native**](https://www.npmjs.com/package/despia-native)
+  Read available purchase rows in my app using the Despia SDK from: [**https://www.npmjs.com/package/despia-native**](https://www.npmjs.com/package/despia-native)
 
   First, install the package: `npm install despia-native`
 
@@ -57,7 +59,7 @@ The purchase-history examples below remain available for existing integrations. 
   - `productId` - the product identifier configured in App Store Connect / Google Play Console
   - `type` - either `"subscription"` or `"product"` (one-time purchase)
   - `entitlementId` - the entitlement/access level this purchase grants
-  - `isActive` - boolean indicating if the purchase currently grants access
+  - `isActive` - status reported by the integration. Check non-renewing access on your server
   - `willRenew` - boolean indicating if a subscription will auto-renew
   - `purchaseDate` - ISO timestamp of the most recent transaction
   - `originalPurchaseDate` - ISO timestamp of the initial purchase
@@ -65,9 +67,9 @@ The purchase-history examples below remain available for existing integrations. 
   - `store` - either `"app_store"` or `"play_store"`
   - `country` - user's country code
   - `environment` - `"production"` or `"sandbox"`
-  - `receipt` - the raw receipt data for server-side validation
+  - `receipt` - receipt data where available, null for direct StoreKit
 
-  Use this to implement "Restore Purchases" buttons required by App Store guidelines, and to verify user entitlements on app launch.
+  Use the explicit restore flow above for the Restore Purchases button. For a non-renewing subscription, check the paid term on your server.
 
   <Danger>
     **This feature requires native capabilities which will be fully provided by the "despia-native" npm package, no additional native libraries are needed!**

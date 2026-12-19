@@ -4,6 +4,14 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 20, 2026" description="Local PDF printing on iOS">
+  ## From a browser Blob to AirPrint, without an upload
+
+  A PDF generated in your web app can now go straight to the iOS print sheet. Pass a temporary `blob:` URL to `printpdf://`. Despia reads the PDF inside the page that created it, so printing an invoice or a report no longer requires a server endpoint or a publicly accessible file.
+
+  Printing the page itself takes one call, `despia('printpage://')`. Both commands are in V3 iOS staging and require a new native build. [Try the Blob URL example](/native-features/print-documents#airprint-from-the-current-page-or-a-pdf-blob).
+</Update>
+
 <Update label="December 19, 2026" description="Screen orientation on iOS and Android">
   ## Rotate a single screen without reloading your page
 

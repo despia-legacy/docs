@@ -1,20 +1,55 @@
 ---
 title: "Print Documents"
-description: "Open the native print dialog with a PDF or image from a CDN URL, letting users send the document to any connected printer through the system print interface."
+description: "Print a page or a browser-generated PDF Blob with AirPrint on iOS. Print an HTTPS PDF or image on iOS and Android."
 icon: "print"
 ---
 
-<iframe src="https://www.youtube.com/embed/EHa5lz6cyP4" title="YouTube video player" frameborder="0" className="w-full aspect-video rounded-xl" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen />
+## AirPrint from the current page or a PDF Blob
 
 <Note>
-  The video uses a specific AI coding tool to demonstrate the setup, but the configuration works 1:1 with Cursor, Claude Code, or any other tool. Despia is web framework and tooling agnostic, so the only things that matter are the SDK call, the job name, and a publicly hosted file URL with the right headers.
+  These two commands require a new V3 iOS build from staging. Run them from a button on the main page of your configured app. Existing installs and Android can still use the [hosted file command](#print-a-hosted-file).
 </Note>
 
-`printitem://` opens the native print dialog with a PDF or image fetched from the URL you pass. The user picks a printer (any AirPrint printer on iOS, any Mopria-compatible printer on Android), adjusts copies, page range, and orientation, then sends the job. The system handles the rest.
+For the page on screen, call `despia('printpage://')` from your Print button. The iOS print sheet uses the current web page. You can keep `window.print()` for your browser version.
 
-<Warning>
-  The `printItem` URL must be a publicly fetchable HTTPS endpoint that returns the file with the correct `Content-Type` header. Data URLs (`data:application/pdf;base64,...`), blob URLs (`blob:...`), and `file://` paths are not accepted. The runtime needs to fetch the file from the network, so upload the bytes to a CDN, S3 bucket, or similar storage first and pass the resulting public URL into the call.
-</Warning>
+For a PDF generated in JavaScript, create a Blob URL and pass it to `printpdf://`. Despia reads the bytes in the page that owns the URL and hands the PDF to AirPrint. You can skip the storage bucket, public download link and upload step.
+
+```javascript
+import despia from 'despia-native'
+
+let printing = false
+let pdfUrl = null
+
+window.onDespiaPrint = result => {
+  if (pdfUrl) URL.revokeObjectURL(pdfUrl)
+  pdfUrl = null
+  printing = false
+  if (result.status === 'error') console.error(result.code)
+}
+
+function printPage() {
+  if (printing) return
+  printing = true
+  despia('printpage://')
+}
+
+function printPdf(pdfBlob) {
+  if (printing) return
+  printing = true
+  pdfUrl = URL.createObjectURL(pdfBlob)
+  despia('printpdf://?url=' + encodeURIComponent(pdfUrl) + '&jobName=Invoice')
+}
+```
+
+If you already have a `blob:` URL, pass its encoded value directly. Keep it alive until the callback. Use an unencrypted, printable PDF up to **8 MiB**. Your page's content security policy must allow fetching its own Blob URLs. An expired URL, a different origin, an oversized document or unreadable PDF produces `invalid_pdf`.
+
+Both commands take an optional URL-encoded `jobName` of up to 128 UTF-8 bytes. Send one job at a time. The callback includes `action` (`printpage` or `printpdf`) and `status` (`printed`, `cancelled` or `error`). A successful callback means iOS accepted the job. Only the printer can confirm paper output.
+
+## Print a hosted file
+
+Use `printitem://` for an HTTPS PDF or image on iOS and Android. This command requires a downloadable URL with the correct `Content-Type` header. For a local PDF Blob on iOS, use `printpdf://` above.
+
+<iframe src="https://www.youtube.com/embed/EHa5lz6cyP4" title="YouTube video player" frameborder="0" className="w-full aspect-video rounded-xl" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen />
 
 ---
 
@@ -61,7 +96,7 @@ icon: "print"
 
 ---
 
-## How it works
+## How hosted printing works
 
 Two query parameters: a job name and a CDN URL. Encode both with `encodeURIComponent` so spaces and special characters survive the trip through the scheme handler.
 
@@ -146,9 +181,9 @@ function PrintButton({ jobName, fileUrl, label = 'Print' }) {
 
 ---
 
-## Print a generated document
+## Print a generated document using a hosted URL
 
-Documents and images that you generate on the fly (custom PDFs, dynamic charts, captured screenshots) come back as binary data, not URLs. Upload the bytes to your storage layer first, then pass the resulting public URL into the SDK call.
+For cross-platform printing with `printitem://`, host the generated document first and pass its HTTPS URL into the SDK. For an iOS PDF Blob, you can skip this step with [local AirPrint](#airprint-from-the-current-page-or-a-pdf-blob).
 
 ```javascript
 async function generateAndPrint(orderId) {

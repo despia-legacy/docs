@@ -180,6 +180,16 @@ Re-issuing `setfeed` with the same `url` is an idempotent no-op, the player keep
 
 ---
 
+## Pause and resume on the Lock Screen
+
+The native player supplies the title, artist, artwork and playback position. Its remote controls operate the native queue. They cannot attach directly to an existing HTML audio element.
+
+Use `audio://pause` to keep the current track and `audio://play` to resume it. If your page reloads, register `window.onAudioEvent` and call `audio://sync` before loading a queue. Reconnect the UI to the matching session. Replacing the queue restarts playback setup, and `audio://terminate` clears the player.
+
+The system controls how long a paused card stays visible. Keep an in-app resume button available. If you use signed streams, check that the URL is still valid when the listener resumes.
+
+---
+
 ## Playback controls
 
 The lock-screen buttons fire these schemes automatically. Call them yourself to drive your own on-page controls, the resulting events flow back through `window.onAudioEvent` either way.

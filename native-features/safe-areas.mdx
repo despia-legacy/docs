@@ -205,6 +205,60 @@ Inside Despia, the runtime variable takes precedence. Outside Despia, the browse
 
 ---
 
+## Request a screen orientation
+
+Use this when a single screen needs a different orientation, such as a full-screen workout inside a portrait app. The commands are available in V3 staging. Your iOS or Android build must include them. A website update alone cannot add this support to an older build. Set **Mobile Phone View** to **Auto** in Studio. Select Auto for tablets too if you want the same behavior there. A fixed Studio orientation takes precedence.
+
+Call the SDK from your main app page. The request keeps the same WebView. Keep the same video element and timer mounted when your layout changes.
+
+| Command | Request |
+| --- | --- |
+| `orientation://portrait` | Upright portrait for normal navigation |
+| `orientation://landscape` | Either landscape direction, where the device permits |
+| `orientation://auto` | Release the page’s override and return to automatic rotation |
+
+The operating system decides whether to rotate. A completed SDK call only means the command was submitted. Observe the viewport with [matchMedia](https://developer.mozilla.org/en-US/docs/Web/API/Window/matchMedia) or `resize`. Keep an exit control accessible in either orientation, including in split screen and on [large Android displays](https://developer.android.com/about/versions/16/behavior-changes-16#adaptive-layouts).
+
+### Full-screen workout example
+
+This example starts with visible bars. Call `enterWorkout()` from the workout button and `exitWorkout()` on exit, including Back or a route change in a single-page app. Use page full screen with inline video (`playsinline`). A system video player may manage its own orientation.
+
+```javascript
+import despia from 'despia-native'
+
+const wide = window.matchMedia('(orientation: landscape)')
+let inWorkout = false
+let barsHidden = false
+
+function syncBars() {
+  const hide = inWorkout && wide.matches
+  if (hide === barsHidden) return
+  barsHidden = hide
+  despia(hide ? 'hidebars://on' : 'hidebars://off')
+}
+
+function enterWorkout() {
+  inWorkout = true
+  despia('orientation://landscape')
+  syncBars()
+}
+
+function exitWorkout() {
+  inWorkout = false
+  syncBars()
+  despia('orientation://portrait')
+}
+
+wide.addEventListener('change', syncBars)
+despia('orientation://portrait')
+```
+
+Keep the listener for the lifetime of the page or remove it on component cleanup. If a different screen should follow device rotation, call `despia('orientation://auto')` after restoring the bars. A new document starts without the previous orientation request. Reapply your preferred starting orientation when that page loads.
+
+Keep the close button inside the [safe-area insets](#the-canonical-pattern). Test both landscape directions and portrait on each target phone. Check that the video position and workout timer continue and the page does not reload. Keep the responsive layout as a fallback on older builds.
+
+---
+
 ## Foldable devices
 
 Rebuild your app with the latest Despia V3 runtime for iPhone Duo fullscreen, live safe-area updates, and Android fold and hinge bounds.

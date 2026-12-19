@@ -142,6 +142,7 @@
         "icon": "dollar-sign",
         "pages": [
           "payments/introduction",
+          "payments/storekit",
           {
             "group": "RevenueCat",
             "icon": "coins",

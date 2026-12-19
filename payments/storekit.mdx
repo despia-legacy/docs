@@ -1,0 +1,125 @@
+---
+title: "StoreKit on iOS"
+description: "Sell non-consumables and non-renewing subscriptions with Apple In-App Purchase, verify the transaction on your server, and restore access without RevenueCat."
+icon: "apple"
+---
+
+<Note>
+  Direct StoreKit requires a new V3 iOS staging build with RevenueCat turned off. Use the main page on your configured app origin. Installed builds need a native update. For a RevenueCat app, use [Customer Center](/native-features/revenuecat/reference) for restores.
+</Note>
+
+Create your **non-consumable** (for example a lifetime unlock) or **non-renewing subscription** (for example a season pass) in App Store Connect for this bundle ID. Use the exact product ID. Direct StoreKit does not sell consumables or auto-renewing subscriptions.
+
+## Make a purchase
+
+Install `despia-native` and register the callback before the first command. Trigger the purchase only from a Buy button. The minimal call is `despia('purchase://?productId=com.example.lifetime')`.
+
+For signed-in customers, also pass a stable, opaque UUID that your server maps to their account. Use the same UUID for that account across purchases. Keep App Store API credentials on the server.
+
+```javascript
+import despia from 'despia-native'
+
+function buy(productId, accountUuid) {
+  despia('purchase://?productId=' + encodeURIComponent(productId)
+    + '&appAccountToken=' + encodeURIComponent(accountUuid))
+}
+
+window.onDespiaStoreKit = async result => {
+  if (result.status === 'error') {
+    if (result.code === 'unfinished_transaction') despia('unfinishedpurchases://')
+    else console.error(result.code)
+    return
+  }
+  if (result.status === 'purchased') await deliver(result.transaction)
+  if (result.status === 'unfinished') {
+    for (const transaction of result.transactions) await deliver(transaction)
+  }
+  if (result.status === 'restored') {
+    // Reconcile verified records with the signed-in customer's server account.
+    await reconcileAccess(result.transactions)
+  }
+}
+
+async function deliver(transaction) {
+  // Implement this authenticated endpoint in your backend.
+  const response = await fetch('/api/apple/deliver', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(transaction)
+  })
+  if (!response.ok) return
+  const confirmation = await response.json()
+  if (confirmation.delivered === true &&
+      confirmation.transactionId === transaction.transactionId) {
+    despia('finishpurchase://?transactionId=' + encodeURIComponent(transaction.transactionId))
+  }
+}
+```
+
+Implement `reconcileAccess` and the delivery endpoint on your server before testing. On a network error, leave the purchase unfinished and retry delivery. Disable repeated Buy taps while the sheet is open. The SDK call dispatches the command. The callback delivers the result after Apple's sheet closes, even when approval takes longer than the SDK's usual return-value timeout.
+
+## What comes back
+
+The callback receives an object with `action` matching the command name and a `status`. The latest result is also in `window.storeKitResult`. A successful purchase looks like this, with sample values and the signed payload shortened.
+
+```json
+{
+  "action": "purchase",
+  "status": "purchased",
+  "transaction": {
+    "transactionId": "2000000123456789",
+    "originalTransactionId": "2000000123456789",
+    "productId": "com.example.lifetime",
+    "productType": "nonConsumable",
+    "appAccountToken": null,
+    "purchaseDate": "2026-12-19T10:00:00.000Z",
+    "originalPurchaseDate": "2026-12-19T10:00:00.000Z",
+    "signedDate": "2026-12-19T10:00:01.000Z",
+    "expirationDate": null,
+    "environment": "sandbox",
+    "signedTransactionInfo": "header.payload.signature"
+  }
+}
+```
+
+Keep both IDs as **strings**. `productType` is `nonConsumable` or `nonRenewable`. A pending purchase awaits approval. A cancellation needs no delivery. For `error`, inspect `code`, for example `product_unavailable`, `unverified`, `account_mismatch` or `revenuecat_configured`. Never grant access from those outcomes.
+
+## Verify and finish
+
+1. On your authenticated server, use Apple's [Get Transaction Info](https://developer.apple.com/documentation/appstoreserverapi/get-transaction-info) with `transactionId`. Verify the signed transaction using Apple's [App Store Server Library](https://developer.apple.com/documentation/appstoreserverapi) and check the bundle, environment, product, transaction ID, account ownership and revocation status. Treat every client field as untrusted.
+2. Store each verified transaction once. Deliver access and record delivery atomically. Repeated delivery requests for the same transaction and account should return the existing confirmation. For non-renewing subscriptions, calculate the end date using your product's term and verified purchase records. A missing expiration date does not imply lifetime access.
+3. Only after successful delivery, call `finishpurchase://?transactionId=...`. The callback reports `finished` and the transaction ID. [Apple's finish guidance](https://developer.apple.com/documentation/storekit/transaction/finish%28%29) explains this order.
+
+## Recover an interrupted purchase
+
+On sign-in or relaunch, check for unfinished purchases after registering your callbacks. Repeat this when StoreKit reports a change, including a delayed approval. Refresh access from your server as well, since a change can be a revocation. Resolve unfinished purchases before switching to RevenueCat.
+
+```javascript
+window.onDespiaStoreKitUpdate = () => {
+  despia('unfinishedpurchases://')
+  // Also refresh the signed-in user's access from your server.
+}
+despia('unfinishedpurchases://')
+```
+
+## Restore purchases
+
+Call `despia('restorepurchases://')` when the user taps **Restore Purchases**. [Apple may ask the user to sign in](https://developer.apple.com/documentation/storekit/appstore/sync%28%29). A successful sync returns `status: 'restored'` and a `transactions` array. The array may be empty. Both restore and unfinished results report `unverifiedCount` for skipped records. If every available record fails verification, the result is an error.
+
+Restore reads [current entitlements](https://developer.apple.com/documentation/storekit/transaction/currententitlements), including the latest transaction for each non-renewing subscription. Your server should retain prior purchases and decide whether the paid term still applies. Do not extend a term just because someone tapped Restore.
+
+## Read available purchases without a prompt
+
+`despia('getpurchasehistory://', ['restoredData'])` requests an entitlement snapshot. It does not ask Apple to sync or return every past purchase. To handle an empty list immediately, use the callback in the new iOS build. The SDK's single-value helper can time out on empty arrays.
+
+```javascript
+import despia from 'despia-native'
+
+window.onDespiaPurchaseHistory = rows => {
+  // rows can be [] when no verified entitlements are available.
+  renderPurchaseList(rows)
+}
+despia('getpurchasehistory://')
+```
+
+`window.restoredData` contains the same array. Each row includes `transactionId`, `originalTransactionId`, `productId`, `purchaseDate`, `originalPurchaseDate`, `signedDate`, `expirationDate`, `type`, `store`, `environment`, `provider`, `appAccountToken`, `isActive` and `willRenew`. The legacy `type` is `product` for both supported direct purchase types. Use the verified server record for access decisions. A direct history row does not contain the signed transaction payload.

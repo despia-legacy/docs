@@ -1,27 +1,20 @@
 ---
 title: "Introduction"
 icon: "circle-info"
-description: "App Store and Google Play billing via RevenueCat, plus Stripe for physical goods and real-world services."
+description: "Apple In-App Purchase via StoreKit or RevenueCat, Google Play billing via RevenueCat, and Stripe for physical goods and real-world services."
 ---
 
-Despia offers two payment integrations because Apple and Google require different rails for different kinds of purchases. This is not a preference between competing tools, it is platform policy. Pick the right one based on what the customer is actually buying.
-
-<Note>
-  Both integrations use the same `despia-native` SDK, the same `navigator.userAgent.toLowerCase().includes('despia')` detection, and the same fire-and-listen callback pattern. The only thing that changes is which scheme you fire and which callback you listen for. Many apps end up using both, scoped to their respective categories.
-</Note>
-
----
+Choose an integration based on the product you sell and the platforms you support.
 
 ## Which integration to use
 
 | What the customer is buying | Use this | Example apps |
 | --- | --- | --- |
+| iOS non-consumables or non-renewing subscriptions without RevenueCat | [Direct StoreKit](/payments/storekit) in V3 iOS staging | Lifetime unlock, season pass |
 | Digital content consumed inside the app: subscriptions, memberships, premium tiers, coins, credits, in-app currency, ad removal, level unlocks, feature flags | [RevenueCat](/native-features/revenuecat/introduction) | Netflix, Spotify, Duolingo, Calm, MyFitnessPal Premium |
 | Physical goods, real-world services, marketplace transactions: delivery, ride-hailing, ticketing, bookings, professional services | [Stripe](/payments/stripe/introduction) | Amazon, Uber, DoorDash, Airbnb, Angie's List, OpenTable |
 
-The rule of thumb works in one line. **If what the user buys unlocks anything inside the app, use RevenueCat. If it arrives at a doorstep, is performed by a human, or is fulfilled outside the app, use Stripe.**
-
-This is not flexible. Apple's App Store Review Guidelines section 3.1.3 requires digital goods to use In-App Purchase. Google Play's payments policy says the same. Routing digital goods through Stripe (or any external payment system) gets the app rejected on submission and removed if discovered post-launch. Routing physical goods through In-App Purchase is also rejected, since Apple and Google neither want to take 30% of a pizza nor have the dispute infrastructure for one.
+For iOS digital goods, both direct StoreKit and RevenueCat use Apple In-App Purchase. Choose one integration per build. Use RevenueCat for cross-platform entitlements or auto-renewing subscriptions.
 
 ---
 
@@ -70,7 +63,7 @@ Stripe gives you full control over the charge flow including custom amounts, mul
 
 ---
 
-## Using both
+## Using RevenueCat and Stripe together
 
 Most apps need only one of the two. Some need both, when they sell both digital and physical things from the same app.
 
@@ -117,7 +110,7 @@ When the answer is genuinely ambiguous (rare), open a support ticket before subm
 
 <CardGroup cols={2}>
   <Card title="NPM Package" icon="npm" href="https://www.npmjs.com/package/despia-native">
-    despia-native, the SDK used for both integrations
+    despia-native, the SDK used for these integrations
   </Card>
 
   <Card title="App Review Guidelines 3.1.3" icon="apple" href="https://developer.apple.com/app-store/review/guidelines/#payments">

@@ -74,6 +74,50 @@ You do not call the Despia SDK directly for this. The hook is on the standard `w
 
 ---
 
+## Open WhatsApp
+
+<Note>
+  Install a new Despia V3 build on each platform to use the native send link. Keep a copyable web link available for people on older builds.
+</Note>
+
+### Open a chat from a button
+
+Use `whatsapp://send` from a tap in your installed iOS or Android app. Use an international phone number with digits only, including the country code. Replace the sample number with a WhatsApp account you control for testing.
+
+```javascript
+import despia from 'despia-native'
+
+function openWhatsApp() {
+  const phone = '15550100001'
+  const message = 'Hello, I need help with my order'
+  despia('whatsapp://send?phone=' + phone + '&text=' + encodeURIComponent(message))
+}
+```
+
+Connect a button on the main page of your app to `openWhatsApp`. On iOS, use a configured app origin and test outside the sandbox. Use only `phone` and `text`, each at most once. Leave out URL fragments and tracking parameters. Encode the message once so characters like `&` and `+` stay in the message. The customer reviews the draft and taps Send. Calling the SDK does not confirm delivery.
+
+On Android a generic send link tries WhatsApp, then WhatsApp Business if the regular app is unavailable. A link that explicitly targets one package stays with that app. A device policy can block the launch. On iOS, the system needs an installed app that can open the scheme. Keep a separate **Copy number** option available if nothing opens. Avoid putting private information in links.
+
+### Offer a web link
+
+For a separate browser option, use a [WhatsApp click-to-chat link](https://faq.whatsapp.com/5913398998672934).
+
+```javascript
+function contactSupport() {
+  const phone = "15550100001"
+  const text = encodeURIComponent("Hello, I need help with my order")
+  window.open(`https://wa.me/${phone}?text=${text}`, "_blank")
+}
+```
+
+1. Add `wa.me` under **Open Always in Browser** in the Despia Editor. Add `api.whatsapp.com` on a separate line only if your site links there directly. Use bare hostnames and remove conflicting in-app rules.
+2. Test the address directly in the phone’s browser. Connect a separate button to `contactSupport`. The device may open the browser or WhatsApp according to its preferences.
+3. Check the recipient and message on both platforms. Test Android with each WhatsApp variant installed separately and test your alternative contact option with neither installed. Cancel the draft during testing.
+
+For email or phone links on Android, use `mailto:help@example.test` or `tel:+15550100001`. These launches require no broad package visibility permission. See [Android’s launch guidance](https://developer.android.com/training/package-visibility/use-cases).
+
+---
+
 ## Configure domain routing in Despia
 
 Whitelist domains in the Despia Editor under **App \> Integrations \> External Links**. Add the bare domain (no `https://`, no path), one per line. Any URL whose host matches a whitelisted entry opens in the system browser. Subdomain matching is exact, so add each subdomain you need separately.

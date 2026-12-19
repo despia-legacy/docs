@@ -22,6 +22,7 @@
             "icon": "compass-drafting",
             "pages": [
               "deployment/apple-ios/automatic",
+              "deployment/apple-ios/publishing-credentials",
               "deployment/apple-ios/manual"
             ]
           },
@@ -30,6 +31,7 @@
             "icon": "user-robot",
             "pages": [
               "deployment/google-android/automatic",
+              "deployment/google-android/publishing-credentials",
               "deployment/google-android/manual"
             ]
           }

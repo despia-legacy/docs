@@ -1,0 +1,201 @@
+---
+title: "Verify purchases on your server"
+description: "Bind a purchase to an app account, verify it with Apple or Google, and reconcile renewals, refunds and reinstalls."
+icon: "shield-check"
+---
+
+The [In-App Purchase API](/payments/in-app-purchase) verifies purchases on the device. You can use it for an on-device unlock without RevenueCat. For a shared balance, cross-platform access, subscription history or a protected backend, keep an authoritative record on your own server.
+
+## Link the customer before checkout
+
+1. Authenticate the customer in your app. Generate one random UUID per account on the server. Keep that UUID stable across sign-ins, devices, reinstalls and stores. Never use an email address or advertising ID.
+2. Pass this UUID as `accountToken` to `configure` and checkout. Apple calls it `appAccountToken`. Google Play calls it an obfuscated account ID. A UUID is a correlation value. It does not authenticate a request.
+3. After a verified `purchase` or `unfinished` event, send the platform, package ID and transaction ID over HTTPS to your authenticated endpoint. Derive the account from the session. Load the product mapping and expected UUID on the server.
+
+```json
+{
+  "platform": "ios",
+  "packageId": "monthly",
+  "transactionId": "2000000123456789"
+}
+```
+
+On Android, `transactionId` carries the Play purchase token. Keep it private. The Play order ID is a separate field. Keep Apple IDs as strings to avoid rounding. Exclude purchase tokens, store payloads, account UUIDs and authorization headers from logs and analytics.
+
+## Set up the official clients
+
+Use separate sandbox and production configurations. A request from the phone must never be able to select production credentials, replace a root certificate, change the app identifier or switch to a test environment.
+
+```bash
+npm install @apple/app-store-server-library google-auth-library
+```
+
+```javascript
+import { AppStoreServerAPIClient, Environment, SignedDataVerifier }
+  from '@apple/app-store-server-library'
+import { GoogleAuth } from 'google-auth-library'
+
+export async function createStores(config, catalog) {
+  const environment = config.sandbox ? Environment.SANDBOX : Environment.PRODUCTION
+  const apple = new AppStoreServerAPIClient(
+    config.appleSigningKey, config.keyId, config.issuerId, config.bundleId, environment
+  )
+  const verifier = new SignedDataVerifier(
+    config.appleRootCertificates, true, environment, config.bundleId, config.appAppleId
+  )
+  const auth = new GoogleAuth({
+    scopes: ['https://www.googleapis.com/auth/androidpublisher']
+  })
+  return {
+    catalog, apple, verifier, environment, bundleId: config.bundleId,
+    play: await auth.getClient(), androidPackage: config.androidPackage,
+    playTest: config.playTest === true
+  }
+}
+```
+
+Use the [Apple server library](https://apple.github.io/app-store-server-library-node/classes/SignedDataVerifier.html) with an In-App Purchase signing key from App Store Connect, a numeric production app Apple ID and [Apple root certificates](https://www.apple.com/certificateauthority/) loaded as DER buffers. Use Google Application Default Credentials for a backend identity with access to the appropriate Play Console app. Keep signing keys and Google credentials off the device.
+
+Pass a server-owned `Map` keyed by package ID as `catalog`. Each value uses the product IDs, type and base plan in your [package definitions](/payments/in-app-purchase#define-your-packages). For a fixed-length Apple non-renewing pass, also set `termMs` on the server. This example uses an independent purchase-based term. If passes stack or follow calendar boundaries, implement that policy in your ledger.
+
+## Verify one delivery
+
+For a previously delivered order, return the stored confirmation only after matching the authenticated owner, app, environment, store, package and transaction. Check current subscription access separately. A consumed order cannot authorize a second grant.
+
+For a new delivery, this Node.js example fetches current information directly from Apple or Google. The only client values used are lookup inputs. It handles one product per purchase and requires an exact app-account match. Treat a verification failure or store outage as a reason to withhold new delivery and retry or investigate. Do not erase existing access on a timeout.
+
+```javascript
+// The authenticated account, catalog and store clients come from the server.
+function requireMatch(ok) {
+  if (!ok) throw new Error('verification_failed')
+}
+
+const appleTypes = {
+  nonConsumable: 'Non-Consumable',
+  consumable: 'Consumable',
+  subscription: 'Auto-Renewable Subscription',
+  nonRenewing: 'Non-Renewing Subscription'
+}
+
+export async function verifyPurchase(input, account, stores) {
+  const { platform, packageId, transactionId: id } = input
+  requireMatch(typeof packageId === 'string' && typeof id === 'string')
+  const item = stores.catalog.get(packageId)
+  requireMatch(item && Object.hasOwn(appleTypes, item.type))
+  const owner = account.purchaseUuid?.toLowerCase()
+  requireMatch(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(owner))
+  const matchOwner = value => requireMatch(typeof value === 'string' && value.toLowerCase() === owner)
+  const now = Date.now()
+  let expiresAt = null
+  let quantity = 1
+  let chainId = id
+  let replaces = null
+
+  if (platform === 'ios') {
+    requireMatch(/^[0-9]{1,20}$/.test(id))
+    const info = await stores.apple.getTransactionInfo(id)
+    const tx = await stores.verifier.verifyAndDecodeTransaction(info.signedTransactionInfo)
+    requireMatch(tx.bundleId === stores.bundleId && tx.environment === stores.environment)
+    requireMatch(tx.transactionId === id && tx.productId === item.ios && tx.type === appleTypes[item.type])
+    requireMatch(tx.revocationDate == null && !tx.isUpgraded && tx.inAppOwnershipType === 'PURCHASED')
+    matchOwner(tx.appAccountToken)
+    requireMatch(Number.isSafeInteger(tx.purchaseDate) && tx.purchaseDate > 0 && tx.purchaseDate <= now)
+    chainId = tx.originalTransactionId
+    requireMatch(typeof chainId === 'string' && chainId.length > 0)
+    quantity = tx.quantity
+    if (item.type === 'subscription') {
+      expiresAt = tx.expiresDate
+      requireMatch(Number.isSafeInteger(expiresAt))
+    }
+    if (item.type === 'nonRenewing') {
+      requireMatch(Number.isSafeInteger(item.termMs) && item.termMs > 0)
+      expiresAt = tx.purchaseDate + item.termMs
+    }
+  } else if (platform === 'android') {
+    requireMatch(id.length > 0 && id.length <= 4096 && id !== '.' && id !== '..')
+    const sub = item.type === 'subscription' || item.type === 'nonRenewing'
+    const resource = sub ? 'subscriptionsv2' : 'productsv2'
+    const url = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'
+      + encodeURIComponent(stores.androidPackage) + '/purchases/' + resource
+      + '/tokens/' + encodeURIComponent(id)
+    const { data } = await stores.play.request({ url, method: 'GET', timeout: 10000 })
+    const test = data.testPurchase != null || data.testPurchaseContext != null
+    requireMatch(test === stores.playTest)
+    if (sub) {
+      matchOwner(data.externalAccountIdentifiers?.obfuscatedExternalAccountId)
+      requireMatch(['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD',
+        'SUBSCRIPTION_STATE_CANCELED'].includes(data.subscriptionState))
+      requireMatch(data.lineItems?.length === 1)
+      const lines = data.lineItems.filter(line => line.productId === item.android &&
+        line.offerDetails?.basePlanId === item.basePlanId &&
+        (item.type === 'subscription' ? line.autoRenewingPlan : line.prepaidPlan))
+      requireMatch(lines.length === 1)
+      expiresAt = Date.parse(lines[0].expiryTime)
+      requireMatch(Number.isSafeInteger(expiresAt))
+      replaces = data.linkedPurchaseToken ?? null
+    } else {
+      matchOwner(data.obfuscatedExternalAccountId)
+      requireMatch(data.purchaseStateContext?.purchaseState === 'PURCHASED')
+      requireMatch(data.productLineItem?.length === 1 && data.productLineItem[0].productId === item.android)
+      const details = data.productLineItem[0].productOfferDetails
+      requireMatch(details && !details.rentOfferDetails && !details.preorderOfferDetails)
+      if (item.purchaseOptionId) requireMatch(details.purchaseOptionId === item.purchaseOptionId)
+      requireMatch(details.consumptionState === 'CONSUMPTION_STATE_YET_TO_BE_CONSUMED')
+      quantity = details.quantity
+      requireMatch(details.refundableQuantity == null || details.refundableQuantity === quantity)
+    }
+  } else {
+    throw new Error('unsupported_platform')
+  }
+  requireMatch(Number.isSafeInteger(quantity) && quantity > 0)
+  requireMatch(expiresAt === null || (Number.isSafeInteger(expiresAt) && expiresAt > now))
+  return { platform, packageId, transactionId: id, chainId, replaces, quantity, expiresAt }
+}
+```
+
+This is a delivery check. A complete subscription service also needs current subscription status, refunds, pending plan changes and notification handling. For example, an expired Apple transaction may belong to a subscription in billing grace. Check [Get All Subscription Statuses](https://developer.apple.com/documentation/appstoreserverapi/get-all-subscription-statuses) and verify the latest transaction and renewal information before changing access. Handle unbound legacy purchases, Family Sharing, multiple simultaneous items and partial refunds through a separate reconciliation policy.
+
+## Deliver once and finish
+
+Store purchase evidence separately from entitlements. A receipt for a purchase and permission to access a feature have different lifetimes.
+
+| Record | Unique key | Purpose |
+| --- | --- | --- |
+| Account | App account ID and unique purchase UUID | Connect the same customer across devices |
+| Purchase | App, store environment, platform and transaction ID | Bind to one account and reject repeat delivery |
+| Subscription | Apple original transaction ID or Google purchase-token chain | Track the latest verified plan, expiry, status and renewal intention |
+| Entitlement | Account and feature ID | Combine valid grants across platforms without removing unrelated grants |
+| Notification | Store and notification ID | Deduplicate retries and process out-of-order changes |
+
+In one database transaction, lock the existing purchase record or insert a unique row, verify ownership and persist the grant. For consumables, record the quantity and credit the ledger exactly once. For subscriptions, update the access period from the store. The same Google token can cover many renewals, so use the latest verified order and effective dates for recurring benefits. If a replacement has a linked token, reconcile both before retiring the old entitlement. Reject conflicting account ownership.
+
+Return the same successful delivery confirmation on a retry for the same owner. Only then issue `iap://finish` for a transaction with `needsFinish: true`. It finishes StoreKit transactions, consumes repeatable Play products or acknowledges other Play purchases. Pick one owner for acknowledgement if you also implement a backend worker. [Google describes its acknowledgement deadlines](https://developer.android.com/google/play/billing/integrate#process), including shorter deadlines for short prepaid plans.
+
+## Renewals, cancellations and refunds
+
+- **Apple** — Verify [App Store Server Notifications V2](https://developer.apple.com/documentation/appstoreservernotifications) with `verifyAndDecodeNotification`. Verify nested signed transactions and renewal information separately. Use the notification UUID to deduplicate, then refresh the subscription chain. [Get Transaction History](https://developer.apple.com/documentation/appstoreserverapi/get-transaction-history) is paginated.
+- **Google Play** — Authenticate Pub/Sub delivery to your endpoint. Treat a [real-time developer notification](https://developer.android.com/google/play/billing/rtdn-reference) as a request to re-query [subscriptions](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.subscriptionsv2/get) or [one-time purchases](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.productsv2/getproductpurchasev2). Reconcile chargebacks and partial refunds with the [Voided Purchases API](https://developers.google.com/android-publisher/voided-purchases).
+- **Both stores** — Persist the incoming event before acknowledging it. Re-read current store state after retries and process changes transactionally. Keep access during verified grace periods. Preserve a cancelled subscription through its paid term. Apply revocations and refunds to the affected grant. Recheck paused, held, expired and replaced subscriptions before granting access. Never extend access solely because a management screen opened.
+
+## Reinstall and device changes
+
+| Situation | Recovery |
+| --- | --- |
+| New phone or reinstall | Sign in, load the server entitlements, configure the UUID, then query `unfinished` and `entitlements`. Offer an explicit Restore button. |
+| Customer moves from iPhone to Android | Read your account ledger. Google Play cannot restore an App Store transaction. Keep subscription management with the original store. |
+| Customer switches app accounts on one phone | Clear the previous user's UI and reconfigure. Never transfer a prior account's purchase automatically. |
+| App closed during checkout | Wait for verified ownership. Replay unfinished transactions on launch and after an update. Never repeat checkout to recover a lost response. |
+| Consumable already delivered and consumed | Recover the remaining balance from your ledger. Neither a fresh install nor an ownership query reconstructs spent credits. |
+| Trial or promotional period | Read the verified transaction and renewal state. Localized offer text is for display. A trial starts only once the store approves it. |
+| Missing account token or family-shared transaction | Withhold automatic account assignment. Use your support or family-access policy and verify the existing owner before linking. |
+
+## Load the entire store inventory
+
+`iap://products` returns storefront-localized products and applicable offers for the configured packages. It cannot enumerate private or unpublished store products. For an admin inventory, use server credentials, follow every page token and cache the product-to-package mapping.
+
+| Inventory | Apple | Google |
+| --- | --- | --- |
+| One-time products | [List app purchases](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-apps-_id_-inapppurchasesv2) | [List one-time products](https://developers.google.com/android-publisher/api-ref/rest/v3/monetization.onetimeproducts/list) |
+| Subscriptions | [List groups](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-apps-_id_-subscriptiongroups), then [list each group's subscriptions](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-subscriptiongroups-_id_-subscriptions) | [List subscriptions and base plans](https://developers.google.com/android-publisher/api-ref/rest/v3/monetization.subscriptions/list) |
+
+Store administrative credentials belong on a restricted backend. Send only the selected public catalog to your app and display the live localized price returned by the device.

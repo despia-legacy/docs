@@ -1,20 +1,20 @@
 ---
 title: "Introduction"
 icon: "circle-info"
-description: "Apple In-App Purchase via StoreKit or RevenueCat, Google Play billing via RevenueCat, and Stripe for physical goods and real-world services."
+description: "Choose RevenueCat for no-code paywalls, the In-App Purchase API for custom iOS and Android purchases, or Stripe for physical goods and real-world services."
 ---
 
-Choose an integration based on the product you sell and the platforms you support.
+For digital products on iOS and Android, **we recommend [RevenueCat](/payments/revenuecat/introduction)**. It gives you a no-code paywall builder, shared entitlements and subscription management across stores. Choose Despia's first-party [In-App Purchase API](/payments/in-app-purchase) if you want to build the purchase experience and manage delivery yourself.
 
 ## Which integration to use
 
-| What the customer is buying | Use this | Example apps |
+| What you need | Integration | Example |
 | --- | --- | --- |
-| iOS non-consumables or non-renewing subscriptions without RevenueCat | [Direct StoreKit](/payments/storekit) in V3 iOS staging | Lifetime unlock, season pass |
-| Digital content consumed inside the app: subscriptions, memberships, premium tiers, coins, credits, in-app currency, ad removal, level unlocks, feature flags | [RevenueCat](/native-features/revenuecat/introduction) | Netflix, Spotify, Duolingo, Calm, MyFitnessPal Premium |
-| Physical goods, real-world services, marketplace transactions: delivery, ride-hailing, ticketing, bookings, professional services | [Stripe](/payments/stripe/introduction) | Amazon, Uber, DoorDash, Airbnb, Angie's List, OpenTable |
+| Manage digital access across stores from one dashboard | [RevenueCat](/payments/revenuecat/introduction) | A monthly membership with a localized paywall |
+| Sell digital products with custom code and on-device verification | [In-App Purchase API](/payments/in-app-purchase) | A lifetime unlock, credit pack, recurring plan or season pass |
+| Charge for physical goods or services provided outside the app | [Stripe](/payments/stripe/introduction) | A delivery order or in-person appointment |
 
-For iOS digital goods, both direct StoreKit and RevenueCat use Apple In-App Purchase. Choose one integration per build. Use RevenueCat for cross-platform entitlements or auto-renewing subscriptions.
+Both digital integrations use Apple In-App Purchase and Google Play Billing. Choose one per native build.
 
 ---
 
@@ -23,13 +23,18 @@ For iOS digital goods, both direct StoreKit and RevenueCat use Apple In-App Purc
 RevenueCat wraps Apple In-App Purchase and Google Play Billing into a single SDK. Despia bridges that SDK to your web layer so you can trigger native paywalls, take subscriptions, check entitlements, and open the native Customer Center through `despia()`. Entitlements like `premium` or `no_ads` are configured once in the RevenueCat dashboard and resolve identically on iOS and Android.
 
 ```javascript
-// Launch a paywall
-despia(`revenuecat://launchPaywall?external_id=${userId}&offering=default`)
+import despia from 'despia-native'
 
-// Check entitlements
-const data   = await despia('getpurchasehistory://', ['restoredData'])
-const active = (data.restoredData ?? []).filter(p => p.isActive)
-if (active.some(p => p.entitlementId === 'premium')) unlockPremium()
+window.onRevenueCatCustomer = customer => {
+  if (customer.ok) setPremiumAccess(customer.entitlements.active.includes('premium'))
+}
+
+despia('revenuecat://customer')
+
+// Call from a button with your signed-in user ID.
+function showPaywall(userId) {
+  despia('revenuecat://launchPaywall?external_id=' + encodeURIComponent(userId) + '&offering=default')
+}
 ```
 
 Apple and Google take their standard 15 to 30 percent cut of every transaction. RevenueCat is free up to a monthly tracked revenue threshold, then a percentage fee applies on top of the platform fees.
@@ -39,6 +44,14 @@ For a **Change plan** button in a custom purchase screen, use the existing Store
 <Card title="RevenueCat Introduction" icon="cat" href="/payments/revenuecat/introduction">
   Full setup walkthrough, paywall flows, entitlement checks, Customer Center, and webhook reconciliation.
 </Card>
+
+---
+
+## In-App Purchase API for custom flows
+
+Define one package per digital product. Your page asks for the package by ID, and Despia selects the store product, verifies the purchase on the device and sends the result to `window.onPurchaseEvent`. Your app delivers the product, finishes the transaction and decides how to synchronize access between accounts and devices.
+
+[Configure a catalog, sell a package and restore access on both platforms](/payments/in-app-purchase).
 
 ---
 

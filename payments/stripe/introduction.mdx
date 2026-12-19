@@ -7,7 +7,7 @@ description: "Native Stripe PaymentSheet and CustomerSheet in your web app via t
 Native iOS and Android Stripe payments fully bridged to your web layer. Take payments, let returning customers reuse saved cards, manage payment methods through Stripe's native CustomerSheet, and brand the sheet to match your app using `despia()`, with no native code and no native Stripe SDK to configure.
 
 <Danger>
-  **Stripe is for physical goods and real-world services only.** Marketplaces, delivery, ride-hailing, ticketing, bookings, and similar are allowed. Digital goods consumed inside the app (credits, coins, in-app currency, subscriptions, memberships, premium tiers, ad removal, level unlocks) must use Apple In-App Purchase and Google Play Billing through [RevenueCat](/native-features/revenuecat/introduction). Apple and Google reject apps that accept payment for digital goods through Stripe or any other external payment system. The rule of thumb: if what the user buys is delivered to a doorstep, performed by a human, or fulfilled outside the app, Stripe is allowed. If it unlocks anything inside the app, use RevenueCat.
+  **Use Stripe for physical goods and real-world services**, such as a meal delivery or an in-person appointment. For digital goods like credits, subscriptions or ad removal, choose native store billing. We recommend [RevenueCat](/payments/revenuecat/introduction) for no-code paywalls. For custom iOS and Android flows, see the [In-App Purchase API](/payments/in-app-purchase).
 </Danger>
 
 ---

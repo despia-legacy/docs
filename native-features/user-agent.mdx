@@ -75,13 +75,12 @@ const isDespiaAndroid = isDespia && navigator.userAgent.toLowerCase().includes('
 
 For subscription changes, use the platform reported by a successful native RevenueCat customer response when available. Check the Android bridge capability before offering deferred switching. [See the Change plan example](/payments/revenuecat/reference#route-a-change-plan-button-by-platform).
 
-Show an in-app purchase button inside Despia and a web checkout flow in the browser. This is the standard pattern for hybrid apps that ship to both the App Store and the web, since native stores require their own billing for digital goods.
+Use the native Buy button in Despia and show your web checkout in a browser. Pass the `buy` function from the [In-App Purchase API example](/payments/in-app-purchase) after configuring a package named `monthly`.
 
 ```tsx
 import { useState, useEffect } from 'react'
-import despia from 'despia-native'
 
-function CheckoutButton() {
+function CheckoutButton({ buy }) {
     const [isDespia, setIsDespia] = useState(false)
 
     useEffect(() => {
@@ -90,7 +89,7 @@ function CheckoutButton() {
 
     if (isDespia) {
         return (
-            <button onClick={() => despia('iap://?productId=pro_monthly')}>
+            <button onClick={() => buy('monthly')}>
                 Purchase in App
             </button>
         )

@@ -13,9 +13,7 @@ A second action, `despia('stripe://manage?...')`, opens Stripe's native Customer
 </Note>
 
 <Danger>
-  **Do not use this for digital goods inside mobile apps.** Credits, coins, in-app currency, memberships, subscriptions, premium tiers, ad removal, unlocking levels, and any virtual content consumed inside the app must use [RevenueCat](/native-features/revenuecat/introduction), the store-compliant native in-app purchase path backed by Apple StoreKit and Google Play Billing. Apple and Google will reject your app on submission if you accept payment for digital goods through Stripe or any other external payment system. See [in-app purchase rejections](/store-rejections/common-rejection/in-app-purchases) for the full policy and rejection language.
-
-  Stripe Payment is for physical goods and real-world services that are delivered or consumed outside the app. This is the same category Apple permits in section 3.1.3 of the App Review Guidelines and Google permits in the Play Store payments policy. Apps like Amazon (physical products), Uber (rides), DoorDash (food delivery), and Angie's List (service marketplace) all fall under this allowance. The rule of thumb: if what the user buys arrives at a doorstep, is performed by a human, or is fulfilled outside the app, Stripe is allowed. If it unlocks anything inside the app, use RevenueCat instead.
+  **Use Stripe for physical goods and real-world services**, such as a meal delivery or an in-person appointment. For digital goods like credits, subscriptions or ad removal, choose native store billing. We recommend [RevenueCat](/payments/revenuecat/introduction) for no-code paywalls. For custom iOS and Android flows, see the [In-App Purchase API](/payments/in-app-purchase).
 </Danger>
 
 <Info>

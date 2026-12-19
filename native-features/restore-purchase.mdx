@@ -1,11 +1,11 @@
 ---
 title: "Restore Purchase"
-description: "Restore purchases with Customer Center and read available store purchase rows using the Despia SDK."
+description: "Restore purchases on iOS and Android with the In-App Purchase API or RevenueCat Customer Center."
 icon: "recycle"
 hidden: true
 ---
 
-For V3 iOS staging builds without RevenueCat, call `despia('restorepurchases://')` on a Restore button tap. See [direct StoreKit](/payments/storekit#restore-purchases) for the result and server checks. The separate `getpurchasehistory://` command reads an entitlement snapshot.
+For the [In-App Purchase API](/payments/in-app-purchase#restore-purchases), configure the packages first. Call `despia('iap://restore')` from a Restore Purchases button. Handle `event === 'restore'` in `window.onPurchaseEvent` and reconcile the returned `transactions` with the current account. An empty array is a valid result.
 
 For apps with RevenueCat, use Customer Center for a user-initiated restore. It presents native restore and subscription-management options, then reports the outcome to your web app.
 
@@ -67,7 +67,7 @@ The purchase-history examples below remain available for existing integrations. 
   - `store` - either `"app_store"` or `"play_store"`
   - `country` - user's country code
   - `environment` - `"production"` or `"sandbox"`
-  - `receipt` - receipt data where available, null for direct StoreKit
+  - `receipt` - receipt data where available. Treat this as sensitive
 
   Use the explicit restore flow above for the Restore Purchases button. For a non-renewing subscription, check the paid term on your server.
 
@@ -102,7 +102,7 @@ import despia from 'despia-native';
 ```javascript
 const data = await despia("getpurchasehistory://", ["restoredData"]);
 const purchases = data.restoredData;
-console.log(purchases);
+// Handle missing or empty rows without exposing purchase data in logs.
 ```
 
 ### 3. Example Response (iOS)

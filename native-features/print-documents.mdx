@@ -20,7 +20,7 @@ import despia from 'despia-native'
 let printing = false
 let pdfUrl = null
 
-window.onDespiaPrint = result => {
+window.onPrintEvent = result => {
   if (pdfUrl) URL.revokeObjectURL(pdfUrl)
   pdfUrl = null
   printing = false
@@ -43,7 +43,7 @@ function printPdf(pdfBlob) {
 
 If you already have a `blob:` URL, pass its encoded value directly. Keep it alive until the callback. Use an unencrypted, printable PDF up to **8 MiB**. Your page's content security policy must allow fetching its own Blob URLs. An expired URL, a different origin, an oversized document or unreadable PDF produces `invalid_pdf`.
 
-Both commands take an optional URL-encoded `jobName` of up to 128 UTF-8 bytes. Send one job at a time. The callback includes `action` (`printpage` or `printpdf`) and `status` (`printed`, `cancelled` or `error`). A successful callback means iOS accepted the job. Only the printer can confirm paper output.
+Both commands take an optional URL-encoded `jobName` of up to 128 UTF-8 bytes. Send one job at a time. The callback includes `action` (`printpage` or `printpdf`) and `status` (`printed`, `cancelled` or `error`). The `event` field mirrors `status`. A successful callback means iOS accepted the job. Only the printer can confirm paper output.
 
 ## Print a hosted file
 

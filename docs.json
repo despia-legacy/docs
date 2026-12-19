@@ -142,7 +142,8 @@
         "icon": "dollar-sign",
         "pages": [
           "payments/introduction",
-          "payments/storekit",
+          "payments/in-app-purchase",
+          "payments/in-app-purchase-server",
           {
             "group": "RevenueCat",
             "icon": "coins",
@@ -671,6 +672,7 @@
     "indexing": "all"
   },
   "redirects": [
+    { "source": "/payments/storekit", "destination": "/payments/in-app-purchase" },
     { "source": "/custom-code/extensions", "destination": "/introduction" },
     { "source": "/experiments/v3-extensions", "destination": "/introduction" },
     { "source": "/experiments/extension-troubleshooting", "destination": "/introduction" },

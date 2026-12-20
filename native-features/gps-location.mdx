@@ -124,6 +124,51 @@ Wait for one command to finish before sending the next. If the SDK times out, th
 
 Test on a device by first choosing approximate location, then requesting precision from the button. Check again after reopening the app and after changing permission in system settings. On Android 12 and later, [switching to approximate access can restart the app](https://developer.android.com/develop/sensors-and-location/location/permissions/runtime).
 
+### Read an approximate location on Android
+
+Use this for a **Search nearby** button when the app also has a separate feature that needs precise coordinates. A fresh V3 Android build with **Location While Using** and location support enabled can call `preciselocation://approximate`. The first tap requests only coarse foreground permission. The command asks Google Play services for one [coarse result](https://developers.google.com/android/reference/com/google/android/gms/location/Granularity) even if the user already granted precise access. It never starts tracking.
+
+Call the function directly from a tap on your main HTTPS page while the app is visible. Offer a manual area picker when it returns `null`. Avoid falling back to ordinary web geolocation for this search. Setting `enableHighAccuracy` to `false` does not guarantee an approximate result.
+
+```javascript
+import despia from 'despia-native'
+
+let readingArea = false
+
+export async function onSearchNearbyTap() {
+  if (readingArea || window.despiaApproximateLocationAvailable !== true) return null
+  readingArea = true
+  try {
+    const result = await despia('preciselocation://approximate', ['approximateLocationResult'])
+    const area = result?.approximateLocationResult
+    return area?.status === 'approximate' ? area : null
+  } finally {
+    readingArea = false
+  }
+}
+```
+
+A successful result includes `latitude`, `longitude`, `accuracy` in meters and `timestamp` in milliseconds since the Unix epoch. A recent estimate may be reused. Check its age and accuracy for your use case. The radius varies. An approximate result still contains personal location information.
+
+If you need the reason for a failure, inspect `result?.approximateLocationResult?.status` inside the function. A declined request returns `denied`. Other possible results are `busy`, `inactive`, `notConfigured` and `unavailable`. Leave manual entry available on older builds, in browsers, on iOS, on devices without a usable location provider or if the SDK times out. Wait for the current request to finish before starting another one.
+
+### Use a separate button for precision
+
+Fill in **Precise Location (Android)** too if the app needs both modes. Keep background tracking off for foreground-only uses. For example, a birdwatcher can search by area, then explicitly choose **Use precise location** when saving a sighting. Use the [permission commands above](#check-or-request-precise-location) for that button. Once the status is `full`, take one fresh reading and check the reported accuracy before saving.
+
+```javascript
+// Call only after a user action and a full permission result.
+export function readSightingPosition(onPosition, onFailure) {
+  navigator.geolocation.getCurrentPosition(onPosition, onFailure, {
+    enableHighAccuracy: true,
+    maximumAge: 0,
+    timeout: 15000
+  })
+}
+```
+
+The normal WebView prompt can offer both permission levels on a first request. Android can remember a precise grant across launches. Keep using the approximate command for ordinary searches. Test both buttons on a fresh install, after denying permission and again after granting precise access. Review [Google Play’s location permission requirements](https://support.google.com/googleplay/android-developer/blog/479832550/mandatory-steps-for-location-permission-policy-compliance-by-january-27-2027?hl=en) before publishing.
+
 ### Check what the installed build supports
 
 After the page loads, use these flags to check whether your build includes the Android permission or the iOS temporary accuracy configuration.

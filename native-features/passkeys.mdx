@@ -1,0 +1,81 @@
+---
+title: "Passkeys"
+description: "Use your website’s WebAuthn sign-up and sign-in buttons in Despia apps on iOS and Android."
+icon: "key"
+---
+
+If your website already offers **Create a passkey** and **Sign in with a passkey**, you can keep those buttons in your Despia app. WebKit on iOS and Credential Manager through WebView on Android handle the system prompt. Your server still creates the challenge and verifies the response. There is no Despia command or JavaScript polyfill to install.
+
+<Note>
+  Does the user tap **Continue with Apple** and then use Face ID for their Apple Account? Follow [Apple Auth](/native-features/oauth/apple). Linking your own domain only covers passkeys for your service. It cannot give your app access to Apple's credentials.
+</Note>
+
+## Link your app to your website
+
+Use your own HTTPS website as the app's Start URL. For the simplest setup, serve the sign-in page at `https://example.com` and use `example.com` as the WebAuthn relying party ID (RP ID). Replace this example host everywhere below. If you already issue passkeys, keep their existing RP ID and confirm the matching domain is associated with each app.
+
+Serve each file directly over HTTPS with status 200 and the `application/json` content type, without a redirect or login. Merge the entries with any existing links. Only associate apps you trust to sign users in.
+
+### iOS
+
+1. Enable **Associated Domains** on the App ID in Apple Developer. Refresh the provisioning profile after changing the capability.
+2. Publish `https://example.com/.well-known/apple-app-site-association` without a filename extension. Use the signed app's full `application-identifier`, including the App ID prefix and bundle ID.
+3. Install a fresh build signed with `webcredentials:example.com` in Associated Domains. When you have configured domains, Despia checks the signed app and profile for the expected `webcredentials` entries before upload. A `[webcredentials]` warning helps identify missing settings. The check does not contact your site or block upload.
+
+```json
+{
+  "webcredentials": {
+    "apps": ["ABCDE12345.com.example.app"]
+  }
+}
+```
+
+Use iOS 16.4 or later for the WebKit capability checks. Allow time for Apple's association cache to refresh. See [Apple's passkey guide](https://developer.apple.com/documentation/authenticationservices/supporting-passkeys) and [associated domains setup](https://developer.apple.com/documentation/xcode/supporting-associated-domains).
+
+### Android
+
+1. Get your Android package name and the SHA-256 fingerprint of the certificate that signs the installed app. For Google Play distribution use the **app signing** certificate. The upload certificate can be different.
+2. Publish `https://example.com/.well-known/assetlinks.json`. Replace the placeholder with the complete colon-separated fingerprint.
+3. Install a fresh build on Android 9 or later with an up-to-date WebView and a passkey provider. Despia enables WebAuthn in app mode on supported remote HTTPS builds. Use an installed build for testing. Sandbox and local HTML modes are excluded.
+
+```json
+[
+  {
+    "relation": ["delegate_permission/common.get_login_creds"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.app",
+      "sha256_cert_fingerprints": ["REPLACE_WITH_SHA256_FINGERPRINT"]
+    }
+  }
+]
+```
+
+See Google's [Digital Asset Links setup](https://developer.android.com/identity/credential-manager/prerequisites) and [WebView passkey guidance](https://developer.android.com/identity/sign-in/credential-manager-webview).
+
+## Keep your existing WebAuthn flow
+
+Call these functions from explicit user actions on your own top-level HTTPS page. The example takes browser-ready options from your WebAuthn library, including binary fields such as the challenge. Pass the inner `publicKey` options, with a fresh challenge for each attempt. Use a button even if your website also supports conditional autofill.
+
+```js
+function canTryPasskeys() {
+  return Boolean(window.isSecureContext && window.PublicKeyCredential &&
+    navigator.credentials?.create && navigator.credentials?.get)
+}
+
+async function registerPasskey(publicKey) {
+  if (!canTryPasskeys()) return null
+  return navigator.credentials.create({ publicKey })
+}
+
+async function signInWithPasskey(publicKey) {
+  if (!canTryPasskeys()) return null
+  return navigator.credentials.get({ publicKey })
+}
+```
+
+- **On a response**, use your WebAuthn library to serialize it and submit it to your server. Verify the single-use challenge, expected origin, RP ID, user verification policy and credential proof before saving a registration or starting a session.
+- **On a null result or an error**, stop the spinner and keep another sign-in option available. Catch errors in the button handler. A cancelled or timed-out prompt can produce `NotAllowedError`. Let the user choose when to retry.
+- **When testing**, enroll a passkey with a test account, sign out, sign in again, then cancel a second prompt. Confirm your server accepts only the completed sign-in. Repeat on each platform. API availability alone cannot confirm the domain link or a successful login.
+
+If the prompt never appears, check the installed build, provider, domain files and signing identity. If a prompt finishes but the page keeps loading, check the verification result and the return to your app. When contacting support, share the build number, OS version, UTC time and last visible screen. Keep challenges, credential responses and login links private.

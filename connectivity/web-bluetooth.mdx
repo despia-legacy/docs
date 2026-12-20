@@ -1,0 +1,106 @@
+---
+title: "Web Bluetooth"
+description: "Connect an iPhone or Android app to a nearby Bluetooth Low Energy device with navigator.bluetooth."
+icon: "bluetooth"
+---
+
+Use the browser's [Web Bluetooth API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API) for nearby Bluetooth Low Energy (BLE) accessories. Despia supplies the API in the app's WebView and opens a native device picker. Your web code needs no SDK import or custom URL command.
+
+## Enable Web Bluetooth
+
+1. In Despia Studio, open **Addons → Web Bluetooth** and turn on **Enable Web Bluetooth**.
+2. For iOS, enter an **iOS Bluetooth permission message** that explains what the user will do. For example, “Connect to your label printer to print equipment labels.”
+3. Save, rebuild and install each native app. Test on a physical phone with Bluetooth enabled.
+
+Use the app's configured HTTPS origin in the main page. The polyfill is unavailable in iframes, unrelated sites and older builds. It leaves an existing browser implementation in place.
+
+<Note>
+  Android 12 and later ask for Nearby devices. Android 11 and earlier require a build with fine location permission and may need Location Services turned on for scanning. Use a current Android System WebView. On iOS, use a current WebKit version with user activation support.
+</Note>
+
+## Read a battery level
+
+This example needs a peripheral advertising the standard Battery Service. Call `requestDevice()` directly from a tap. Select a device in the native picker and grant the phone's permission when asked.
+
+```html
+<button id="battery">Read battery</button>
+<output id="level"></output>
+<script>
+  const button = document.querySelector('#battery')
+  const level = document.querySelector('#level')
+
+  button.onclick = async () => {
+    if (!navigator.bluetooth) {
+      level.textContent = 'Web Bluetooth is unavailable in this build.'
+      return
+    }
+
+    button.disabled = true
+    let device
+    try {
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: ['battery_service'] }]
+      })
+      const server = await device.gatt.connect()
+      const service = await server.getPrimaryService('battery_service')
+      const battery = await service.getCharacteristic('battery_level')
+      const value = await battery.readValue()
+      level.textContent = value.getUint8(0) + '%'
+    } catch (error) {
+      level.textContent = error.name === 'NotFoundError'
+        ? 'No matching device or battery attribute was selected.'
+        : error.message
+    } finally {
+      device?.gatt.disconnect()
+      button.disabled = false
+    }
+  }
+</script>
+```
+
+For another accessory, use its service and characteristic UUIDs. Pass short UUIDs as numbers such as `0x180f`, or use full UUID strings. Include every service you need in `filters[].services` or `optionalServices`. When filtering by name alone, use `optionalServices` to grant access to the service.
+
+## Write data or receive updates
+
+Use the selected device's protocol to prepare the bytes. Check the characteristic's properties, respect the device's packet limit and await each write before sending another.
+
+```js
+async function sendPacket(characteristic, bytes) {
+  if (characteristic.properties.write) {
+    await characteristic.writeValueWithResponse(bytes)
+  } else if (characteristic.properties.writeWithoutResponse) {
+    await characteristic.writeValueWithoutResponse(bytes)
+  } else {
+    throw new Error('Choose a writable characteristic.')
+  }
+}
+```
+
+A write without response confirms local submission. Check the accessory's status or physical output before retrying a job.
+
+```js
+async function subscribe(characteristic, onValue) {
+  const changed = event => onValue(event.target.value)
+  characteristic.addEventListener('characteristicvaluechanged', changed)
+  try {
+    await characteristic.startNotifications()
+  } catch (error) {
+    characteristic.removeEventListener('characteristicvaluechanged', changed)
+    throw error
+  }
+  return async () => {
+    characteristic.removeEventListener('characteristicvaluechanged', changed)
+    await characteristic.stopNotifications()
+  }
+}
+```
+
+## What to expect
+
+- **Selection.** Use service, name, name prefix, manufacturer data or service data filters. The phone may omit some advertising fields. Specify permitted manufacturer IDs in filters or `optionalManufacturerData`. Some Bluetooth attributes are restricted for privacy.
+- **Connections.** Discover primary and included services, characteristics and descriptors. Read or write supported values as binary data. Handle `gattserverdisconnected` and rediscover attributes after reconnecting.
+- **Device permissions.** In the Despia polyfill, `getDevices()` returns devices selected in the current document. `device.forget()` revokes that selection. Reloading or navigating away clears selections. Keep the page in the foreground while using the device.
+- **Advertisements.** On a selected device, use `device.watchAdvertisements({ signal })` with an `AbortController`. Listen for `advertisementreceived` and abort to stop. The fields, timing and visibility of connected devices vary by phone.
+- **Scope.** The app acts as a BLE central. This feature does not provide Bluetooth Classic, peripheral advertising, unrestricted scanning, persistent background connections or a general-purpose printer driver. A printer needs a compatible BLE protocol.
+
+If the picker opens but the accessory is missing, wake it, check that another app is not holding its connection and confirm which service it advertises. `getAvailability()` checks platform availability. It cannot tell you whether a specific accessory is nearby.

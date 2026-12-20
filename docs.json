@@ -198,7 +198,8 @@
         "icon": "plug",
         "pages": [
           "connectivity/websockets",
-          "connectivity/nfc"
+          "connectivity/nfc",
+          "connectivity/web-bluetooth"
         ]
       },
       {

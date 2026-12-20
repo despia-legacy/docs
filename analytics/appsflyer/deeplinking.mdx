@@ -57,6 +57,19 @@ Use OneLinks to open a product, invitation or creator offer in your app. If some
 
 ---
 
+## Android OneLink without advertising IDs
+
+For direct and deferred OneLinks in a new hosted Android build, enable **AppsFlyer**, enter the Android Dev Key and add your OneLink domain. Leave **Remove Tracking Declaration** off for this Android build. Under **App > Settings > Usage Descriptions**, clear the tracking description and save. Create a fresh Android build.
+
+Despia keeps AppsFlyer and Google Play Install Referrer, disables advertising identifier collection before the SDK starts and omits the Android `AD_ID` permission. This configuration also excludes the advertising SDKs and PostHog. AppsFlyer still processes link and install data. Use [Wait for consent](/analytics/appsflyer/consent) if AppsFlyer should wait for a user decision.
+
+**Remove Tracking Declaration** on Android and child-directed builds both exclude AppsFlyer. For a separate [iOS Strict build](/analytics/appsflyer/strict-mode), turn **Remove Tracking Declaration** back on before building for iOS.
+
+Test both paths with a unique `deep_link_value` and register `window.onAppsFlyerDeepLink` early.
+
+1. With the app installed, tap your OneLink and check that your app receives the expected value.
+2. On a fresh test device without the app, tap the OneLink, install through the linked Google Play listing and open the app. Check the first callback after consent, if enabled. Deferred delivery depends on AppsFlyer matching the install to the click.
+
 ## How it works
 
 ```mermaid

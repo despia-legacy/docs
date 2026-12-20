@@ -290,6 +290,7 @@
           "native-features/purchases",
           "native-features/paywalls",
           "native-features/restore-purchase",
+          "native-features/passkeys",
           "native-features/password-autofill",
           "native-features/storage-vault",
           "native-features/service-workers",

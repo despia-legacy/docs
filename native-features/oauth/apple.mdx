@@ -12,7 +12,22 @@ Despia V3 can present the native Apple sign-in sheet on iOS when the app is sign
 
 ---
 
+## Apple sign-in with Lovable Cloud
+
+Keep your working Apple **Services ID** and return URLs in place. Open **More → Users** in Lovable to check [which account system you have](https://docs.lovable.dev/features/authentication#new-and-classic-user-accounts).
+
+- **Signups chart and Settings** means classic accounts. With your own Apple credentials, the Services ID field accepts one identifier. Replacing it with the bundle ID breaks browser sign-in. Keep browser-based Apple sign-in in the iOS app.
+- **Accounts and a new authentication notice** means new accounts. Under **Sign-in methods → Apple**, look for **iOS app → iOS bundle IDs**. The app must belong to the configured Apple Developer team. If your exact bundle ID is listed, check with Lovable that the integration supports your externally built app and any App Attest requirements. If the section is missing, leave the web settings alone and ask Lovable whether your project supports this integration.
+
+**Using Apple credentials managed by Lovable?** Before App Store submission, follow [Lovable’s migration instructions](https://docs.lovable.dev/features/apple-auth#managed-sign-in-with-apple). Arrange another way for users to access their existing accounts first. Changing Apple teams can give returning users a new, empty account.
+
+[Lovable’s Apple guide](https://docs.lovable.dev/features/apple-auth) covers both configurations. For browser sign-in, test the return to the installed app with a test account before changing your live button. Check that Safari still works and both paths open the same profile.
+
 ## Native Apple sign-in with Supabase
+
+<Warning>
+  This example requires a Supabase provider that accepts both the web Services ID and the iOS bundle ID. Skip it on Lovable Cloud classic accounts. Seeing the native handler on the device only confirms that the app can request Apple's sheet.
+</Warning>
 
 Use this option if your **Continue with Apple** button currently calls `supabase.auth.signInWithOAuth` and you want the native Apple sheet in the iOS app. The browser redirect and native sheet are different flows. Apple decides how the user confirms sign-in. Your site's [passkey association](/native-features/passkeys) cannot force Face ID for an Apple Account.
 

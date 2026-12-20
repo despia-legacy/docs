@@ -1,18 +1,18 @@
 ---
-title: "Web Bluetooth"
+title: "Bluetooth"
 description: "Connect an iPhone or Android app to a nearby Bluetooth Low Energy device with navigator.bluetooth."
 icon: "bluetooth"
 ---
 
-Use the browser's [Web Bluetooth API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API) for nearby Bluetooth Low Energy (BLE) accessories. Despia supplies the API in the app's WebView and opens a native device picker. Your web code needs no SDK import or custom URL command.
+Connect to nearby Bluetooth Low Energy (BLE) accessories using native Bluetooth on iOS and Android. Call [`navigator.bluetooth`](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API) from your web page to open the native device picker. No SDK import or custom URL command is required.
 
-## Enable Web Bluetooth
+## Enable Bluetooth
 
-1. In Despia Studio, open **Addons → Web Bluetooth** and turn on **Enable Web Bluetooth**.
+1. In Despia Studio, open **Addons → Bluetooth** and turn on **Enable Bluetooth**.
 2. For iOS, enter an **iOS Bluetooth permission message** that explains what the user will do. For example, “Connect to your label printer to print equipment labels.”
 3. Save, rebuild and install each native app. Test on a physical phone with Bluetooth enabled.
 
-Use the app's configured HTTPS origin in the main page. The polyfill is unavailable in iframes, unrelated sites and older builds. It leaves an existing browser implementation in place.
+Use the app's configured HTTPS origin in the main page. The API is unavailable in iframes, unrelated sites and older builds. It leaves an existing browser implementation in place.
 
 <Note>
   Android 12 and later ask for Nearby devices. Android 11 and earlier require a build with fine location permission and may need Location Services turned on for scanning. Use a current Android System WebView. On iOS, use a current WebKit version with user activation support.
@@ -31,7 +31,7 @@ This example needs a peripheral advertising the standard Battery Service. Call `
 
   button.onclick = async () => {
     if (!navigator.bluetooth) {
-      level.textContent = 'Web Bluetooth is unavailable in this build.'
+      level.textContent = 'Bluetooth is unavailable in this build.'
       return
     }
 
@@ -99,7 +99,7 @@ async function subscribe(characteristic, onValue) {
 
 - **Selection.** Use service, name, name prefix, manufacturer data or service data filters. The phone may omit some advertising fields. Specify permitted manufacturer IDs in filters or `optionalManufacturerData`. Some Bluetooth attributes are restricted for privacy.
 - **Connections.** Discover primary and included services, characteristics and descriptors. Read or write supported values as binary data. Handle `gattserverdisconnected` and rediscover attributes after reconnecting.
-- **Device permissions.** In the Despia polyfill, `getDevices()` returns devices selected in the current document. `device.forget()` revokes that selection. Reloading or navigating away clears selections. Keep the page in the foreground while using the device.
+- **Device permissions.** In Despia apps, `getDevices()` returns devices selected in the current document. `device.forget()` revokes that selection. Reloading or navigating away clears selections. Keep the page in the foreground while using the device.
 - **Advertisements.** On a selected device, use `device.watchAdvertisements({ signal })` with an `AbortController`. Listen for `advertisementreceived` and abort to stop. The fields, timing and visibility of connected devices vary by phone.
 - **Scope.** The app acts as a BLE central. This feature does not provide Bluetooth Classic, peripheral advertising, unrestricted scanning, persistent background connections or a general-purpose printer driver. A printer needs a compatible BLE protocol.
 

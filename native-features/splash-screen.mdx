@@ -1,0 +1,32 @@
+---
+title: "Splash Screen"
+description: "Hand off from the native Despia splash screen to your first page or web loader on iOS and Android."
+icon: "mobile-screen"
+---
+
+If your website already shows a loading animation, you can let it take over as soon as its first screen is ready. Call `splash://hide` on the main page of a fresh Despia V3 build. The command lets the app skip the remaining minimum display time for the Despia splash. The operating system still controls its own launch screen.
+
+## Hide the splash when your page is ready
+
+Use the same background color for the native splash and your web loader. Render the loader and its styles first, then run the code below. You can call it while the rest of your data is loading.
+
+```js
+import despia from 'despia-native'
+
+if (window.despiaSplashAvailable === true) {
+  despia('splash://hide')
+}
+```
+
+In a framework such as React, put the check and the call inside the first screen’s mount effect. Keep the import at the top of the file. Avoid calling it while your page is still blank.
+
+## What to expect
+
+- **Fresh build required.** Install the updated iOS or Android build with the native splash enabled. Keep the check so older builds and normal browsers skip the command.
+- **Use the main page.** Run it from your configured HTTPS site. A third-party frame, popup or sandbox preview cannot dismiss the app's splash. An app that already uses `splash` as a custom URL scheme keeps its existing links.
+- **No callback needed.** The flag indicates support. It does not report whether the splash is still visible. Repeating the call after dismissal does nothing. Android can finish its fade after the page is ready.
+- **Automatic timing remains.** If your page never sends the command, the existing launch behavior still applies. This command cannot hold the splash open, bring it back or set a duration.
+
+## Test the handoff
+
+Fully close your test app and reopen it. Check that the first visible web screen has the right background and content. Repeat on a slow connection, then try a launch without the call to compare automatic timing. If a blank screen appears, move the call to the point where your first usable screen is in the page.

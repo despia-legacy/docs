@@ -12,6 +12,52 @@ Despia V3 can present the native Apple sign-in sheet on iOS when the app is sign
 
 ---
 
+## Native Apple sign-in with Supabase
+
+Use this option if your **Continue with Apple** button currently calls `supabase.auth.signInWithOAuth` and you want the native Apple sheet in the iOS app. The browser redirect and native sheet are different flows. Apple decides how the user confirms sign-in. Your site's [passkey association](/native-features/passkeys) cannot force Face ID for an Apple Account.
+
+1. Check that the iOS build has **Sign in with Apple** enabled and serves your app's configured HTTPS origin. Use the top-level sign-in page. If the installed build already exposes `despiaAppleAuth` there, you can try the button change with a hosted update.
+2. In your Supabase Apple provider settings, allow the exact **iOS bundle ID** as a client ID for native tokens. Keep the existing web Services ID for browser sign-in. If someone manages authentication for you, ask them to confirm both IDs. Keep nonce verification enabled.
+3. Call the function below directly from a user tap. Pass your existing Supabase client and a function that starts your existing browser or Android flow. Keep your existing successful sign-in navigation or auth state listener.
+
+```js
+let signingIn = false
+
+async function continueWithApple(supabase, existingSignIn) {
+  if (signingIn) return "busy"
+  signingIn = true
+  try {
+    const handler = window.webkit?.messageHandlers?.despiaAppleAuth
+    if (typeof handler?.postMessage !== "function") {
+      await existingSignIn()
+      return "existing-flow"
+    }
+
+    const reply = await handler.postMessage({ scope: "name email" })
+    const { id_token, nonce } = reply?.authorization ?? {}
+    if (typeof id_token !== "string" || !id_token ||
+        typeof nonce !== "string" || !nonce) return "incomplete"
+
+    const { data, error } = await supabase.auth.signInWithIdToken({
+      provider: "apple",
+      token: id_token,
+      nonce
+    })
+    return !error && data?.session ? "signed-in" : "verification-failed"
+  } catch (error) {
+    return error?.message === "popup_closed_by_user" ? "cancelled" : "failed"
+  } finally {
+    signingIn = false
+  }
+}
+```
+
+The native handler generates a fresh nonce, sends its hash to Apple and returns the original nonce for Supabase to verify. Use the returned nonce as shown. This path needs no Apple JS SDK. Keep credentials out of logs, URLs and support messages.
+
+**Test before rolling out.** Use a test account and confirm it opens the same profile as the existing web flow. Test cancellation, retry and browser sign-in too. Clear your loading indicator when the attempt ends. For a failed native attempt, let the user explicitly choose another sign-in method. Avoid opening a second login automatically. If the sheet appears but verification fails, check the bundle ID and nonce configuration with your auth provider.
+
+See [Supabase's Apple guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple) for provider setup. The Apple JS examples below cover a separate integration.
+
 ## Installation
 
 <Tabs>
@@ -53,7 +99,7 @@ Despia V3 can present the native Apple sign-in sheet on iOS when the app is sign
   </Tab>
 </Tabs>
 
-Add the Apple JS SDK to your HTML before your app script:
+For the Apple JS examples, add the Apple JS SDK to your HTML before your app script:
 
 ```html
 <script

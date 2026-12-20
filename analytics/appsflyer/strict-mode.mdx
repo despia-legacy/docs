@@ -20,7 +20,7 @@ Despia automatically uses AppsFlyer Strict for new iOS builds when **AppsFlyer**
   </Step>
 </Steps>
 
-Strict mode applies to iOS builds. It excludes the iOS ATT prompt and the AdMob, Meta Audience Network, and PostHog SDKs. On Android, **Remove Tracking Declaration** still excludes AppsFlyer.
+Strict mode applies to iOS builds. It excludes the iOS ATT prompt and the AdMob, Meta Audience Network, and PostHog SDKs. On Android, **Remove Tracking Declaration** still excludes AppsFlyer. For Android, follow [OneLink without advertising IDs](/analytics/appsflyer/deeplinking#android-onelink-without-advertising-ids).
 
 If you also enable [Wait for consent](/analytics/appsflyer/consent), Despia waits for a grant before starting OneLink routing. You can check the saved choice and withdraw or grant permission again. These controls leave Strict mode's identifier and attribution restrictions in place. A later switch to standard iOS requires a new grant before broader use. Keep your consent controls available so users can make that decision.
 

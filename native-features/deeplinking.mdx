@@ -106,8 +106,20 @@ If tapping a shared link opens your app at the home screen, the operating system
 ### Before you build
 
 1. Set up the [iOS association](#ios-configuration) and [Android association](#android-configuration) for your domain. The signed app must declare that same domain.
-2. Use a remotely hosted start page. The link, start page and receiving page must share the same HTTPS origin on the default port. For example, `example.com` and `www.example.com` are different hosts. Keep links within 8,192 UTF-8 bytes. Links containing a username or password, local bundles, sandbox overrides and iframes are excluded.
-3. Keep the default native routing. For exported projects this means `ShowExternalLink = false` on iOS and both `IS_DEEP_LINKING_ENABLED` and `IS_CUSTOM_SCHEME_ENABLED` set to `true` on Android. Explicit direct navigation on iOS takes precedence over the callback.
+2. Use the HTTPS host from your production start URL on the default port. For example, `example.com` and `www.example.com` are different hosts. Remote pages must share that origin. For bundled pages, see [Local Server](#open-links-with-local-server). Keep links within 8,192 UTF-8 bytes. Credentials in URLs, sandbox overrides and iframes are excluded.
+3. For a remote page, keep the default native routing. For exported projects this means `ShowExternalLink = false` on iOS and both `IS_DEEP_LINKING_ENABLED` and `IS_CUSTOM_SCHEME_ENABLED` set to `true` on Android. Explicit direct navigation on a remote iOS page takes precedence over the callback.
+
+### Open links with Local Server
+
+Keep **Local Server** enabled, configure Universal Links or App Links for your production HTTPS host and install a fresh V3 build. You can keep your bundled offline app. No PWA service worker is required.
+
+For example, a tap on `https://app.example.com/places/42?tag=cafe&tag=park#map` opens `http://localhost:7777/places/42?tag=cafe&tag=park#map` when the local server is using port 7777. Despia uses the active port automatically. Keep the requested route and its assets available in your local bundle.
+
+**Automatic navigation.** Leave `window.onUniversalLink` unset. Despia opens the path, query and fragment on your local server after the main page loads. The remote page is never needed for this navigation.
+
+**Custom navigation.** Assign `window.onUniversalLink` in your main page's startup script before the first page finishes loading. When present, your handler receives the original HTTPS `href` and controls navigation. Despia skips automatic navigation to avoid opening the route twice. The [protected route example](#open-a-protected-route) works on localhost because it navigates to a relative path.
+
+Test from Messages once with the app closed and once with it open. Confirm the expected place opens once, both tags arrive and the page stays on the local origin. Check access before displaying private information. Reserve local upload, shared file and server health paths for the native runtime.
 
 ### Read the link
 

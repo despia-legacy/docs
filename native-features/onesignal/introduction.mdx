@@ -185,6 +185,21 @@ Configure OneSignal with your iOS and Android credentials, then connect everythi
 
 ---
 
+## Android notification icon
+
+The small icon appears in the Android status bar. Despia uses a default icon until you upload one. Changing the launcher icon leaves the notification icon unchanged.
+
+1. Export a **96 × 96 pixel PNG** with a white mark on a transparent background. Use 8-bit color with alpha, turn off interlacing and keep the file at or below 512 KB. Leave out the colored background tile.
+2. In Studio V3, open **Settings → Configuration → App Icon and Branding**. Under **Android notification icon**, you’ll see the saved icon or **Default**.
+3. Choose **Upload icon** or **Replace icon**, select the PNG, check the preview and press **Use file**. Wait for the save confirmation.
+4. Make a new Android build and install it. Send a test push from OneSignal with **Small Icon** left blank. If you send through the API, omit `small_icon` to use the bundled default.
+
+Despia packages the image as `ic_stat_onesignal_default.png`. Android uses the transparency to draw the silhouette and applies its own tint. Existing installs need the updated Android build. Your iOS icon stays the same.
+
+See [OneSignal’s Android icon guide](https://documentation.onesignal.com/docs/en/notification-icons) for examples.
+
+---
+
 ## Custom notification sounds
 
 You can choose a different sound for each type of push notification. [Add sounds to your V3 cloud builds and select them in OneSignal](/native-features/notification-sounds).

@@ -1,0 +1,51 @@
+---
+title: "Android banner ads"
+description: "Show a native Google AdMob banner below your Android web content and hide it when the screen changes."
+icon: "rectangle-ad"
+---
+
+A fresh Despia V3 Android build with Google Mobile Ads included can show a fixed 320 × 50 dp banner at the bottom of the app. The banner gets its own space when an ad loads. It stays hidden on narrower screens. This command is Android only.
+
+## Before building
+
+1. In **App → Integrations → AdMob**, enter your Android AdMob App ID and configure a supported ad format such as rewarded or interstitial ads so the build includes Google Mobile Ads. If you already use rewarded ads, keep those settings.
+2. Configure [Google privacy messages](/native-features/admob/privacy-choices) and build a new Android version. Banner requests follow the same consent flow. An ad-free build or an ad-removal purchase prevents the banner from appearing.
+3. Choose a screen where the banner is separated from buttons and navigation. Use the test ID below while developing. Check small screens, rotation, keyboard and back navigation before release.
+
+## Show and hide a test banner
+
+Run this from the main page in your Android app after the page is ready.
+
+```js
+import despia from 'despia-native'
+
+window.onAdMobBanner = ({ status }) => {
+  console.log('Banner status', status)
+}
+
+const testUnit = 'ca-app-pub-3940256099942544/6300978111'
+despia('admob://banner?unit=' + testUnit)
+```
+
+Hide it when the user leaves that screen, including client-side route changes.
+
+```js
+despia('admob://banner/hide')
+```
+
+Full-page navigation ends the current page's banner. Sending the same request again while it is pending or visible keeps the existing banner. Avoid automated refresh loops.
+
+## Go live
+
+Replace the test ID with an **Android banner ad unit ID** from the same AdMob publisher as your Android App ID. Use the ID containing a slash. The App ID contains a tilde and belongs in Studio. The two IDs serve different purposes. Never click live ads to test them.
+
+| Status | Meaning |
+| --- | --- |
+| `shown`, `hidden` | The banner is displayed or hidden. |
+| `consentPending`, `pending` | Wait for consent or the current request. |
+| `invalidUnit` | Check the banner unit format and publisher. |
+| `tooNarrow` | The available width is less than 320 dp. |
+| `notIncluded`, `unavailable` | Check the build, ad-removal state and selected ad provider. |
+| `failed` | The ad did not load. The slot closes. Check connectivity and AdMob serving status. |
+
+Google controls ad approval and fill. See [Google's banner guidance](https://developers.google.com/admob/android/banner) before publishing.

@@ -306,6 +306,7 @@
               "native-features/admob/Iinterstitial",
               "native-features/admob/inline-ads",
               "native-features/admob/rewarded-ads",
+              "native-features/admob/android-banners",
               "native-features/admob/privacy-choices"
             ]
           },

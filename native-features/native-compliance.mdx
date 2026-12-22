@@ -1,0 +1,79 @@
+---
+title: "Native Compliance"
+description: "Choose which V3 bridge commands to include in an iOS or Android build and check what shipped."
+icon: "list-check"
+---
+
+<Note>
+  Engineering preview. This reference describes the proposed V3 build option. It is not enabled on production builds. Existing apps and builds are unchanged.
+</Note>
+
+A web app can leave an unused native command out of its next build. For example, a team that never requests a rating can exclude `rateapp://`. Despia removes the selected command handlers before compiling. The app can check the included commands and offer a fallback.
+
+## Configure a build
+
+1. Serve a public file at `https://your-start-domain.example/despia/excluded.json`. Use the host of your app's HTTPS start URL, even when the app starts in a subdirectory. Never put secrets or personal information in this file.
+2. List each command exactly once, including `://`. The file is a JSON array. No version field is required.
+
+   ```json
+   [
+     "lighthaptic://",
+     "mediumhaptic://",
+     "heavyhaptic://",
+     "successhaptic://",
+     "warninghaptic://",
+     "errorhaptic://",
+     "hapticdiagnostics://",
+     "getappversion://",
+     "rateapp://"
+   ]
+   ```
+
+3. In Studio, enable **Native Compliance** and save. Check that your origin returns HTTP 200 and `application/json` directly on port 443 using public IPv4. The maximum file size is 8,192 bytes. Missing files, redirects, duplicate entries, unexpected names and invalid JSON stop the build. Use `[]` to keep all listed commands.
+4. Create a fresh build for each platform. The build reads the file once. Keep its contents stable between the two builds. Editing it later does not change installed apps.
+5. Open **Build History → View capabilities** for the build. **Copy report** copies the included and excluded command names. Older builds without a saved report have no button.
+
+## Commands you can exclude
+
+| Exact entry | What the command does |
+| --- | --- |
+| `lighthaptic://` | Light impact |
+| `mediumhaptic://` | Medium impact |
+| `heavyhaptic://` | Heavy impact |
+| `successhaptic://` | Success feedback |
+| `warninghaptic://` | Warning feedback |
+| `errorhaptic://` | Error feedback |
+| `hapticdiagnostics://` | Haptic diagnostics and test pulse |
+| `getappversion://` | Expose app version and build number, including startup injection |
+| `rateapp://` | Request a rating or open the store review page |
+| `getclipboard://` | Read clipboard contents |
+| `settingsapp://` | Open app settings |
+| `takescreenshot://` | Request a screenshot |
+| `spinneron://` | Show the loading spinner |
+| `spinneroff://` | Hide the loading spinner |
+| `enablepulltorefresh://` | Turn pull to refresh on |
+| `disablepulltorefresh://` | Turn pull to refresh off |
+| `enableflashlight://` | Turn on the flashlight |
+| `disableflashlight://` | Turn off the flashlight |
+| `shareapp://` | Share through the native share sheet |
+| `printitem://` | Print an item from a URL |
+
+Exclude both commands for paired actions such as turning the flashlight on and off. To omit the haptic command engine, exclude all seven haptic entries, including diagnostics. System controls and other native UI can still provide touch feedback.
+
+## Check a command before using it
+
+```js
+if (window.nativeCapabilities?.has("lighthaptic://")) {
+  despia("lighthaptic://")
+} else {
+  showVisualFeedback()
+}
+```
+
+`window.nativeCapabilities.included` lists the supported commands in this build. An older runtime may have no capability object. Treat that as unknown. A command being included does not guarantee device hardware, OS permission or a successful operation.
+
+## Scope
+
+This list covers the command handlers above. Use Studio for settings such as Bluetooth, purchases and permissions. Commands outside the table are rejected in the file. Some native behavior is shared or required and cannot be removed independently. Inbound app URL schemes such as `myapp://` are separate from bridge commands.
+
+The report is a command inventory. It does not certify every linked SDK or replace an app privacy review. Check your actual app behavior, disclose features to reviewers and provide working review credentials when appropriate. No build option guarantees store approval.

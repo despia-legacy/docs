@@ -62,17 +62,19 @@ Exclude both commands for paired actions such as turning the flashlight on and o
 
 ## Check a command before using it
 
-Use the existing `window.permissions` array. It keeps the build’s permission keys and adds the names of included commands. Use the bare name for the check and the full URL scheme for the call.
+Import `despia` from `despia-native`. The existing `despia.permissions` array includes permission keys and the bare names of commands in this build. Use the full URL scheme when calling a command.
 
 ```js
 import despia from "despia-native"
 
-if (window.permissions?.includes("lighthaptic")) {
+if (despia.permissions?.includes("lighthaptic")) {
   despia("lighthaptic://")
 } else {
   showVisualFeedback()
 }
 ```
+
+In React, check `despia.permissions` inside an event handler or after the component mounts. During server rendering the property can be undefined. Check it when you need it so you see the current value.
 
 Older builds may expose permission keys without command names. If a name is missing, use a fallback. On those older builds, absence alone does not prove the command was excluded. On builds with Native Compliance, calling an excluded command triggers the existing `despia-feature-not-included` event with the bare name in `event.detail.scheme`.
 

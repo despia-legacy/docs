@@ -12,6 +12,8 @@ Connect to nearby Bluetooth Low Energy (BLE) accessories using native Bluetooth 
 2. For iOS, enter an **iOS Bluetooth permission message** that explains what the user will do. For example, “Connect to your label printer to print equipment labels.”
 3. Save, rebuild and install each native app. Test on a physical phone with Bluetooth enabled.
 
+If Bluetooth is missing on iOS with incoming links enabled, create a new V3 staging build. Open the print or connection screen directly in the app. The link destination must match the configured HTTPS origin, including the host and port.
+
 Use the app's configured HTTPS origin in the main page. The API is unavailable in iframes, unrelated sites and older builds. It leaves an existing browser implementation in place.
 
 <Note>

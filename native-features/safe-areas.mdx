@@ -238,6 +238,14 @@ Use the viewport width for breakpoints. Start with the [viewport meta tag and sa
 
 On an iPad, open your app beside another app and drag the divider or window edge. Check narrow, wide and full-screen layouts, then rotate the device. Keep navigation, forms and bottom controls reachable at every size. The switch enables resizing. Your HTML and CSS determine where the content goes.
 
+## Android split screen
+
+New Android builds support resizing automatically. The **iPad Multitasking** switch applies only to iPad. For an app that runs on tablets, enable **Tablet Platform** and use **Auto** for the most flexible layout. Save and rebuild Android.
+
+On a supported device, open the app, go to Recents, tap the app icon and choose **Split screen**. Pick a second app, then drag the divider and return to full screen. The menu name and available sizes vary by device. See [Android’s multi-window guide](https://developer.android.com/develop/ui/views/layout/support-multi-window-mode).
+
+Use the [same responsive CSS](#adapt-your-layout-to-the-window) on Android and iPad. Android updates `--viewport-width` and `--viewport-height` in CSS pixels as the WebView resizes. If your page already defines either variable when the runtime starts, Android leaves both under your control. Use the fallbacks in the example above for the first render and older builds.
+
 ## Request a screen orientation
 
 Use this when a single screen needs a different orientation, such as a full-screen workout inside a portrait app. The commands are available in V3 staging. Your iOS or Android build must include them. A website update alone cannot add this support to an older build. Set **Mobile Phone View** to **Auto** in Studio. Select Auto for tablets too if you want the same behavior there. A fixed Studio orientation takes precedence.

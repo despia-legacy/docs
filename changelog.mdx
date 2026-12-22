@@ -4,6 +4,22 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 22, 2026" description="Improvement · Android split screen">
+  ## Keep your layout in sync with the Android window
+
+  New Android builds support split screen on compatible devices. Use the same `--viewport-width` and `--viewport-height` variables as on iPad to adapt your layout when someone drags the divider. Rebuild Android to get the variables. No additional switch is required.
+
+  [Test a responsive layout on Android](/native-features/safe-areas#android-split-screen).
+</Update>
+
+<Update label="December 22, 2026" description="Improvement · Bluetooth on iOS">
+  ## Connect accessories with incoming links enabled
+
+  New V3 staging builds can expose `navigator.bluetooth` on your configured HTTPS page when incoming links are enabled. If the API was missing, keep Bluetooth enabled with a permission message and make a fresh iOS build. Access stays restricted to the configured site’s main page.
+
+  [Set up Bluetooth](/connectivity/web-bluetooth).
+</Update>
+
 <Update label="December 22, 2026" description="Improvement · iPad multitasking">
   ## Use your app beside another app on iPad
 

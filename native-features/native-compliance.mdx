@@ -80,6 +80,12 @@ Older builds may expose permission keys without command names. If a name is miss
 
 The array describes what the build includes. Check device support and any required runtime permissions separately.
 
+## Check the result
+
+For the preview, compare the report with the file used for that build. In the installed app, check the imported SDK’s `despia.permissions` after the bridge is ready. Try an included command and the fallback for an excluded command. A missing report on an older build does not mean that all commands were excluded.
+
+A command name can remain in the unavailable-command response. Shared functionality can also remain when another command or an editor setting requires it. For example, exclude both flashlight commands to remove their shared manager. Exclude all six haptic commands and `hapticdiagnostics` to remove the command feedback engine. Other UI controls can still provide system feedback.
+
 ## Scope
 
 This list covers the command handlers above. Use Studio for settings such as Bluetooth, purchases and permissions. Commands outside the table are rejected in the file. Some native behavior is shared or required and cannot be removed independently. Inbound app URL schemes such as `myapp://` are separate from bridge commands.

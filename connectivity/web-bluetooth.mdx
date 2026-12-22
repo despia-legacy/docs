@@ -97,6 +97,15 @@ async function subscribe(characteristic, onValue) {
 }
 ```
 
+## Check a printer connection
+
+1. Open your app on a physical phone. Check `window.isSecureContext` and `typeof navigator.bluetooth?.requestDevice === "function"` on the configured HTTPS page.
+2. Start the picker directly from a tap. Select the accessory and connect to its GATT server. Request the service UUID supplied by the printer manufacturer.
+3. Write a small test label using the manufacturer’s protocol. A successful write confirms that the data was sent. Check the printed result separately.
+4. Disconnect and reconnect. Discover the service and characteristic again before sending another job.
+
+If the picker appears but no label prints, share your phone model, app build number, printer model and the first failing step with support. Leave out label content and device identifiers.
+
 ## What to expect
 
 - **Selection.** Use service, name, name prefix, manufacturer data or service data filters. The phone may omit some advertising fields. Specify permitted manufacturer IDs in filters or `optionalManufacturerData`. Some Bluetooth attributes are restricted for privacy.

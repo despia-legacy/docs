@@ -1,6 +1,6 @@
 ---
 title: "Home Widgets"
-description: "Render dynamic SVG content from your backend into iOS and Android home screen widgets, refreshed in the background at the interval you specify."
+description: "Use one SVG endpoint for a medium iOS Home Widget and the Android staging preview."
 icon: "border-all"
 ---
 
@@ -10,14 +10,14 @@ icon: "border-all"
   The video uses a specific AI coding tool to demonstrate the setup, but the configuration works 1:1 with Cursor, Claude Code, or any other tool. Despia is web framework and tooling agnostic, so the only things that matter are the SDK call, the public SVG URL, and the refresh interval.
 </Note>
 
-`widget://` registers a remote SVG endpoint as the source for your app's home screen widget on iOS and Android. The OS fetches the SVG at the interval you set, swaps the rendered widget contents, and shows the new state on the home screen even when your app is closed. Your backend personalizes the SVG per user by reading the request, looking up the data, and substituting tokens like `{NAME}` and `{SCORE}` before responding.
+Use `widget://` to set the URL for a medium home screen widget. Your server returns an SVG. The system schedules updates, so the widget can change while the app is closed. Keep passwords, access tokens and private data out of URLs and tap values.
 
 <Info>
-  Home Widgets works on iOS and Android with the same `widget://` call, so one web app serves both. Android draws your SVG into the widget itself, because Android widgets cannot show SVG directly.
+  **Android is in staging.** Production Android builds do not include this preview. These instructions apply to a staging build that includes the Android widget target.
 
-  **Android is coming soon.** Android builds made today do not include the widget yet: on Android the `widget://` call does nothing and no widget appears. The Android sections of this page describe how it works once Android builds include it; the [changelog](/changelog) will say when.
+  The same `widget://` command works with the iOS target and the Android preview. Enable the target before building. A website change alone cannot install a widget.
 
-  Tested side by side with one SVG: on a Pixel 8 phone (Android 17) and on an iPhone 17 Pro simulator (iOS 26.5), in light and dark mode, with a tap that calls `window.onWidgetOpen` on Android. On the Pixel 8 we also checked that a new `widget://` call redraws a widget already on the home screen, that a tap works after Android has closed the app, and that the widget recovers after an error.
+  We tested the Android preview with a system widget host on an Android 15 emulator. Verify the final layout, taps and background updates on the launchers your users have.
 </Info>
 
 ---
@@ -52,14 +52,14 @@ Home Widgets on iOS runs as a separate Widget Extension target with its own bund
 
 ## Android setup
 
-Android needs no Google Play Console step. The same **App \> Targets \> Home Widget** setting adds the widget to your Android build.
+Use an Android staging build with the widget target enabled. There is no Google Play Console step for the widget.
 
 <Steps>
   <Step title="Enable Home Widgets in the Despia Editor">
     Open the Despia Editor, go to **App \> Targets \> Home Widget** and turn it on. The widget name, description, fallback image and refresh rate you set there are used on both platforms.
   </Step>
   <Step title="Rebuild your Android app">
-    Once Android builds include the widget (coming soon), start a new Android build. The widget is compiled into the app, so it cannot be added over the air. After the update, users find your widget in the launcher's widget list and add it to the home screen. Apps with Home Widget turned off build exactly as before.
+    Install the new staging build, open the app, then use your launcher’s widget picker. Look for the name you configured. If the target was off at build time, install a fresh build with it enabled.
   </Step>
 </Steps>
 
@@ -137,7 +137,7 @@ if (isDespia) {
 | Position | Value | Notes |
 | :-- | :-- | :-- |
 | URL | A full HTTPS URL to your SVG endpoint | Must respond with `Content-Type: image/svg+xml`. Use a path that includes the user ID so each user gets their own widget |
-| `refresh` | Minutes between refreshes | Whole minutes only. Common values: `1`, `2`, `3`, `5`, `10`, `15`, `30`, `60`. iOS may extend the interval under battery pressure, so treat your value as a minimum, not a guarantee. Android refreshes in the background at most every 15 minutes |
+| `refresh` | Requested interval in whole minutes | Try `30`. Android limits periodic refresh to 15–10,080 minutes. Either system may delay delivery. |
 | `value` | Any string, URL-encoded | Optional. Handed to `window.onWidgetOpen` when the user taps the widget. See [Open the app from the widget](#open-the-app-from-the-widget) |
 
 ```javascript
@@ -208,7 +208,7 @@ How it behaves:
 </Note>
 
 <Info>
-  Requires an iOS build made after this feature shipped, or, once Android support ships, an Android build that includes the widget. Older builds ignore `value` and open the app without calling `window.onWidgetOpen`.
+  Install an iOS build that supports widget taps or an Android staging build with the widget enabled. Set the callback early. Treat the value as untrusted input and check it against the routes your app allows.
 </Info>
 
 ---
@@ -263,7 +263,7 @@ Two practical notes:
 
 ## Refresh interval guidance
 
-Neither platform honors your refresh interval literally. Android runs background work no more often than every 15 minutes, so on Android a `refresh` below `15` refreshes every 15 minutes. The widget still redraws at once whenever your app calls `widget://`, so open-app updates are immediate.
+Android requests a refresh when your app calls `widget://`. Periodic refresh runs no more often than every 15 minutes, and may run later. The widget needs a network connection.
 
 iOS does not honor your refresh interval literally either. The OS schedules widget updates in batches and may stretch your interval based on battery state, network quality, and how often the user is actually looking at the home screen. Use these intervals as rough targets:
 
@@ -280,14 +280,14 @@ Aim for the longest interval that feels acceptable. Shorter intervals do not alw
 
 ## Android behavior
 
-- **Size:** the widget is 4 by 2 cells, the size of the iOS medium widget. Like iOS, it comes in this one size for now, so the user cannot resize it. Design for a wide canvas such as `360 × 169`. The widget's rounded tile takes your SVG's shape and fills the cell as far as that shape allows, centred, so the SVG reaches the tile's edges with no bands, as on iOS. The tile keeps the launcher's own corner radius. An SVG with `preserveAspectRatio="none"` or `"slice"`, or with no size, fills the whole cell instead. The tile is white in light mode and black in dark mode, as on iOS.
-- **Images:** a PNG, JPEG or WebP response fills the widget. An SVG is fitted inside it.
-- **Errors:** when the endpoint fails, the widget shows the error until the next refresh, as on iOS. Before the first image loads, it shows your app icon and name.
+- **Size.** The medium widget requests 4 × 2 cells and does not offer resizing. A 640 × 320 viewBox is a useful starting point. Leave room around text for different launchers.
+- **Images.** The preview fits images inside the available area. Use a self-contained UTF-8 SVG, or serve a PNG or JPEG directly. Keep the response at or below 512 KiB and raster images within 4096 × 4096 pixels.
+- **Errors.** A failed download or invalid image does not replace the last successful render. A new placement may be blank until its first successful refresh.
 - **Background work:** refreshes run only while at least one widget is on the home screen and the device is online.
 - **Force stop:** on Android 15 QPR1 and later, when the user taps **Force stop** in the app's settings, Android grays out the app's widgets until the user opens the app again. This is Android's own rule ([Android 15 behavior changes](https://developer.android.com/about/versions/15/behavior-changes-all)). Swiping the app away, or Android closing it to free memory, does not affect the widget.
 - **Storage:** the widget URL lives in the app's storage. Clearing the app's data in Android settings resets it to the fallback image until your app calls `widget://` again.
 - **Text:** text with no `font-family` is drawn in the system sans-serif font, as on iOS. iOS draws all SVG text at regular weight, while Android uses the `font-weight` you set. For text that looks the same on both, use regular weight.
-- **SVG features:** Android renders SVG with its own engine. Shapes, paths, gradients and text work, and so do images embedded as `data:` URIs. Images linked by URL inside the SVG and web fonts loaded with CSS `@import` are not loaded; Android uses its system fonts instead.
+- **SVG features.** Use shapes and paths. Avoid embedded or external images, references, XML comments, scripts, masks, patterns, filters, clip paths and external fonts. The preview accepts at most 1,024 elements and 32 levels of nesting. Convert text to paths if exact lettering matters.
 
 ---
 
@@ -300,13 +300,13 @@ Everything below is current behaviour, so nothing about the widget surprises you
 - **One widget, one size:** each app has one widget, in the medium size only (iOS `systemMedium`, Android 4 by 2 cells). There is no small, large or lock-screen widget. Sizes are compiled into the app, so adding one later needs a new build.
 - **Every copy shows the same image:** a user who adds the widget twice sees the same image in both, because the app holds one widget URL. A new `widget://` call changes every copy.
 - **Design for the medium shape:** the iOS medium widget is about 2.13 times as wide as it is tall (for example 349.67 × 164.33 points on an iPhone 17 Pro); its exact size varies by device. Use the same shape, such as `360 × 169`. An SVG of another shape is fitted inside the tile: iOS fills the space left over with the tile colour (white, or black in dark mode), and Android shrinks the tile to the SVG's shape.
-- **Photos are cropped:** a PNG, JPEG or WebP response fills the whole tile and is cropped to it. Keep important content away from the edges.
+- **Image framing.** Keep important details away from the edges and test the result on the intended devices.
 - **The same image in light and dark mode:** the request does not tell your endpoint which mode the phone is in, so design one image that reads well on both.
 - **The request is plain:** the widget sends a simple `GET` with no cookies or login from your web page and no custom headers. On iOS, cookies your endpoint itself sets may be sent back on later refreshes; Android sends no cookies at all. Its user agent is the system's HTTP client, not your app's web view, so the `despia` user-agent check does not apply. Put everything your endpoint needs, such as the user ID or a signed token, in the URL.
-- **Keep the endpoint fast:** iOS gives the widget roughly 30 seconds to fetch and draw, and Android gives up after 15 seconds to connect or 30 seconds to read. Answer in well under a second where you can. Android also refuses responses larger than 10 MB. Redirects are followed, except that Android does not follow a redirect between `http` and `https`.
-- **An error replaces the last image:** when a refresh fails (for example an HTTP 404 or 500, or an SVG that cannot be parsed), the widget shows the error text instead of the previous image until a refresh succeeds. To keep a widget looking right during an outage, return a valid fallback SVG with status `200`.
-- **Offline:** iOS still tries to refresh and shows the connection error. Android waits until the phone is online, so the last image stays; a widget added while offline shows your app icon and name until the phone is online.
-- **Before the first call:** the widget shows the fallback image set in the Despia Editor, or, if there is none, your app icon and name. On iOS the fallback is only known after the app has been opened once, so a widget added before the first launch shows your app icon and name.
+- **Endpoint.** Return the image directly from a public HTTPS URL on port 443. Android rejects redirects and limits each request to 12 seconds.
+- **Refresh errors.** iOS can display an error. Android keeps the last successfully rendered image when a refresh fails.
+- **Offline.** Android waits for connectivity. The first image can take longer to appear after installation.
+- **Before the first call.** Set a fallback image in Studio and open the app after installation. Allow time for the first successful download.
 - **Widget gallery preview:** the list of widgets the user picks from shows a plain card with your widget's name and description (Android) or your app icon and name (iOS), not your image. The image appears once the widget is on the home screen.
 - **No scripts or animations:** scripts and animations in the SVG do not run, and the widget does not redraw between refreshes.
 - **Fonts:** both platforms draw with the phone's own fonts; web fonts are not loaded. A named family the phone has, such as `Roboto` on Android or `Helvetica Neue` on iOS, is drawn in that family. A family the phone does not have is drawn in the system sans-serif font on both, and the widget does not try the next name in the list: `font-family="Inter, monospace"` draws in sans-serif on a phone without Inter. The two platforms ship different fonts, so for text that looks the same on both, use a generic family (`sans-serif`, `serif`, `monospace`) or leave `font-family` out.
@@ -320,8 +320,8 @@ Everything below is current behaviour, so nothing about the widget surprises you
 ### Android only
 
 - **Android 7.0 or later:** the widget needs Android 7.0 (API 24) or later.
-- **Launchers differ:** the size of 4 by 2 cells depends on the phone and launcher. Despia draws the SVG at the size the launcher reports, so the tile may be slightly larger or smaller than on a Pixel.
-- **Rounded corners before Android 12:** Android 12 and later round the tile with the launcher's own radius. On earlier versions the widget draws 16 dp rounded corners into both SVGs and photos.
+- **Launcher differences.** Android renders the SVG to a 640 × 320 bitmap. The launcher determines the final on-screen dimensions.
+- **Corners.** Keep text and controls inside the edges. Launchers can apply their own corner radius.
 - **Background refresh:** at most every 15 minutes, only while a widget is placed and the phone is online. Battery Saver and Doze can delay it further.
 - **Force stop and Clear data:** see [Android behavior](#android-behavior).
 

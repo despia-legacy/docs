@@ -7,7 +7,7 @@ icon: "clock-rotate-left"
 <Update label="December 22, 2026" description="Developer preview · Native Compliance">
   ## Choose which native commands to ship
 
-  Preview the [20 command exclusions for iOS and Android](/native-features/native-compliance). List commands by name in `/despia/excluded.json`, for example `["lighthaptic", "getappversion"]`. Use **View capabilities** to copy a build’s report and the existing `despia.permissions?.includes("lighthaptic")` check to choose a fallback. Production builds are unchanged.
+  Preview the [20 command exclusions for iOS and Android](/native-features/native-compliance). List commands by name in `/despia/excluded.json`, for example `["lighthaptic", "getappversion"]`. Use **View capabilities** to copy a build’s report and the existing `despia.permissions?.includes("lighthaptic")` check to choose a fallback. The preview now covers shared helpers such as the flashlight manager. Exclude both flashlight commands to omit that manager. Production builds are unchanged.
 </Update>
 
 <Update label="December 22, 2026" description="Improvement · Android split screen">
@@ -23,7 +23,7 @@ icon: "clock-rotate-left"
 
   New V3 staging builds can expose `navigator.bluetooth` on your configured HTTPS page when incoming links are enabled. If the API was missing, keep Bluetooth enabled with a permission message and make a fresh iOS build. Access stays restricted to the configured site’s main page.
 
-  [Set up Bluetooth](/connectivity/web-bluetooth).
+  [Set up Bluetooth and test a printer connection](/connectivity/web-bluetooth#check-a-printer-connection).
 </Update>
 
 <Update label="December 22, 2026" description="Improvement · iPad multitasking">
@@ -471,18 +471,13 @@ icon: "clock-rotate-left"
 </Update>
 
 <Update label="November 23, 2026" description="Major update: home-screen widgets are coming to Android: one widget for iOS and Android">
-  ## Home-screen widgets, coming to Android
+  ## Try the medium Android Home Widget in staging
 
-  Home Widgets are becoming cross-platform. The Android widget is built and tested, and it reaches Android builds soon; Android builds made today do not include it yet. Your app's live SVG widget sits on the Android home screen with the same `widget://` call, the same `refresh` and `value` parameters, and the same `window.onWidgetOpen` handler when the user taps it. One web app serves both platforms, with no Android-specific code.
+  The Android preview uses the same `widget://` call as iOS. Enable the widget target in a supported staging build to display a self-contained SVG and pass a value back to your app on tap. The launcher controls the final size of the 4 × 2 tile. Background refresh can take longer than the interval you request.
 
-  - **One setting:** the **Home Widget** setting in the Despia Editor will add the widget to Android builds too. Apps with it turned off build exactly as before.
-  - **Same size as iOS:** the widget is 4 by 2 cells on Android, the size of the iOS medium widget, and comes in this one size on both platforms. Design one wide SVG, such as `360 × 169`, for both.
-  - **Your SVG, drawn natively:** Despia draws your SVG to fill the widget's rounded tile edge to edge, with the launcher's own corner radius, as on iOS. PNG, JPEG and WebP responses work too. Text with no font set uses the system sans-serif font, and a named font the phone has, such as `Roboto`, draws in that font, as on iOS.
-  - **Tap to open:** a tap opens your app and calls `window.onWidgetOpen` with the widget's `value`, even when the app was closed.
-  - **Refresh:** Android refreshes in the background at most every 15 minutes. A `widget://` call from your app redraws the widget at once.
-  - **Tested side by side:** the same SVG on a Pixel 8 phone and on iOS, in light and dark mode, including updates while the widget is on the home screen and taps with the app closed. Also tested on a Galaxy S21 with Android 11, where photos and SVGs get the tile's rounded corners too.
+  We checked the enabled and disabled Android packages separately. With the target off, the build omits the widget receiver, refresh service, widget resources and AndroidSVG library. Production Android builds do not include this preview yet.
 
-  This entry will be updated when Android builds include the widget; then a new Android build gets it. See [Home Widgets](/native-features/home-widgets).
+  [Set up a Home Widget](/native-features/home-widgets)
 </Update>
 
 <Update label="November 23, 2026" description="OneSignal: replace or group notifications from your backend">

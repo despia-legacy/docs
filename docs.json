@@ -331,6 +331,7 @@
           "native-features/tracking-consent",
           "native-features/splash-screen",
           "native-features/safe-areas",
+          "native-features/native-compliance",
           "native-features/screen-radius",
           "native-features/in-app-rating",
           "native-features/action-sheet",

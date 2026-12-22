@@ -205,6 +205,39 @@ Inside Despia, the runtime variable takes precedence. Outside Despia, the browse
 
 ---
 
+## iPad multitasking
+
+Let people use your app alongside another app. iPadOS 18 supports Split View on compatible iPads. On iPadOS 26 and later, people can use resizable windows. The app can still fill the screen.
+
+1. In Studio, open **Settings** and turn on **Tablet Platform** under **Device Platforms**.
+2. Under **Tablet & iPad View**, select **Auto** to show **iPad Multitasking**.
+3. Turn it on, save your settings and create a new iOS build. Install that build on an iPad.
+
+The switch is off by default. A fixed tablet orientation or a disabled tablet platform makes the preference inactive. Studio remembers your choice when you return to **Auto** with tablet support on. **Fullscreen Mode** is a separate setting. To restore the previous build behavior, turn **iPad Multitasking** off and rebuild.
+
+### Adapt your layout to the window
+
+Use the viewport width for breakpoints. Start with the [viewport meta tag and safe-area pattern](#the-canonical-pattern) above. With multitasking enabled, the iOS runtime also sets `--viewport-width` and `--viewport-height` on the document root in CSS pixels. They follow the WebView's layout viewport during resizing. Use standard CSS fallbacks so the same page works in a browser and on older builds.
+
+```css
+.workspace {
+  box-sizing: border-box;
+  width: var(--viewport-width, 100dvw);
+  max-width: 100%;
+  min-height: var(--viewport-height, 100dvh);
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+}
+
+@media (max-width: 640px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+```
+
+On an iPad, open your app beside another app and drag the divider or window edge. Check narrow, wide and full-screen layouts, then rotate the device. Keep navigation, forms and bottom controls reachable at every size. The switch enables resizing. Your HTML and CSS determine where the content goes.
+
 ## Request a screen orientation
 
 Use this when a single screen needs a different orientation, such as a full-screen workout inside a portrait app. The commands are available in V3 staging. Your iOS or Android build must include them. A website update alone cannot add this support to an older build. Set **Mobile Phone View** to **Auto** in Studio. Select Auto for tablets too if you want the same behavior there. A fixed Studio orientation takes precedence.

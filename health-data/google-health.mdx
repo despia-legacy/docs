@@ -9,7 +9,7 @@ Despia connects your web app to [Health Connect](https://developer.android.com/h
 On top of that, `healthconnect://` gives you what Health Connect offers beyond HealthKit: an availability check, the install flow, the Health Connect settings screen, explicit permission requests, time ranges and hourly buckets, deletes of your own records, and change tokens.
 
 <Info>
-  Android support is new. The type mapping, the request handling and the result shapes are covered by automated tests. Testing on devices is in progress, so check your flows on a real phone before you release.
+  On an Android 15 emulator, a read-only app retrieved two synthetic glucose records from another app through the system Health Connect provider. The V3 reader preserved both timestamps and returned both values in mg/dL. Check your own permission flow and data types on a physical device before release.
 </Info>
 
 ---
@@ -25,30 +25,37 @@ Install `despia-native` as described on the [Apple Health](/health-data/apple-he
 Health Connect is built into your Android app only when you turn it on, because Google Play reviews every app that asks for health permissions.
 
 <Steps>
-  <Step title="Choose the data types">
-    List the types your app reads and writes. Use the HealthKit identifiers you already use on iOS (for example `HKQuantityTypeIdentifierStepCount`), Health Connect record names (for example `StepsRecord`), or Health Connect permission names (for example `android.permission.health.READ_STEPS`). Only these types are declared in your app, and Health Connect only asks the user for declared types.
+  <Step title="Enable Health Connect">
+    In Studio, open **Addons → Health Data** and turn on **Health**. This is the shared switch for Apple Health and Health Connect.
   </Step>
-  <Step title="Publish a privacy policy">
-    Health Connect shows your privacy policy from its permission screen, and Google Play requires one for health permissions. Without a privacy policy URL, Health Connect is left out of the build.
+  <Step title="Choose what the app can access">
+    The **Privacy policy URL** is only needed when publishing to Android. Leave it blank to exclude Health Connect from your next Android build. This does not affect Apple Health.
+
+    Enter a valid public HTTPS link to show **Select Android permissions**. Search by name. Select **Read** or **Write** only for the records your feature needs. Selected items stay visible as you search.
+
+    Leave background reads and reads older than 30 days off unless your app needs them. Both require a read permission. Once you provide the link, select at least one data type before building.
   </Step>
-  <Step title="Turn it on for your app">
-    Contact [support@despia.com](mailto:support@despia.com) with your app, the read and write lists, the privacy policy URL, and whether you need background reads (observers while the app is closed) or history older than 30 days. These become the build settings below.
-  </Step>
-  <Step title="Rebuild and complete the Play Console declaration">
-    Rebuild the Android app. In Google Play Console, complete the Health apps declaration for the same data types. Health Connect access is part of the binary, so it cannot be changed over-the-air.
+  <Step title="Build and declare the permissions">
+    Choose **Publish Project → Android**. In [Google Play Console](https://support.google.com/googleplay/android-developer/answer/14738291), complete the Health apps declaration for the same data types. Ask the person for access when they use the feature on their device.
+
+    When you add or remove a permission, rebuild and update your declaration. For example, to log carbohydrates later, enable **Write nutrition**. You can change these selections in Studio without contacting support.
   </Step>
 </Steps>
 
-| Build setting | Value |
-| :-- | :-- |
-| `HEALTH_CONNECT_ENABLED` | `true` |
-| `HEALTH_CONNECT_READ` | Comma-separated identifiers, record names or permission names, or `all` |
-| `HEALTH_CONNECT_WRITE` | The same, for writes |
-| `HEALTH_CONNECT_BACKGROUND` | `true` to let observers read while the app is closed |
-| `HEALTH_CONNECT_HISTORY` | `true` to read data older than 30 days before the user granted access |
-| `HEALTH_CONNECT_PRIVACY_URL` | Your privacy policy URL |
+### Read blood glucose in the foreground
 
-An identifier that Health Connect has no type for stops the build with its name, so a typo never ships silently.
+Turn on **Read blood glucose** only. Leave all write permissions, background reads and extended history off. This configuration declares just `android.permission.health.READ_BLOOD_GLUCOSE` among Android health permissions.
+
+With the Despia SDK installed, request the individual records with the same identifier you use on iOS.
+
+```javascript
+const { healthkitResponse } = await despia(
+  'readhealthkit://HKQuantityTypeIdentifierBloodGlucose?raw=true',
+  ['healthkitResponse']
+)
+```
+
+The Android reader returns **mg/dL** with each sample, including when the source uses mmol/L. Keep the unit with the value. Verify a known test record and its timestamp on a physical phone before release. An empty result does not indicate a zero reading.
 
 ---
 

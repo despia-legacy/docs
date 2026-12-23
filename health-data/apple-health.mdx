@@ -67,7 +67,7 @@ HealthKit requires the HealthKit capability on your core app bundle ID before an
     Find your core app (e.g. `com.despia.myapp`), click into it, and check **HealthKit** under Capabilities. Click **Save**. Without this, HealthKit reads will return empty arrays and writes will fail silently, since iOS rejects HealthKit access for any app whose bundle ID does not declare the capability.
   </Step>
   <Step title="Enable Health Data in the Despia Editor">
-    Open the Despia Editor and go to **App \> Addons \> Health Data**. Toggle the addon on. This signals Despia to compile the HealthKit framework and the matching usage descriptions into your next build.
+    Open the Despia Editor and go to **App \> Addons \> Health Data**. Turn on **Health**. You can leave the privacy policy URL blank for an iOS-only app. This signals Despia to compile the HealthKit framework and the matching usage descriptions into your next build.
   </Step>
   <Step title="Rebuild your app">
     Trigger a fresh build from the Despia Editor. HealthKit linking happens at the binary level, so this cannot be applied over-the-air. After the rebuild, calls to `readhealthkit://`, `writehealthkit://`, `healthkit://workouts`, and `healthkit://observe` will function in production.
@@ -488,16 +488,30 @@ if (isDespiaIOS) {
 ```
 
 <ParamField path="identifier" type="string" required>
-  Any writable `HKQuantityTypeIdentifier`, passed as the URL host (e.g. `HKQuantityTypeIdentifierBodyMass`)
+  A supported writable `HKQuantityTypeIdentifier`, passed as the URL host (e.g. `HKQuantityTypeIdentifierBodyMass`)
 </ParamField>
 
 <ParamField path="value" type="number" required>
   Numeric value to write. The unit is determined automatically from the identifier, see the [Identifier reference](#identifier-reference).
 </ParamField>
 
-<Info>
-  Write is one-directional. It adds samples to HealthKit but does not delete or modify existing ones. If you need to correct a previously written value, write a new sample, HealthKit stores the history and surfaces the most recent reading.
-</Info>
+The current command records the time of the write. It has no date argument, delivery reason, update or delete operation. Sending a second write creates another sample and can double-count a total. Keep corrections in your own app until you have a way to reconcile the original sample.
+
+The V3 two-part command takes **milligrams (mg)** for `HKQuantityTypeIdentifierDietaryCarbohydrates` on both iOS and Android. If your app stores carbohydrates in grams, convert once before calling the bridge. Verify the saved amount and unit in the destination app. Do not use the two-part command for insulin delivery. It cannot include the required delivery reason.
+
+Set the callback before starting a write. The latest result is also available as `window.healthkitWriteResponse`. Check `success` and handle failures before updating your interface. Keep health information out of logs and analytics.
+
+```javascript
+window.onHealthKitWrite = (result) => {
+  if (result.success) {
+    showStatus('Saved to Apple Health')
+  } else {
+    showStatus('Could not save to Apple Health')
+  }
+}
+```
+
+Enable **Addons → Health Data → Health** and the HealthKit capability for the Apple App ID. In **Settings → Configuration**, use **Health Read** and **Health Write** to describe the actual purpose of each access you request. Rebuild iOS after changes. Ask for write access only when the person chooses to save a record.
 
 ---
 
@@ -609,7 +623,7 @@ if (isDespiaIOS) {
 
 ## Identifier reference
 
-Despia supports all four HealthKit identifier categories. Pass any valid identifier string directly to `readhealthkit://` or `writehealthkit://`, or as part of `included=` on `healthkit://workouts`. Despia resolves the type and unit automatically.
+The identifiers you can read and write differ. For writes, use only supported writable quantities whose units and required metadata the command can supply. See [Write](#write) for restrictions.
 
 ### Constructing identifiers
 

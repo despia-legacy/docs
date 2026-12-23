@@ -1,22 +1,16 @@
 ---
 title: "Google Health"
 icon: "google"
-description: "Read and write Google Health Connect data on Android with the same calls you use for Apple Health: steps, heart rate, sleep, workouts, nutrition and more."
+description: "Connect an Android app to Health Connect. Choose permissions in Studio, read individual records, and handle unavailable data."
 ---
 
-Despia connects your web app to [Health Connect](https://developer.android.com/health-and-fitness/guides/health-connect), Android's on-device store for health and fitness data. You use the **same calls as [Apple Health](/health-data/apple-health)**: `readhealthkit://`, `writehealthkit://`, `healthkit://workouts`, `healthkit://observe` and `healthkit://unobserve`, with the same identifiers and the same result shapes. One code path serves iPhone and Android.
+Use [Health Connect](https://developer.android.com/health-and-fitness/guides/health-connect/develop/get-started) to read and write health data on Android. Start with the records your feature needs, such as steps, sleep or blood glucose.
 
-On top of that, `healthconnect://` gives you what Health Connect offers beyond HealthKit: an availability check, the install flow, the Health Connect settings screen, explicit permission requests, time ranges and hourly buckets, deletes of your own records, and change tokens.
-
-<Info>
-  On an Android 15 emulator, a read-only app retrieved two synthetic glucose records from another app through the system Health Connect provider. The V3 reader preserved both timestamps and returned both values in mg/dL. Check your own permission flow and data types on a physical device before release.
-</Info>
-
----
+Already using [Apple Health](/health-data/apple-health)? You can reuse `readhealthkit://` and `writehealthkit://` for [supported identifiers](#type-reference). Android has its own permissions, record types and background access rules. Use `healthconnect://` for Android-specific actions such as checking availability, requesting permissions and opening system settings.
 
 ## Installation
 
-Install `despia-native` as described on the [Apple Health](/health-data/apple-health#installation) page. Nothing else is needed in your web app.
+[Install the Despia SDK](/health-data/apple-health#installation) once for both platforms.
 
 ---
 
@@ -46,22 +40,46 @@ Health Connect is built into your Android app only when you turn it on, because 
 
 Turn on **Read blood glucose** only. Leave all write permissions, background reads and extended history off. This configuration declares just `android.permission.health.READ_BLOOD_GLUCOSE` among Android health permissions.
 
-With the Despia SDK installed, request the individual records with the same identifier you use on iOS.
+Call this from a user action, such as **Show readings**, while the app is open. The first request can open the Health Connect permission screen.
 
 ```javascript
-const { healthkitResponse } = await despia(
-  'readhealthkit://HKQuantityTypeIdentifierBloodGlucose?raw=true',
-  ['healthkitResponse']
-)
+import despia from 'despia-native'
+
+export async function readGlucose() {
+  const { healthkitResponse } = await despia(
+    'readhealthkit://HKQuantityTypeIdentifierBloodGlucose?raw=true',
+    ['healthkitResponse']
+  )
+  if (healthkitResponse?.error) throw new Error(healthkitResponse.error)
+
+  const samples = healthkitResponse?.HKQuantityTypeIdentifierBloodGlucose
+  if (!Array.isArray(samples)) throw new Error('Missing glucose response')
+  return samples
+}
 ```
 
-The Android reader returns **mg/dL** with each sample, including when the source uses mmol/L. Keep the unit with the value. Verify a known test record and its timestamp on a physical phone before release. An empty result does not indicate a zero reading.
+With `raw=true`, each reading keeps its timestamp. For example, a single reading can return this array from `readGlucose()`.
+
+```json
+[
+  {
+    "startDate": "2026-12-23T12:41:42Z",
+    "endDate": "2026-12-23T12:41:42Z",
+    "value": 108,
+    "unit": "mg/dL"
+  }
+]
+```
+
+- **Display the returned unit.** Android returns **mg/dL** even when the source recorded mmol/L. Use the returned value directly when displaying mg/dL.
+- **Handle an empty array.** Show “No readings available”. Never display a missing reading as zero. Check the selected date range and [granted permissions](#permissions).
+- **If the integration is missing**, check the privacy policy URL and the selected read permission, then install a fresh Android build.
 
 ---
 
 ## Detecting the platform
 
-Check for Android the same way you check for iOS, and send the same calls.
+Use the platform check to choose the appropriate setup flow. This example requests two supported records on either platform.
 
 ```javascript
 const ua = navigator.userAgent.toLowerCase()
@@ -100,7 +118,7 @@ if (isDespiaAndroid) {
 </ResponseField>
 
 <ResponseField name="healthConnectStatus.available" type="boolean">
-  `true` when calls can read and write
+  `true` when the Health Connect provider is available. Each record type still requires its own permission.
 </ResponseField>
 
 <ResponseField name="healthConnectStatus.builtIn" type="boolean">
@@ -131,7 +149,7 @@ On Android 7 (API 24 and 25), which the Health Connect library does not support,
 
 ## Permissions
 
-As on iOS, the first read, write or observe of a type shows the Health Connect permission screen for the types in that call. Each type is asked at most once this way; after the user answers, later calls do not show the screen again. A type the user did not allow reads as an empty array, as on iOS.
+The first read, write or observer request can prompt for the declared permissions it needs. Subsequent calls reuse the existing grants. A read without the required permission can return an empty array. Check `healthConnectStatus.granted` before asking the user to update access.
 
 To ask again, for example from a settings page in your app, call `healthconnect://permissions`. It asks for every listed type that is not granted.
 
@@ -172,7 +190,7 @@ The user can open your privacy policy from the Health Connect permission screen,
 
 ## Read
 
-Reads work exactly as on [Apple Health](/health-data/apple-health#read): `readhealthkit://` with identifiers on the host and `days`, `raw=true` and `write` in the query, or `healthkit://read?types=...`. The result lands in `healthkitResponse`, keyed by the identifier you passed.
+Use `readhealthkit://` with a list of identifiers and optional `days`, `raw=true` and `write` parameters. You can also use `healthkit://read?types=...`. The result is available in `healthkitResponse`, keyed by the identifier you passed.
 
 ```javascript
 const data = await despia(
@@ -189,7 +207,7 @@ const data = await despia(
 | Workout list, see [Workouts](#workouts) | `HKWorkoutTypeIdentifier` |
 | `[{ value: "" }]` | Characteristic types (Health Connect has no profile data) |
 
-Units and scales match iOS for the same identifier: kg for body mass, cm for height, a fraction from 0 to 1 for body fat and oxygen saturation, mg or mcg for nutrients, `count/min` for heart rate. Daily totals of cumulative types come from Health Connect's own aggregation, which removes the overlap when several apps record the same activity.
+Read the unit on each result. Examples include kg for body mass, cm for height and `count/min` for heart rate. Body fat and oxygen saturation use a fraction from 0 to 1. Daily totals of cumulative types come from Health Connect's own aggregation, which removes the overlap when several apps record the same activity.
 
 Sleep sessions return an `inBed` entry (value 0) for the whole session, followed by one entry per stage: `awake` 2, `core` 3 (Health Connect light sleep), `deep` 4, `rem` 5, and `asleep` 1 for sleep without a stage.
 
@@ -246,7 +264,7 @@ Types can be HealthKit identifiers or Health Connect record names. When a read i
 
 ## Write
 
-`writehealthkit://Identifier//Value` saves a value in the same unit as on iOS and answers in `healthkitWriteResponse` (`{ success, identifier, value, error }`), calling `window.onHealthKitWrite` when you define it.
+`writehealthkit://Identifier//Value` writes a supported quantity in the unit defined for its identifier and returns `healthkitWriteResponse` (`{ success, identifier, value, error }`), calling `window.onHealthKitWrite` when you define it.
 
 ```javascript
 despia('writehealthkit://HKQuantityTypeIdentifierBodyMass//74.5')
@@ -313,7 +331,7 @@ Tokens expire after 30 days. When `tokenExpired` is `true`, read the data again 
 
 ## Type reference
 
-Every HealthKit identifier below works on Android through Health Connect.
+Use this table to match an identifier to its Android record type. Check [types without an equivalent](#healthkit-types-without-a-health-connect-equivalent) before sharing a feature across platforms.
 
 | Area | HealthKit identifiers | Health Connect type |
 | :-- | :-- | :-- |

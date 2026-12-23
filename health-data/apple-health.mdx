@@ -497,7 +497,7 @@ if (isDespiaIOS) {
 
 The current command records the time of the write. It has no date argument, delivery reason, update or delete operation. Sending a second write creates another sample and can double-count a total. Keep corrections in your own app until you have a way to reconcile the original sample.
 
-For dietary carbohydrates, use `HKQuantityTypeIdentifierDietaryCarbohydrates` with a value in grams. Do not use the two-part command for insulin delivery. It cannot include the required delivery reason.
+The V3 two-part command takes **milligrams (mg)** for `HKQuantityTypeIdentifierDietaryCarbohydrates` on both iOS and Android. If your app stores carbohydrates in grams, convert once before calling the bridge. Verify the saved amount and unit in the destination app. Do not use the two-part command for insulin delivery. It cannot include the required delivery reason.
 
 Set the callback before starting a write. The latest result is also available as `window.healthkitWriteResponse`. Check `success` and handle failures before updating your interface. Keep health information out of logs and analytics.
 

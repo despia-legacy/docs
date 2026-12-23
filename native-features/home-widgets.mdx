@@ -201,6 +201,8 @@ How it behaves:
 - Each `widget://` call replaces the previous one. A call without `value` turns the tap action off again, and a tap then only opens the app.
 - When the tap starts the app from closed, Despia waits for your page to finish loading before it calls `window.onWidgetOpen`.
 - The same object is also stored in `window.widgetOpenData`, so a page that registers its handler later can still read the last tap.
+- Pick one place in your app to handle taps. Install the callback at startup and check the stored value once if your page loaded late. Avoid processing the same tap again when a component mounts a second time.
+- For a photo shortcut, route to the photo screen first. Put a **Take photo** button there so the person can open the camera with a fresh tap.
 - The value is passed as a string. Encode it with `encodeURIComponent` and keep it short; do not put secrets in it.
 
 <Note>

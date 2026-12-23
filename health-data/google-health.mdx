@@ -26,12 +26,14 @@ Health Connect is built into your Android app only when you turn it on, because 
 
 <Steps>
   <Step title="Enable Health Connect">
-    In Studio, open **Addons → Health Data** and turn on **Google Health Connect (Android)**. The Apple Health setting is separate. Android permissions start off.
+    In Studio, open **Addons → Health Data** and turn on **Health**. This is the shared switch for Apple Health and Health Connect.
   </Step>
   <Step title="Choose what the app can access">
-    Enter the public HTTPS URL of your privacy policy. Search **Find health permissions** by name. Select **Read** or **Write** only for the records your feature needs. Selected items stay visible as you search.
+    The **Privacy policy URL** is only needed when publishing to Android. Leave it blank to exclude Health Connect from your next Android build. This does not affect Apple Health.
+
+    Enter a valid public HTTPS link to show **Select Android permissions**. Search by name. Select **Read** or **Write** only for the records your feature needs. Selected items stay visible as you search.
     
-    Leave background reads and reads older than 30 days off unless your app needs them. Both require a read permission. You can save a partial setup, but a new Android build requires a valid privacy URL and at least one data type.
+    Leave background reads and reads older than 30 days off unless your app needs them. Both require a read permission. Once you provide the link, select at least one data type before building.
   </Step>
   <Step title="Build and declare the permissions">
     Choose **Publish Project → Android**. In [Google Play Console](https://support.google.com/googleplay/android-developer/answer/14738291), complete the Health apps declaration for the same data types. Ask the person for access when they use the feature on their device.

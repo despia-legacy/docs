@@ -38,13 +38,19 @@ Download a licensed Android workspace to inspect the native code, customize it i
 
 ## Export Process
 
-1. Open your licensed project in Studio and select **Export Project**.
-2. Select **Android**. Look for a completed Android workspace build with a source archive.
-3. Download the ZIP for the version you need. Keep the download link private.
+1. Sign in to [Studio](https://v3.despia.com/) and open the project with your Android license.
+2. Choose **Export Code → Android Project** in the **Export Project** window.
+3. Select **Prepare Android source**. This requests a private download for the displayed package. Keep the window open while Studio verifies your access and prepares the ZIP. Check your browser’s Downloads.
 
-**Seeing “No Qualifying Builds”?** Studio has no eligible Android archive to show. This can happen even with an active license. An iOS build won’t supply Android source. **Deploy Workspace Build** opens publishing. If you only need source, use the signed-in support chat to request help with the missing archive. Keep your signing files, service account and passwords private.
+You can use this option before your first Android build. It uses no credits and requires no signing key or Google Play account. It creates no build record and sends nothing to a store.
 
-The ZIP includes the workspace source, resources, manifest, Gradle scripts and dependency declarations. Gradle may download libraries when you open it. Signing files are excluded.
+The ZIP is an Android Studio starting point. It uses the saved Android package, generated client configuration, manifest, offline screen, resources and native framework. The source uses template artwork and includes optional code for local development. Review branding, permissions, build variants and any separate integrations before distribution. Your hosted website’s source stays on your server.
+
+If you connected a public Android RevenueCat SDK key, the project defaults to the `withRevenuecat` flavor. Check that flavor in **Build Variants** before testing purchases. Store products, account access and entitlements still need a sandbox purchase test.
+
+Keep the ZIP private. It contains client settings. Signing credentials, Play service accounts and the workspace license value are excluded. A placeholder in `Config.java` marks the local license setting. Never send private keys or your ZIP to support.
+
+For an exact previous workspace, choose its existing archive in **Android Project**. **No Qualifying Builds** refers to the archive history. If the preparation button is missing, check the selected workspace and Android license. **Deploy Workspace Build** opens the publishing flow.
 
 ---
 

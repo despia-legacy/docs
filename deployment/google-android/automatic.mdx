@@ -267,7 +267,9 @@ You can use your existing Google login or a separate, organization-approved Goog
 1. In [Play Console](https://play.google.com/console), open **Users and permissions → Invite new users**. Enter the service account email. Under **App permissions**, select just this app.
 2. For internal testing, grant access to view the app and **Release apps to testing tracks**. Send the invitation. Keep production, financial and account-wide admin permissions off for test uploads. [Review Google Play permissions](https://support.google.com/googleplay/android-developer/answer/9844686?hl=en) before granting additional access.
 3. In Google Cloud, open the service account and select **Keys → Add key → Create new key → JSON**. If your organization blocks key creation or requires linked billing, consult your administrator or upload your AAB manually. Keep organization safeguards in place.
-4. In Studio, open **Publish App → Google Android → Build Configuration → Add New Developer Account**. Under **Connect Google Service Account**, upload the JSON and select **Link with Google**. Check the selected development team before building.
+4. In Studio, open **Publish App → Google Android → Build Configuration → Add New Developer Account**. Under **Connect Google Service Account**, select **Upload JSON**, choose the service account key from Google Cloud and tap **Use file**. Select **Link with Google**. Studio checks that your app saved the team selection. Play Console controls publishing access separately.
+   - If Studio saved the account but couldn’t confirm the link, reload the project and choose the saved account under **Development Team**. You can reuse the key.
+   - If the upload failed, follow the message below the picker. Use the original Google Cloud key file. Firebase’s `google-services.json` is for a different integration. Keep your key private.
 5. After your next internal upload, confirm that the expected version code appears under **Internal testing** in Play Console. If access is denied, check the service account email, app selection and track permission before changing roles.
 
 #### Protect the key

@@ -13,12 +13,16 @@ Use the same background color for the native splash and your web loader. Render 
 ```js
 import despia from 'despia-native'
 
-if (window.despiaSplashAvailable === true) {
+if (despia.splashAvailable === true) {
   despia('splash://hide')
 }
 ```
 
 In a framework such as React, put the check and the call inside the first screen’s mount effect. Keep the import at the top of the file. Avoid calling it while your page is still blank.
+
+## Match light and dark themes
+
+V3 uses one native splash design for both themes. A neutral background and a logo with enough contrast work in both. Use `@media (prefers-color-scheme: dark)` in your web loader to follow the device theme. Run the example above after that loader has rendered. On an older build where the flag is absent, let the splash finish automatically.
 
 ## What to expect
 

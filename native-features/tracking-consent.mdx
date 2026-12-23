@@ -4,10 +4,14 @@ description: "Ask for App Tracking Transparency from your page at the moment you
 icon: "user-shield"
 ---
 
+<Warning>
+  This callback is an **extensions preview**. Standard V3 builds do not provide this cross-platform result. Only use this example in an extensions build that includes the tracking consent bridge. If there is no verified answer, keep tracking off.
+</Warning>
+
 ```javascript
 import despia from 'despia-native';
 
-window.onDespiaTrackingConsent = (answer) => {
+window.onTrackingConsent = (answer) => {
   if (answer.ok) console.log(answer.status, despia.trackingDisabled);
 };
 
@@ -16,7 +20,7 @@ button.addEventListener('click', () => {
 });
 ```
 
-`trackingconsent://request` shows Apple's tracking prompt on iOS, and `trackingconsent://status` reads the current answer without a prompt. On Android, where there is no tracking prompt, both read the device's ad-tracking setting. Every answer also updates [`despia.trackingDisabled`](/native-features/app-privacy) before your callback runs, so the two never disagree.
+`trackingconsent://request` shows Apple's tracking prompt on iOS, and `trackingconsent://status` reads the current answer without a prompt. On Android, where there is no tracking prompt, both read the device's ad-tracking setting. A valid status updates `despia.trackingDisabled` before the callback runs. A rejected request leaves the prior setting unchanged.
 
 The tracking status is separate from an advertising SDK's own data choices. This call installs no advertising SDK and does not guarantee an advertising identifier or an attribution result.
 
@@ -33,7 +37,7 @@ Both take an optional `request_id` (at most 128 bytes), which is echoed in the a
 
 ## The answer
 
-The answer is stored in `window.despiaTrackingConsent`, `window.trackingDisabled` is updated, and then `window.onDespiaTrackingConsent(answer)` is called:
+Read the latest result from `despia.trackingConsent` or handle it in `window.onTrackingConsent(answer)`. Check `answer.ok` before using the status.
 
 ```json
 { "ok": true, "status": "authorized", "supported": true, "platform": "ios", "request_id": "..." }
@@ -66,6 +70,6 @@ On iOS, AdMob requests are non-personalised for every status except `authorized`
 | --- | --- | --- |
 | Prompt | Apple's App Tracking Transparency prompt | None: the user limits ad tracking or deletes the advertising ID in Settings |
 | Purpose text | `NSUserTrackingUsageDescription`, from your app's tracking setting | Not used |
-| Build | Tracking support must be on; a build without it answers `not_included` | Tracking builds declare the `AD_ID` permission; declare in the Play Console that the app uses the advertising ID |
+| Build | Tracking support must be on; a build without it answers `not_included` | Check the final manifest and included SDKs before completing the Play Console declaration |
 
 Rebuild the app after you change tracking settings: they are compiled into the app, and a web update does not change them.

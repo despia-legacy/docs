@@ -104,6 +104,10 @@ async function subscribe(characteristic, onValue) {
 3. Write a small test label using the manufacturer’s protocol. A successful write confirms that the data was sent. Check the printed result separately.
 4. Disconnect and reconnect. Discover the service and characteristic again before sending another job.
 
+For repeat prints, keep the selected BluetoothDevice in memory while that page is open. Call `requestDevice()` again when someone chooses a different printer or starts a new page. The phone’s Bluetooth permission and the page’s device selection are separate.
+
+A REEKON P1L printed labels on both iOS and Android using an app that implements its printer protocol. Your app controls the artwork and roll size. Check the first printed label against the loaded roll and scan any QR code before printing a batch.
+
 If the picker appears but no label prints, share your phone model, app build number, printer model and the first failing step with support. Leave out label content and device identifiers.
 
 ## What to expect

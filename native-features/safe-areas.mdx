@@ -382,7 +382,7 @@ function updateMapControls({ top, right, bottom, left }) {
 const mapControls = document.querySelector('.map-controls');
 
 if (mapControls) {
-  window.addEventListener('despiasafeareachange', ({ detail }) => {
+  window.addEventListener('safeareachange', ({ detail }) => {
     updateMapControls(detail);
   });
 
@@ -394,9 +394,11 @@ if (mapControls) {
 
 In this example, `.map-controls` is an absolutely positioned layer inside a full-viewport map. A snapshot can arrive after the page starts. Use CSS as the initial layout and read the snapshot any time you attach new controls.
 
+Use a new iOS or Android build for `safeareachange`. On earlier builds, keep the CSS fallbacks. With the npm package, you can read the latest insets from `despia.safeAreaInsets`.
+
 ### Work around an Android fold or hinge
 
-Use the four safe-area values for bars and cutouts along the viewport edges. For a fold or physical hinge that crosses the middle of the WebView, use `window.despiaFoldFeatures`. Read the current array when you initialize and listen for `despiafoldchange` on `window`. The event's `detail` is the current array. An empty array means the WebView currently has no reported fold feature in its window.
+Use the four safe-area values for bars and cutouts along the viewport edges. For a fold or physical hinge that crosses the middle of the WebView, use `window.foldFeatures`. With the npm package, read the same array from `despia.foldFeatures`. Read the current array when you initialize and listen for `foldchange` on `window`. The event's `detail` is the current array. An empty array means the WebView currently has no reported fold feature in its window.
 
 | Field | Meaning |
 | :-- | :-- |
@@ -455,8 +457,8 @@ For a list and detail layout, you can put one pane on either side of a separatin
     layout.dataset.fold = fold.orientation;
   }
 
-  window.addEventListener('despiafoldchange', ({ detail }) => placePanes(detail));
-  placePanes(window.despiaFoldFeatures ?? []);
+  window.addEventListener('foldchange', ({ detail }) => placePanes(detail));
+  placePanes(window.foldFeatures ?? []);
 </script>
 ```
 

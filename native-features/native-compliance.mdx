@@ -5,7 +5,7 @@ icon: "list-check"
 ---
 
 <Note>
-  Engineering preview. This reference describes the proposed V3 build option. It is not enabled on production builds. Existing apps and builds are unchanged.
+  Native Compliance is off by default. It applies to new V3 cloud builds for iOS and Android. You can turn it off and rebuild to restore the standard command set.
 </Note>
 
 A web app can leave an unused native command out of its next build. For example, a team that never requests a rating can exclude `rateapp`. Despia removes the selected command handlers before compiling. The app can check the included commands and offer a fallback.
@@ -29,9 +29,38 @@ A web app can leave an unused native command out of its next build. For example,
    ]
    ```
 
-3. In Studio, enable **Native Compliance** and save. Check that your origin returns HTTP 200 and `application/json` directly on port 443 using public IPv4. The maximum file size is 8,192 bytes. Missing files, redirects, duplicate entries, unexpected names and invalid JSON stop the build. Use `[]` to keep all listed commands.
+3. In Studio, open **Settings → Configuration**, enable **Native Compliance** and save. Check that your origin returns HTTP 200 and `application/json` directly on port 443 using public IPv4. The maximum file size is 8,192 bytes. Missing files, redirects, duplicate entries, unexpected names and invalid JSON stop the build. Use `[]` to keep all listed commands.
 4. Create a fresh build for each platform. The build reads the file once. Keep its contents stable between the two builds. Editing it later does not change installed apps.
-5. Open **Build History → View capabilities** for the build. **Copy report** copies the included and excluded command names. Older builds without a saved report have no button.
+5. Open **Build History → View capabilities** for the build. **Copy report** copies the included and excluded command names. The button appears only when Studio receives a report for that build. Older builds have no report.
+
+### Exclude all 20 commands
+
+Use this complete file only if your app uses none of the commands below. Otherwise, remove the names of the commands you want to keep. Check any third-party scripts in your web app too.
+
+```json
+[
+  "lighthaptic",
+  "mediumhaptic",
+  "heavyhaptic",
+  "successhaptic",
+  "warninghaptic",
+  "errorhaptic",
+  "hapticdiagnostics",
+  "getappversion",
+  "rateapp",
+  "getclipboard",
+  "settingsapp",
+  "takescreenshot",
+  "spinneron",
+  "spinneroff",
+  "enablepulltorefresh",
+  "disablepulltorefresh",
+  "enableflashlight",
+  "disableflashlight",
+  "shareapp",
+  "printitem"
+]
+```
 
 ## Commands you can exclude
 
@@ -56,7 +85,7 @@ A web app can leave an unused native command out of its next build. For example,
 | `enableflashlight` | Turn on the flashlight |
 | `disableflashlight` | Turn off the flashlight |
 | `shareapp` | Share through the native share sheet |
-| `printitem` | Print an item from a URL |
+| `printitem` | Print an item from a URL. Page printing and PDF printing remain separate. |
 
 Exclude both commands for paired actions such as turning the flashlight on and off. To omit the haptic command engine, exclude all seven haptic entries, including diagnostics. System controls and other native UI can still provide touch feedback.
 
@@ -82,9 +111,11 @@ The array describes what the build includes. Check device support and any requir
 
 ## Check the result
 
-For the preview, compare the report with the file used for that build. In the installed app, check the imported SDK’s `despia.permissions` after the bridge is ready. Try an included command and the fallback for an excluded command. A missing report on an older build does not mean that all commands were excluded.
+Compare the report with the file used for that build. In the installed app, check the imported SDK’s `despia.permissions` after the bridge is ready. Try an included command and the fallback for an excluded command. A missing report on an older build does not mean that all commands were excluded.
 
 A command name can remain in the unavailable-command response. Shared functionality can also remain when another command or an editor setting requires it. For example, exclude both flashlight commands to remove their shared manager. Exclude all six haptic commands and `hapticdiagnostics` to remove the command feedback engine. Other UI controls can still provide system feedback.
+
+Excluding `printitem` removes the URL-based command. The separate `printpage` and `printpdf` commands still use the iOS print controller. Excluding `getappversion` removes the bridge handler and startup request. It does not remove version information required in the application package.
 
 ## Scope
 

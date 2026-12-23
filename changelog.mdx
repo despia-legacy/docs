@@ -28,10 +28,12 @@ icon: "clock-rotate-left"
   [Connect Google Play in Studio](/deployment/google-android/automatic#connect-the-app-in-play-console-and-despia-v3).
 </Update>
 
-<Update label="December 22, 2026" description="Developer preview · Native Compliance">
+<Update label="December 22, 2026" description="Improvement · Native Compliance">
   ## Choose which native commands to ship
 
-  Preview the [20 command exclusions for iOS and Android](/native-features/native-compliance). List commands by name in `/despia/excluded.json`, for example `["lighthaptic", "getappversion"]`. Use **View capabilities** to copy a build’s report and the existing `despia.permissions?.includes("lighthaptic")` check to choose a fallback. The preview now covers shared helpers such as the flashlight manager. Exclude both flashlight commands to omit that manager. Production builds are unchanged.
+  You can now omit any of [20 supported commands](/native-features/native-compliance) before compiling a new iOS or Android app. Host a list such as `["lighthaptic", "getappversion"]` at `/despia/excluded.json` on your app’s HTTPS domain, then enable **Native Compliance** in Studio and rebuild.
+
+  Open **Build History → View capabilities** to see and copy the included and excluded commands. Use `despia.permissions?.includes("lighthaptic")` in your app to choose a fallback. The setting is off by default and installed apps stay unchanged.
 </Update>
 
 <Update label="December 22, 2026" description="Improvement · Android split screen">

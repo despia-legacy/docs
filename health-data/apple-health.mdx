@@ -7,7 +7,7 @@ description: "Read and write Apple HealthKit data including steps, heart rate, s
 Access Apple HealthKit from your web app through the Despia native bridge. Despia gives you three ways to work with health data: read historical records on demand, write new samples back to HealthKit, and subscribe to live updates via server webhooks. All three work from JavaScript with no native code required.
 
 <Info>
-  HealthKit is iOS only. Always gate calls behind an `isDespiaIOS` check so your app degrades gracefully in a browser or on Android.
+  Use HealthKit on iOS and [Health Connect](/health-data/google-health) on Android. The **Health** switch is shared. Each platform has its own setup and access rules. Check `isDespiaIOS` before calling iOS-only features.
 </Info>
 
 ---
@@ -64,18 +64,18 @@ HealthKit requires the HealthKit capability on your core app bundle ID before an
     Go to [developer.apple.com](https://developer.apple.com) and sign in with the Apple Developer account that owns your app's primary bundle ID. Navigate to **Certificates, Identifiers & Profiles \> Identifiers**.
   </Step>
   <Step title="Add HealthKit to your core app bundle ID">
-    Find your core app (e.g. `com.despia.myapp`), click into it, and check **HealthKit** under Capabilities. Click **Save**. Without this, HealthKit reads will return empty arrays and writes will fail silently, since iOS rejects HealthKit access for any app whose bundle ID does not declare the capability.
+    Select the main app identifier in Apple Developer, enable **HealthKit** under **Capabilities** and click **Save**.
   </Step>
   <Step title="Enable Health Data in the Despia Editor">
     Open the Despia Editor and go to **App \> Addons \> Health Data**. Turn on **Health**. You can leave the privacy policy URL blank for an iOS-only app. This signals Despia to compile the HealthKit framework and the matching usage descriptions into your next build.
   </Step>
   <Step title="Rebuild your app">
-    Trigger a fresh build from the Despia Editor. HealthKit linking happens at the binary level, so this cannot be applied over-the-air. After the rebuild, calls to `readhealthkit://`, `writehealthkit://`, `healthkit://workouts`, and `healthkit://observe` will function in production.
+    Publish a new iOS build and install it on your device. Changes to HealthKit capabilities and usage descriptions take effect in a new binary.
   </Step>
 </Steps>
 
 <Warning>
-  Skipping the HealthKit capability on the core bundle ID, or skipping the rebuild after enabling the Despia addon, leaves the integration inactive even when both toggles read enabled. `readhealthkit://` returns empty arrays, `healthkit://workouts` resolves to `[]`, `writehealthkit://` resolves silently without saving, and `healthkit://observe` never fires a webhook. If health data stops working after editing settings, verify the capability is on in Apple Developer and rebuild before opening a support ticket.
+  If a read returns an empty array, check the date range and whether Apple Health has records for that period. HealthKit protects read privacy, so an empty result alone cannot tell you whether someone declined access. Confirm the installed build includes HealthKit before troubleshooting a permission request.
 </Warning>
 
 ---
@@ -197,6 +197,8 @@ if (isDespiaIOS) {
 ---
 
 ### Raw samples
+
+For blood glucose, use `readhealthkit://HKQuantityTypeIdentifierBloodGlucose?raw=true`. Read the samples from `healthkitResponse.HKQuantityTypeIdentifierBloodGlucose`. Each sample includes `startDate`, `endDate`, `value` and `unit`. Despia returns glucose in **mg/dL**. Keep the unit with the value and round only for display.
 
 By default a quantity read returns one averaged value per day. Add `raw=true` to get every individual sample with its own timestamp instead. The daily average is computed on-device, so without `raw` the underlying samples never reach your app. This is the mode to use for intra-day or overnight analysis, for example tracking how HRV moves across a night of sleep.
 

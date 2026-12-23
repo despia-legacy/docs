@@ -6,7 +6,7 @@ description: "Complete guide for exporting and working with your Despia applicat
 
 ## Overview
 
-Despia's Android Studio Export feature allows you to download your entire Android project, including all source files and dependencies. This gives advanced developers full access to the native codebase for customization beyond the standard Despia platform capabilities.
+Download a licensed Android workspace to inspect the native code, customize it in Android Studio and build an APK or Android App Bundle locally.
 
 ### What You Can Do With Manual Export
 
@@ -38,36 +38,13 @@ Despia's Android Studio Export feature allows you to download your entire Androi
 
 ## Export Process
 
-### Step 1: Access the Export Option
+1. Open your licensed project in Studio and select **Export Project**.
+2. Select **Android**. Look for a completed Android workspace build with a source archive.
+3. Download the ZIP for the version you need. Keep the download link private.
 
-1. Log in to your Despia dashboard
-2. Open your project
-3. Click on the **Export Project** button in the top navigation bar
+**Seeing “No Qualifying Builds”?** Studio has no eligible Android archive to show. This can happen even with an active license. An iOS build won’t supply Android source. **Deploy Workspace Build** opens publishing. If you only need source, use the signed-in support chat to request help with the missing archive. Keep your signing files, service account and passwords private.
 
-### Step 2: Select Android Project
-
-In the export modal that appears:
-
-1. Click on the **Android Project** option
-2. You'll see a preview of some of the native code that will be included in your export
-3. Review the folder structure displayed in the preview panel
-
-This preview gives you a glimpse of the project structure and native code you'll receive.
-
-### Step 3: Export Source Code
-
-1. Click the **Export Source Code + Dependencies** button at the bottom of the modal
-2. Your browser will download a ZIP file containing your complete Android Studio project
-3. The download may take a few moments depending on your project size and connection speed
-
-**What's Included:**
-
-- Complete Java/Kotlin source code
-- All project dependencies
-- Resource files and assets
-- Gradle build configurations
-- Android manifest files
-- Keystore for signing (if available)
+The ZIP includes the workspace source, resources, manifest, Gradle scripts and dependency declarations. Gradle may download libraries when you open it. Signing files are excluded.
 
 ---
 
@@ -92,7 +69,7 @@ Follow these steps to open your exported project:
 | Android Studio | Latest stable version | Latest stable version |
 | RAM            | 8 GB                  | 16 GB or more         |
 | Disk Space     | 10 GB free            | 20 GB free            |
-| Java JDK       | JDK 11 or higher      | JDK 17                |
+| Java JDK       | Match the Android Gradle plugin in the export | Compatible Android Studio JDK |
 
 ### Understanding the Project Structure
 
@@ -125,7 +102,7 @@ When modifying the exported project:
 
 - Once you export and modify the project outside of Despia, those changes won't automatically sync back to your Despia project
 - Consider using version control (like Git) to track your changes
-- The exported project contains all the necessary dependencies and configurations to build a complete Android application
+- Gradle resolves libraries during sync. The archive excludes signing secrets. Keep local configuration and licenses out of version control.
 
 ### Testing Your Changes
 
@@ -147,7 +124,7 @@ If Gradle sync fails:
 2. Verify Gradle version compatibility
 3. Ensure Android SDK is properly installed
 4. Check build.gradle files for errors
-5. Invalidate caches and restart: File → Invalidate Caches / Restart
+5. Read the first Gradle sync error and verify the required JDK version.
 
 ---
 
@@ -164,51 +141,23 @@ Android Studio provides two output formats:
 
 ### Creating a Signed Build
 
-#### Step 1: Generate Signing Key (if needed)
+Choose the key for your intended use before generating a file.
 
-If you don't have a keystore:
+- **Testing on your device** — You can use a local development key. Android requires a matching signing identity to update an installed copy. Use an emulator or a separate test device if your installed app uses a different key.
+- **Updating an existing Play listing** — Use the registered upload key. Compare the public upload certificate in Play Console with your local certificate. If you use Play App Signing and have lost the upload key, [request an upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756). A missing certificate on screen does not establish that a new key will work.
+- **First release** — Follow [Google’s app signing guide](https://developer.android.com/studio/publish/app-signing) to choose or create a key. Keep the keystore and passwords safe and private.
 
-1. Select **Build → Generate Signed Bundle / APK**
-2. Click **Create new...** under Key store path
-3. Fill in the key store information:
-   - Key store path: Choose save location
-   - Password: Strong password
-   - Alias: Key alias name
-   - Validity: 25+ years
-4. Save the key store securely
+In Android Studio, follow these steps for each file you need.
 
-> **Critical:** Keep your keystore file and passwords secure. Losing them means you cannot update your app on Google Play.
-
-#### Step 2: Build Signed APK/AAB
-
-1. In Android Studio, select **Build → Generate Signed Bundle / APK**
-2. Choose **Android App Bundle (AAB)** for Play Store or **APK** for direct installation
-3. Click **Next**
-
-**Configure signing:**
-
-- Key store path: Select your keystore file (or use one from Despia export)
-- Key store password: Enter password
-- Key alias: Select alias
-- Key password: Enter key password
-
-**Select build variant:**
-
-- Release (for production)
-- Debug (for testing)
-
-4. Click **Next**
-5. Choose destination folder
-6. Click **Finish**
+1. Select **Build → Generate Signed Bundle / APK**.
+2. Choose **APK** for direct testing or **Android App Bundle** for Google Play. Select the app module.
+3. Select your local keystore and alias. Use **Create new** only if you need a new key. Enter passwords only in your local signing tool.
+4. Choose the destination and a release variant matching your enabled features. For example, if the project uses RevenueCat, select the variant containing `WithRevenuecat` and check the other features too.
+5. Generate the file. Repeat with the other format if you need both.
 
 ### Build Output
 
-After successful build:
-
-| File Type | Location        | Use                           |
-| :-------- | :-------------- | :---------------------------- |
-| AAB       | `/app/release/` | Upload to Google Play Console |
-| APK       | `/app/release/` | Direct device installation    |
+Use the destination you selected or the link in Android Studio’s build notification. Signing creates a local file. Uploading to Google Play is a separate action.
 
 ---
 
@@ -273,7 +222,7 @@ After successful build:
 - Verify internet connection (Gradle downloads dependencies)
 - Ensure all dependencies are properly synced in the Gradle files
 - Try File → Sync Project with Gradle Files
-- Invalidate caches: File → Invalidate Caches / Restart
+- Check the Gradle JDK selected in Android Studio.
 
 #### Missing SDK Packages
 
@@ -295,7 +244,7 @@ After successful build:
 - Check for syntax errors in modified code
 - Verify all imports are correct
 - Ensure dependencies versions are compatible
-- Clean and rebuild: Build → Clean Project, then Build → Rebuild Project
+- Check the selected build variant and the first error in the Build window.
 
 #### Signing Issues
 
@@ -305,8 +254,7 @@ After successful build:
 
 - Verify keystore file exists and path is correct
 - Check keystore password and key alias
-- Use the keystore exported from Despia if available
-- Create new keystore if original is lost (new app only)
+- Check the upload certificate registered for your listing before replacing a key. Follow the [signing steps above](#creating-a-signed-build).
 
 #### App Won't Run
 
@@ -327,174 +275,11 @@ After successful build:
 
 #### App-level build.gradle
 
-Located at `/app/build.gradle`:
+Use the `app/build.gradle` file from your download. A generic replacement can change the application ID, omit an integration or include features your app does not use.
 
-```java
-apply plugin: 'com.onesignal.androidsdk.onesignal-gradle-plugin'
-apply plugin: 'com.android.application'
-apply plugin: 'com.google.gms.google-services'
-
-def keystorePropertiesFile = rootProject.file("keystore.properties")
-def keystoreProperties = new Properties()
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-}
-
-def isBundleBuild = gradle.startParameter.taskNames.any { task ->
-    task.toLowerCase().contains("bundle")
-}
-
-android {
-
-    ext {
-        // Please insert your OneSignal ID here, then sync and rebuild your project:
-        if (System.getenv()["CI"]){
-            ONESIGNAL_APP_ID = System.getenv()["ONESIGNAL_APP_ID"]
-        }else{
-            ONESIGNAL_APP_ID = '"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"'
-        }
-    }
-
-    //ABI support (32-bit vs 64-bit)ABI support (32-bit vs 64-bit)
-    splits {
-        abi {
-            enable !isBundleBuild
-            reset()
-            include "armeabi-v7a", "arm64-v8a"
-            universalApk true
-        }
-    }
-
-    // get version code from the specified property argument `-PversionCode` during the build call
-    def getMyVersionCode = { ->
-        return project.hasProperty('versionCode') ? versionCode.toInteger() : 1
-    }
-
-    // get version name from the specified property argument `-PversionName` during the build call
-    def getMyVersionName = { ->
-        return project.hasProperty('versionName') ? versionName : "1.0"
-    }
-
-    compileSdk 36
-    namespace "com.app.myappname"
-    defaultConfig {
-        applicationId "com.app.myappname"
-        minSdk 24
-        targetSdk 36
-        versionCode getMyVersionCode()
-        versionName getMyVersionName()
-        multiDexEnabled true
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        manifestPlaceholders = [
-                onesignal_app_id: ONESIGNAL_APP_ID,
-                onesignal_google_project_number: 'REMOTE'
-        ]
-    }
-    signingConfigs {
-        debug {
-            // Development build configuration
-        }
-        release {
-            if (System.getenv()["CI"]) { // CI=true is exported by Codemagic
-                storeFile file(System.getenv()["CM_KEYSTORE_PATH"])
-                storePassword System.getenv()["CM_KEYSTORE_PASSWORD"]
-                keyAlias System.getenv()["CM_KEY_ALIAS"]
-                keyPassword System.getenv()["CM_KEY_PASSWORD"]
-            } else {
-                keyAlias keystoreProperties['keyAlias']
-                keyPassword keystoreProperties['keyPassword']
-                storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
-                storePassword keystoreProperties['storePassword']
-            }
-        }
-    }
-    buildTypes {
-        debug {
-            debuggable true
-            buildConfigField "Boolean", "IS_DEBUG_MODE", 'true'
-            buildConfigField "String", "ONESIGNAL_APP_ID", ONESIGNAL_APP_ID
-        }
-        release {
-            minifyEnabled true
-            shrinkResources true
-            buildConfigField "boolean", "IS_DEBUG_MODE", 'false'
-            buildConfigField "String", "ONESIGNAL_APP_ID", "${ONESIGNAL_APP_ID}"
-            
-            // Use the 'optimize' version for better AAB performance
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
-        }
-    }
-    
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-    buildFeatures {
-        buildConfig = true // Enable BuildConfig feature
-    }
-}
-
-dependencies {
-    implementation fileTree(dir: 'libs', include: ['*.jar'])
-    implementation 'androidx.core:core:1.17.0'
-    implementation 'androidx.activity:activity:1.12.2'
-    androidTestImplementation('androidx.test.espresso:espresso-core:3.1.0', {
-        exclude group: 'com.android.support', module: 'support-annotations'
-    })
-
-    implementation platform('com.google.firebase:firebase-bom:27.1.0')
-
-    implementation 'com.onesignal:OneSignal:[5.0.0, 5.1.99]'
-    implementation 'androidx.appcompat:appcompat:1.7.1'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-    implementation 'com.google.android.material:material:1.6.1'
-    testImplementation 'junit:junit:4.13.2'
-    implementation 'com.google.android.gms:play-services-ads:22.1.0'
-    implementation 'androidx.browser:browser:1.4.0'
-    implementation 'com.google.android.play:review:2.0.1'
-    implementation 'com.github.ybq:Android-SpinKit:1.4.0'
-    implementation 'com.github.jaiselrahman:FilePicker:1.3.2'
-    implementation 'com.android.billingclient:billing:7.0.0'
-    implementation 'com.google.android.gms:play-services-location:[17.0.0, 17.99.99]'
-    implementation 'com.github.bumptech.glide:glide:4.13.2'
-    annotationProcessor 'com.github.bumptech.glide:compiler:4.13.2'
-
-    implementation 'pl.droidsonroids.gif:android-gif-drawable:1.2.29'
-
-    implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0'
-
-    implementation 'com.google.firebase:firebase-analytics:21.1.0'
-    implementation 'com.google.firebase:firebase-messaging:23.0.7'
-    implementation 'androidx.annotation:annotation:1.4.0'
-    implementation 'com.facebook.android:audience-network-sdk:6.21.0'
-    compileOnly "com.facebook.infer.annotation:infer-annotation:0.18.0"
-    implementation 'androidx.work:work-runtime:2.8.0-alpha03'
-
-    implementation 'androidx.core:core-splashscreen:1.0.0'
-
-    implementation 'com.pushwoosh:pushwoosh-firebase:6.7.32'
-    implementation 'androidx.biometric:biometric:1.1.0'
-    implementation 'androidx.lifecycle:lifecycle-process:2.3.1'
-    implementation 'com.google.code.gson:gson:2.10.1'
-    implementation 'com.android.support:multidex:1.0.3'
-    implementation("com.google.android.ump:user-messaging-platform:3.1.0")
-
-    implementation("com.revenuecat.purchases:purchases:8.22.0")
-    implementation("com.revenuecat.purchases:purchases-ui:8.22.0")
-
-    implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
-    implementation 'org.nanohttpd:nanohttpd:2.3.1'
-
-}
-```
-
-**Common modifications:**
-
-- Change package name
-- Update version code/name
-- Modify SDK versions
-- Add/remove dependencies
+- Check the final application ID for your selected variant against the Android package in Studio and the intended Play listing. The Java namespace can differ.
+- For an update, choose a version code higher than the previous upload.
+- Keep signing secrets outside version control. Check the exported project for license placeholders and configure any required local values privately.
 
 #### Adding Dependencies
 
@@ -713,7 +498,7 @@ After successfully exporting and working with your Android Studio project:
 5. **Monitor reviews and ratings** after launch
 6. **Plan for maintenance** and future updates
 
-For detailed information about the Google Play submission process, refer to the main [Android Deployment Guide](https://claude.ai/chat/android-deployment-guide.md).
+See [Google Play’s release guide](https://support.google.com/googleplay/android-developer/answer/9859348) for the submission steps.
 
 ---
 

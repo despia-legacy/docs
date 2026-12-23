@@ -23,15 +23,21 @@ icon: "clock-rotate-left"
 
   New V3 staging builds can expose `navigator.bluetooth` on your configured HTTPS page when incoming links are enabled. If the API was missing, keep Bluetooth enabled with a permission message and make a fresh iOS build. Access stays restricted to the configured site’s main page.
 
+  Printing on a REEKON P1L has been confirmed on iOS and Android with a compatible label integration. Reuse the selected device while the page stays open to avoid a picker on every print.
+
   [Set up Bluetooth and test a printer connection](/connectivity/web-bluetooth#check-a-printer-connection).
 </Update>
 
 <Update label="December 22, 2026" description="Improvement · iPad multitasking">
-  ## Use your app beside another app on iPad
+  ## Use Split View on iPadOS 18
 
-  Enable **Tablet Platform**, choose **Auto** under **Tablet & iPad View**, then turn on **iPad Multitasking** and rebuild iOS. Your responsive layout can follow the window using media queries or the new `--viewport-width` and `--viewport-height` CSS variables. Existing projects keep their current behavior by default.
+  Enable **Tablet Platform**, choose **Auto** under **Tablet & iPad View**, then turn on **iPad Multitasking** and rebuild iOS. Your responsive layout can follow the window using media queries or the new `--viewport-width` and `--viewport-height` CSS variables. Existing projects keep their current behavior by default. Split View has been confirmed on iPadOS 18.
 
   [Set up iPad multitasking and test your layout](/native-features/safe-areas#ipad-multitasking).
+
+  ## Declare the languages your app supports
+
+  In **Settings → Configuration → App Languages**, put the default language first. New iOS builds use the selection for the app and Home Widget. Rebuild Android to include your selection there too. [Set your app languages](/editor/publishing-an-update#app-languages).
 </Update>
 
 <Update label="December 21, 2026" description="Improvement · AdMob on Android">
@@ -67,7 +73,7 @@ icon: "clock-rotate-left"
 <Update label="December 20, 2026" description="Splash screen timing on iOS and Android">
   ## Let your web loader take over sooner
 
-  If your first screen is ready before the native splash finishes, call `despia('splash://hide')` to reveal it. Apps that skip the call keep their existing timing.
+  When your first screen is ready, check `despia.splashAvailable === true` and call `despia('splash://hide')` to reveal it. Apps that skip the call keep their existing timing.
 
   [Check for support and test a fresh build](/native-features/splash-screen).
 </Update>
@@ -567,7 +573,7 @@ icon: "clock-rotate-left"
   - The top, right, bottom, and left safe areas update independently as the WebView resizes. This lets your layout follow a vertical status bar on either side of the display and also works with resizable iPad windows.
   - Classic iOS pages fit inside the left and right safe areas in landscape. On iOS 27.1 and later, the classic top gap also follows the system inset.
   - On Android foldables, the runtime reports fold and hinge bounds as well as edge insets. Use the bounds to place content on either side of a separating hinge in book or tabletop layouts.
-  - Use CSS safe-area variables for layout and the new `despiasafeareachange` event for canvas, map, or other JavaScript-driven controls. Android also provides `despiafoldchange`.
+  - Use CSS safe-area variables for layout and the new `safeareachange` event for canvas, map, or other JavaScript-driven controls. On Android, read `window.foldFeatures` and listen for `foldchange`. Rebuild to use these event names.
 
   Rebuild your app with the latest Despia V3 runtime. For iPhone Duo fullscreen, use a build made with the iOS 27.1 SDK or later. Add `viewport-fit=cover` to your viewport meta tag, and apply safe-area padding around your interactive content. Follow the [Safe Areas guide](/native-features/safe-areas#foldable-devices) for the setup and device checks.
 </Update>

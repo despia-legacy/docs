@@ -120,7 +120,9 @@ For email or phone links on Android, use `mailto:help@example.test` or `tel:+155
 
 ## Configure domain routing in Despia
 
-Whitelist domains in the Despia Editor under **App \> Integrations \> External Links**. Add the bare domain (no `https://`, no path), one per line. Any URL whose host matches a whitelisted entry opens in the system browser. Subdomain matching is exact, so add each subdomain you need separately.
+In Studio V3, open your project and choose **Settings → Configuration**. Scroll to **in-App Link Handling** just above **Status Bar Settings** and expand it. In **Open Always in Browser**, add each hostname separately. For example, enter `buy.stripe.com` without `https://` or a path. Keep it out of **Never Open in Browser**. Save your changes and test the link in your app.
+
+Any URL whose host matches a whitelisted entry opens in the system browser. Subdomain matching is exact, so add each subdomain you need separately.
 
 Common whitelist entries by use case:
 

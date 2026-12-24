@@ -6,7 +6,11 @@ description: "Connect an Android app to Health Connect. Choose permissions in St
 
 Use [Health Connect](https://developer.android.com/health-and-fitness/guides/health-connect/develop/get-started) to read and write health data on Android. Start with the records your feature needs, such as steps, sleep or blood glucose.
 
-Already using [Apple Health](/health-data/apple-health)? You can reuse `readhealthkit://` and `writehealthkit://` for [supported identifiers](#type-reference). Android has its own permissions, record types and background access rules. Use `healthconnect://` for Android-specific actions such as checking availability, requesting permissions and opening system settings.
+Already using [Apple Health](/health-data/apple-health)? Use `health://read` for reads and `writehealthkit://` for writes for [supported identifiers](#type-reference). Android has its own permissions, record types and background access rules. Use `healthconnect://` for Android-specific actions such as checking availability, requesting permissions and opening system settings.
+
+<Info>
+  For new V3 builds, use [health reads on iOS and Android](#read-on-ios-and-android). If some users still have an earlier build, [the legacy commands](#legacy-read-commands) remain supported.
+</Info>
 
 ## Installation
 
@@ -47,7 +51,7 @@ import despia from 'despia-native'
 
 export async function readGlucose() {
   const { healthkitResponse } = await despia(
-    'readhealthkit://HKQuantityTypeIdentifierBloodGlucose?raw=true',
+    'health://read?value=HKQuantityTypeIdentifierBloodGlucose&raw=true',
     ['healthkitResponse']
   )
   if (healthkitResponse?.error) throw new Error(healthkitResponse.error)
@@ -89,7 +93,7 @@ const isDespiaAndroid = isDespia && ua.includes('android')
 
 if (isDespiaIOS || isDespiaAndroid) {
     const data = await despia(
-        'readhealthkit://HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierHeartRate?days=7',
+        'health://read?value=HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierHeartRate&days=7',
         ['healthkitResponse']
     )
     const steps = data.healthkitResponse.HKQuantityTypeIdentifierStepCount
@@ -189,6 +193,57 @@ The user can open your privacy policy from the Health Connect permission screen,
 ---
 
 ## Read
+
+### Read on iOS and Android
+
+Use `health://read` for new integrations in new V3 builds from 24 December 2026 onward. If you also support older builds, keep using [the legacy read command](#legacy-read-commands) until those users update. Both paths return `healthkitResponse`.
+
+This example reads individual blood glucose samples. Enable the read permission for blood glucose and call it from a button while the app is open.
+
+```javascript
+import despia from 'despia-native'
+
+export async function readGlucoseSamples() {
+  const response = await despia(
+    'health://read?value=HKQuantityTypeIdentifierBloodGlucose&days=1&raw=true',
+    ['healthkitResponse']
+  )
+  const data = response?.healthkitResponse
+  if (data?.error) throw new Error(data.error)
+  const samples = data?.HKQuantityTypeIdentifierBloodGlucose
+  if (!Array.isArray(samples)) throw new Error('No response from the Health reader')
+  return samples
+}
+```
+
+The response key matches the requested identifier. Each raw glucose sample contains `value`, `unit` (mg/dL), `startDate` and `endDate`. An empty array means no samples were returned. Never display missing data as zero.
+
+| Parameter | Meaning |
+| --- | --- |
+| `value` | One shared identifier or a comma-separated list supported on both platforms. |
+| `value_ios` | Overrides `value` on iOS. |
+| `value_android` | Overrides `value` on Android. |
+| `days` | Whole number from 1 to 365. Defaults to 1. Store permissions still apply. |
+| `raw` | Use `true` for individual samples where supported. Defaults to `false`. |
+
+If your app needs different identifiers, pass both overrides together.
+
+```javascript
+const response = await despia(
+  'health://read?value_ios=HKQuantityTypeIdentifierBloodGlucose&value_android=BloodGlucoseRecord&raw=true',
+  ['healthkitResponse']
+)
+const data = response?.healthkitResponse
+if (data?.error) throw new Error(data.error)
+const readings = data?.HKQuantityTypeIdentifierBloodGlucose ?? data?.BloodGlucoseRecord
+if (!Array.isArray(readings)) throw new Error('No response from the Health reader')
+```
+
+Send each option once and include a value for the current platform. The reader rejects malformed options and write parameters with `invalid_health_read`. Run one request at a time because both commands share a response variable.
+
+### Legacy read commands
+
+Existing builds can keep using `readhealthkit://HKQuantityTypeIdentifierBloodGlucose?raw=true` or `healthkit://read?types=HKQuantityTypeIdentifierBloodGlucose&raw=true`. The examples below also apply to older builds. Writes, workouts, observers and Android-specific Health Connect controls keep their existing commands.
 
 Use `readhealthkit://` with a list of identifiers and optional `days`, `raw=true` and `write` parameters. You can also use `healthkit://read?types=...`. The result is available in `healthkitResponse`, keyed by the identifier you passed.
 

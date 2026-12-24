@@ -12,6 +12,10 @@ Access Apple HealthKit from your web app through the Despia native bridge. Despi
 
 ---
 
+<Info>
+  For new V3 builds, use [health reads on iOS and Android](#read-on-ios-and-android). If some users still have an earlier build, [the legacy commands](#legacy-read-commands) remain supported.
+</Info>
+
 ## Installation
 
 <Tabs>
@@ -86,7 +90,7 @@ HealthKit data can be accessed in three ways. Which one to use depends on whethe
 
 | Approach | Use when | How it works |
 | :-- | :-- | :-- |
-| **Read** | You need historical data at a specific moment, on page load, on a button tap, or when building a report | Call `readhealthkit://` or `healthkit://workouts` and await the result. Returns records for the last N days |
+| **Read** | You need historical data at a specific moment, on page load, on a button tap, or when building a report | Call `health://read` or `healthkit://workouts` and await the result. Returns records for the last N days |
 | **Write** | You want to save a value back to HealthKit, for example logging a weight entry or a step count from your own sensor | Call `writehealthkit://` with a value. Adds a new sample without replacing existing data |
 | **Observer** | You need your server to stay in sync with the user's health data automatically, without requiring the user to open the app | Register a webhook with `healthkit://observe`. Despia posts new data to your server whenever HealthKit updates, even in the background |
 
@@ -98,7 +102,7 @@ You can combine all three. Most apps that use observer also use read to populate
 
 ## How it works
 
-Define the `isDespiaIOS` check once at the top of your app and reuse it throughout. Pass one or more identifiers as a comma-separated list on the URL host, Despia routes the request through the native bridge in a single dispatch and returns one response keyed by identifier.
+Define the `isDespiaIOS` check once at the top of your app and reuse it throughout. Pass one or more identifiers as a comma-separated list in `value`. Despia routes the request through the native bridge in a single dispatch and returns one response keyed by identifier.
 
 ```javascript
 const isDespiaIOS = navigator.userAgent.toLowerCase().includes('despia') && (
@@ -108,7 +112,7 @@ const isDespiaIOS = navigator.userAgent.toLowerCase().includes('despia') && (
 
 if (isDespiaIOS) {
     const data  = await despia(
-        'readhealthkit://HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierHeartRate?days=7',
+        'health://read?value=HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierHeartRate&days=7',
         ['healthkitResponse']
     )
 
@@ -122,6 +126,57 @@ Despia requests HealthKit permission on the first call for each identifier, then
 ---
 
 ## Read
+
+### Read on iOS and Android
+
+Use `health://read` for new integrations in new V3 builds from 24 December 2026 onward. If you also support older builds, keep using [the legacy read command](#legacy-read-commands) until those users update. Both paths return `healthkitResponse`.
+
+This example reads individual blood glucose samples. Enable the read permission for blood glucose and call it from a button while the app is open.
+
+```javascript
+import despia from 'despia-native'
+
+export async function readGlucoseSamples() {
+  const response = await despia(
+    'health://read?value=HKQuantityTypeIdentifierBloodGlucose&days=1&raw=true',
+    ['healthkitResponse']
+  )
+  const data = response?.healthkitResponse
+  if (data?.error) throw new Error(data.error)
+  const samples = data?.HKQuantityTypeIdentifierBloodGlucose
+  if (!Array.isArray(samples)) throw new Error('No response from the Health reader')
+  return samples
+}
+```
+
+The response key matches the requested identifier. Each raw glucose sample contains `value`, `unit` (mg/dL), `startDate` and `endDate`. An empty array means no samples were returned. Never display missing data as zero.
+
+| Parameter | Meaning |
+| --- | --- |
+| `value` | One shared identifier or a comma-separated list supported on both platforms. |
+| `value_ios` | Overrides `value` on iOS. |
+| `value_android` | Overrides `value` on Android. |
+| `days` | Whole number from 1 to 365. Defaults to 1. Store permissions still apply. |
+| `raw` | Use `true` for individual samples where supported. Defaults to `false`. |
+
+If your app needs different identifiers, pass both overrides together.
+
+```javascript
+const response = await despia(
+  'health://read?value_ios=HKQuantityTypeIdentifierBloodGlucose&value_android=BloodGlucoseRecord&raw=true',
+  ['healthkitResponse']
+)
+const data = response?.healthkitResponse
+if (data?.error) throw new Error(data.error)
+const readings = data?.HKQuantityTypeIdentifierBloodGlucose ?? data?.BloodGlucoseRecord
+if (!Array.isArray(readings)) throw new Error('No response from the Health reader')
+```
+
+Send each option once and include a value for the current platform. The reader rejects malformed options and write parameters with `invalid_health_read`. Run one request at a time because both commands share a response variable.
+
+### Legacy read commands
+
+Existing builds can keep using `readhealthkit://HKQuantityTypeIdentifierBloodGlucose?raw=true` or `healthkit://read?types=HKQuantityTypeIdentifierBloodGlucose&raw=true`. The examples below also apply to older builds. Writes, workouts, observers and Android-specific Health Connect controls keep their existing commands.
 
 Use `readhealthkit://` to fetch historical data on demand. This is the right approach when your UI needs to display health data at a point in time, on load, after a user action, or when generating a report. You control exactly when the fetch happens and how many days of history to retrieve.
 

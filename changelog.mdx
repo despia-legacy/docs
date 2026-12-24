@@ -4,6 +4,22 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 24, 2026" description="Improvement · Health">
+  ## Read health data with one command
+
+  Use `health://read` in new V3 builds on iOS and Android. Pass a shared identifier with `value`, or choose different identifiers with `value_ios` and `value_android`. Existing `readhealthkit://` calls still work.
+
+  [Apple Health](/health-data/apple-health#read-on-ios-and-android) · [Google Health](/health-data/google-health#read-on-ios-and-android)
+</Update>
+
+<Update label="December 24, 2026" description="Improvement · App recovery and Bluetooth">
+  ## Resume your app and connect to nearby devices
+
+  If iOS stops the web content process in the background, new builds reload the page when the app becomes active. On Android, a PWA opening offline retries the start page once after a connection failure, giving the service worker another chance to serve its cached copy.
+
+  The [Bluetooth picker](/connectivity/web-bluetooth#what-people-see-when-connecting) now shows the app name above the requesting website on both platforms. Rebuild to include these changes.
+</Update>
+
 <Update label="December 23, 2026" description="Improvement · Android Health Connect">
   ## Choose Health Connect permissions in Studio
 

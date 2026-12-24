@@ -20,6 +20,10 @@ Use the app's configured HTTPS origin in the main page. The API is unavailable i
   Android 12 and later ask for Nearby devices. Android 11 and earlier require a build with fine location permission and may need Location Services turned on for scanning. Use a current Android System WebView. On iOS, use a current WebKit version with user activation support.
 </Note>
 
+## What people see when connecting
+
+In new V3 builds, the Bluetooth picker shows your app name first and the requesting website underneath. This helps people recognize your app and check which site is asking to connect. The phone controls its own permission prompts.
+
 ## Read a battery level
 
 This example needs a peripheral advertising the standard Battery Service. Call `requestDevice()` directly from a tap. Select a device in the native picker and grant the phone's permission when asked.

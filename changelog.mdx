@@ -7,7 +7,9 @@ icon: "clock-rotate-left"
 <Update label="December 26, 2026" description="Improvement · Push notifications">
   ## Check permission before offering reminders
 
-  New V3 builds return `nativePushStatus` from `checkNativePushPermissions://` without opening a permission dialog. On iOS, you can tell a first request from a previous refusal. On Android, you can check whether notifications are enabled. Existing `nativePushEnabled` checks keep working.
+  Use `checkNativePushPermissions://` to read `nativePushStatus` without opening a permission dialog. On iOS, show your offer when the result is `notDetermined`, offer a Settings button for `denied`, and skip the offer for `authorized`. Android reports `authorized` or `disabled`. Existing `nativePushEnabled` checks keep working.
+
+  To choose when to ask, turn off **Automatic Prompt** in Studio. Install a fresh V3 build to pick up the setting and the new status field.
 
   [Use the permission check](/native-features/onesignal/reference#check-push-permission-status)
 </Update>
@@ -40,6 +42,8 @@ icon: "clock-rotate-left"
   ## Open your Android project before the first build
 
   A paid Android license for this project is required. Build credits alone do not unlock source code. Choose **Export Code → Android Project → Prepare Android source**. Studio creates a private Android Studio starter ZIP with your Android package and client settings. The download uses no build credits and requires no keystore or Play account.
+
+  Fresh exports include this project’s Android license in `Config.java`. If you customized an older export that still has a placeholder, unzip the new copy in a separate folder and copy only the `PURCHASECODE` value into your existing project. Keep the code and ZIP private.
 
   [See what the ZIP includes](/deployment/google-android/manual#export-process).
 </Update>
@@ -815,17 +819,9 @@ icon: "clock-rotate-left"
 <Update label="August 01, 2026" description="OneSignal - available in builds with AD_ID disabled">
   ## OneSignal with the advertising ID disabled
 
-  Android apps that disable the advertising ID can now use OneSignal. Previously, turning off tracking excluded the OneSignal SDK from the build entirely.
+  You can keep OneSignal push notifications enabled when you disable the Advertising ID. The Android build excludes Google’s Advertising ID library from the OneSignal dependency. A OneSignal subscription ID identifies a push subscription and is separate from Google’s Advertising ID.
 
-  The OneSignal SDK declares `com.google.android.gms.permission.AD_ID` by default, which contradicts a Play Console data safety declaration stating the app does not collect an advertising identifier. Rather than ship a manifest that conflicts with that declaration, the SDK was dropped from tracking-disabled builds, which also removed push notifications along with it.
-
-  **What changes:**
-
-  - **OneSignal ships without AD_ID.** The permission is stripped from the build instead of the SDK being excluded. Push notifications, in-app messages, tags, and segments all work as normal.
-  - **Only advertising-ID features are unavailable.** Anything that depends on the identifier itself - ad network attribution and GAID-based audience matching - stays off. Everything outside that scope is in.
-  - **The data safety declaration stays accurate.** The shipped AAB does not declare the advertising ID permission, so an app declaring no advertising identifier collection matches what is actually built.
-
-  Existing apps need a fresh native build to pick this up. No dashboard configuration or integration code changes are required beyond leaving the tracking setting off.
+  Install a fresh Android build after changing your settings. Review any other advertising or attribution SDKs you enable before completing your Google Play declaration. The permission list alone cannot establish how every SDK behaves on older Android versions.
 </Update>
 
 <Update label="July 31, 2026" description="File Picker - native pickers driven by the accept attribute">

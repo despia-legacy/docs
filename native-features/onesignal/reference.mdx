@@ -51,7 +51,7 @@ description: "Full API reference for OneSignal push notifications in Despia: cli
 
 ### Register for push (custom setups only)
 
-Despia requests push permission and registers the device with OneSignal automatically at app launch. You do not need to call this. It is only available if you have disabled auto-registration in the Despia dashboard and want to trigger the permission prompt at a specific point in your own flow.
+With **Automatic Prompt** on, the app requests permission at launch when eligible. To choose your own moment, turn it off in Studio and install a new native build. If your installed build already has the option off, you only need to rebuild to pick up new native functionality. Call the command below from your own opt-in button.
 
 ```javascript
 // Only for custom setups with auto-registration disabled
@@ -129,25 +129,38 @@ The callback also includes `external_id`, `session_id`, `request_id` and `code`.
 
 ### Check push permission status
 
-Check whether the user has push notifications enabled on their device. Use this to show an in-app prompt directing them to their settings if they have not granted permission.
+Use this read-only check before offering reminders. It does not request permission, open Settings or register a subscription. **Automatic Prompt** is a separate build setting.
 
 ```javascript
-const result = await despia('checkNativePushPermissions://', ['nativePushEnabled'])
+import despia from 'despia-native'
 
-if (result.nativePushEnabled) {
-    // Push is enabled , proceed normally
-} else {
-    // Push is disabled , show a prompt explaining why notifications matter
-    // and offer a button to open device settings
-    despia('settingsapp://')
-}
+const { nativePushStatus } = await despia(
+  'checkNativePushPermissions://',
+  ['nativePushStatus']
+)
 ```
 
-| Return key | Type | Description |
+| Result | Platform | What to show |
 | --- | --- | --- |
-| `nativePushEnabled` | boolean | `true` if the user has granted push permission, `false` if denied or not yet requested |
+| `notDetermined` | iOS | Explain the benefit. Call `despia('registerpush://')` only when the user opts in. |
+| `denied` | iOS | Offer a button that calls `despia('settingsapp://')`. |
+| `authorized` | Both | Skip the permission offer. Check subscription status separately if needed. |
+| `provisional` | iOS | Notifications are allowed quietly. |
+| `ephemeral` | iOS | Authorization is temporary. |
+| `disabled` | Android | Notifications are off or the runtime permission is missing. This result alone cannot tell you whether the user declined. |
+| `unavailable` | Both | This build excludes push. Hide the offer. |
+| `unknown` | iOS | The OS returned an unrecognized state. Skip the prompt. |
 
-A good pattern is to check on every app load and show a non-intrusive banner when push is disabled, rather than blocking the user. `settingsapp://` opens the device settings page for your app where the user can enable notifications directly.
+Recheck after the user returns from Settings. Permission alone does not guarantee delivery.
+
+**Older installed builds** only return `nativePushEnabled`. Install a V3 build made after the 26 December 2026 update before requesting `nativePushStatus`. For mixed versions, keep the original check until you can select the newer code path. A false result alone cannot tell you whether to send someone to Settings.
+
+```javascript
+const { nativePushEnabled } = await despia(
+  'checkNativePushPermissions://',
+  ['nativePushEnabled']
+)
+```
 
 ---
 

@@ -4,6 +4,14 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 26, 2026" description="Improvement · Push notifications">
+  ## Check permission before offering reminders
+
+  New V3 builds return `nativePushStatus` from `checkNativePushPermissions://` without opening a permission dialog. On iOS, you can tell a first request from a previous refusal. On Android, you can check whether notifications are enabled. Existing `nativePushEnabled` checks keep working.
+
+  [Use the permission check](/native-features/onesignal/reference#check-push-permission-status)
+</Update>
+
 <Update label="December 24, 2026" description="Improvement · Health">
   ## Read health data with one command
 

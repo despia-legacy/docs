@@ -1,0 +1,85 @@
+---
+title: "Firebase Cloud Messaging"
+description: "Connect an Android or iOS app to Firebase, ask for notification permission and test a push on one device."
+icon: "bell"
+---
+
+Send notifications through Firebase Cloud Messaging (FCM) using your own Firebase project. You can use it on Android, iOS or both. [FCM is available at no charge](https://firebase.google.com/pricing). Hosting, other Firebase products and the system you use to send messages may have separate costs.
+
+If you already use OneSignal, keep existing deliveries running while you test the new version. A OneSignal subscription ID cannot be used as a Firebase registration token. Plan to collect new tokens as users update. Switching the setting does not change installed apps.
+
+## 1. Find your app identifiers
+
+Open the project in Studio. Copy your **Android package name** and **iOS bundle ID** for the platforms you want to connect. They can be different. Use the exact values, including capitalization.
+
+Open the [Firebase console](https://console.firebase.google.com/). Create or select one project for this app. Use the same project for both platforms. Choose the gear next to **Project overview** → **Project settings** → **General** → **Your apps**.
+
+## 2. Get the mobile app files
+
+### Android
+
+1. Select your Android app. If it is missing, choose **Add app** → **Android**, enter the package name from Studio and select **Register app**.
+2. Download **google-services.json**. Keep the file as downloaded. Despia handles the native SDK and Gradle configuration.
+3. Use this file only in the Firebase integration. Google Play publishing uses a different service account file.
+
+### iOS
+
+1. Select your Apple app or choose **Add app** → **iOS**. Enter the bundle ID from Studio and choose **Register app**.
+2. Download **GoogleService-Info.plist**.
+3. In [Apple Developer → Identifiers](https://developer.apple.com/account/resources/identifiers/list), select the matching App ID. Enable **Push Notifications** and save. If you manage signing yourself, regenerate any profile that predates this change.
+4. In [Apple Developer → Keys](https://developer.apple.com/account/resources/authkeys/list), use an APNs key authorized for this app, team and environment. If creating a key, select Apple Push Notifications service and use the narrowest appropriate scope. Record its Key ID and your Apple Team ID. Save the private key securely when Apple offers the download.
+5. In Firebase, open **Project settings** → **Cloud Messaging** → your iOS app → **APNs authentication key**. Upload the matching key there and enter the requested IDs. Development builds use the development environment. TestFlight and App Store builds need production access. See [Firebase’s Apple setup guide](https://firebase.google.com/docs/cloud-messaging/ios/client).
+
+<Warning>
+  Keep the APNs key, service account keys and server credentials out of the Firebase uploader, your web app and support chat. The two mobile client files identify your Firebase apps. Studio stores your uploads privately. The mobile settings ship with the app and cannot serve as server secrets. Configure access rules for any other Firebase services that you use.
+</Warning>
+
+## 3. Connect in Studio
+
+1. Open **Settings → Integrations → Firebase Cloud Messaging** and enable the switch.
+2. Under Android choose **google-services.json**. Under iOS choose **GoogleService-Info.plist**. Add only the platforms you want to switch. Each build uses one push provider.
+3. Wait for the selection to finish. Save the project and reopen Integrations to check the connection. A connected file means the settings were saved. A test notification verifies delivery.
+4. Publish and install a new build for each platform you changed. Keep notifications enabled in the native features included in that build.
+
+## 4. Ask for permission and register the device
+
+Install the listener when the main page starts. If you want to choose when to ask, turn off **Automatic Prompt** before building. Explain the benefit, then call the permission command from a button tap.
+
+```js
+import despia from 'despia-native'
+
+window.onPushTokenEvent = ({ provider, token }) => {
+  if (provider !== 'fcm' || !token) return
+  // Implement this in your app. Use an authenticated HTTPS request.
+  saveTokenForCurrentInstallation(token)
+}
+
+// Request an existing registration after the listener is in place.
+despia('getfirebaseplayerid://')
+
+document.querySelector('#enable-notifications')?.addEventListener('click', () => {
+  despia('registerpush://')
+})
+```
+
+A token can arrive later or change. Save the latest token for each signed-in installation. A missing value is not proof that permission was denied. The presence of a token does not prove the user allows alerts. Check notification permission separately. On logout, unlink the installation from the account. Keep tokens out of URLs, analytics, screenshots and logs. Remove invalid tokens on your server using [Firebase’s token guidance](https://firebase.google.com/docs/cloud-messaging/manage-tokens).
+
+## 5. Test a single installation
+
+1. Open the new build, allow notifications and confirm your backend received a token for your own test installation.
+2. In Firebase, open **Messaging**, start a notification, enter a harmless title and message and choose **Send test message**. Enter only your own test token. Send the test without scheduling a campaign.
+3. Put the app in the background. Tap the notification and confirm it opens the app. Repeat with the app in the foreground and after a cold start. Android devices need working Google Play services for this path.
+4. For a route, include a custom data field named **path** with a relative value such as **/inbox/42**. Listen for **window.onNotificationEvent** with type **open**. Treat routes and metadata as untrusted input. Allow only recognized routes and check access to the requested record after sign-in.
+
+For automated sending, use the Firebase Admin SDK or [FCM HTTP v1](https://firebase.google.com/docs/cloud-messaging/send/v1-api) on your trusted backend. Use workload credentials where available. Never send from browser code using a private key.
+
+## If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| A server key warning | Choose the mobile file from General → Your apps. Renaming a service account key will not convert it. |
+| Package or bundle ID mismatch | Select the correct Firebase app and download a new file. Do not edit the identifier inside the file. |
+| Files from different projects | Download both mobile files from the same Firebase project. |
+| No iOS alerts | Check the APNs environment, matching team, Push Notifications capability, signing profile and device permission. |
+| No Android alerts | Check [notification permission](https://firebase.google.com/docs/cloud-messaging/android/client), the notification channel, Google Play services and the installed package. |
+| An older build still uses OneSignal | Install the rebuilt app and use its new FCM token. Keep serving older versions during migration. |

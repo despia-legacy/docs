@@ -253,6 +253,7 @@
         "expanded": false,
         "pages": [
           "native-features/user-agent",
+          "native-features/firebase-cloud-messaging",
           {
             "group": "OneSignal",
             "icon": "bell-ring",

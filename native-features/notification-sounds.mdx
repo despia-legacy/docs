@@ -10,7 +10,7 @@ You can give different push notifications different sounds. For example, use a c
 
 1. Choose **1 to 16 files per batch**, each **under 30 seconds** and **up to 6 MiB**. Use 16-bit Linear PCM WAV or send compatible CAF files for assisted conversion. Give each sound a unique name using 1 to 48 lowercase letters, numbers or underscores, such as `chime.caf`.
 2. Sign in to Studio, open **Customer Support** in your project and share the project link and files. If chat won't accept CAF, share download links with Support. Confirm that you have permission to distribute the audio and agree to hosting the prepared files at **publicly accessible URLs**. Keep private recordings out of your app assets.
-3. Support checks each file and prepares the WAVs for your project. For example, `chime.caf` becomes `sound_chime.wav`. The `sound_` prefix helps keep the audio in optimized Android builds. Changing the extension alone won't convert the file.
+3. Support checks each file and prepares the WAVs for your project. For example, `chime.caf` becomes `sound_chime.wav`. New Android builds also keep existing WAVs with valid Android resource names such as `chime.wav`. You don't need to rename or resubmit a saved sound to add a prefix. Changing the extension alone won't convert the file.
 4. Wait for Support to confirm the final filenames. [Create and install a fresh build](/editor/publishing-an-update) for each platform you use. Both builds include the same WAVs. Once saved to your project, the sounds carry into later cloud builds without another conversion. Existing installations need the update to play them.
 
 ## Select a sound in OneSignal
@@ -33,5 +33,14 @@ Leave your normal messages on their existing settings. A custom push sound plays
 ## Test on a device
 
 Send a test push to the updated app with the app in the background. If you hear the default sound, compare the filename and channel against the names Support confirmed. If you hear nothing, check notification permission, sound settings, Focus or Do Not Disturb, and the Android channel's settings. Android users can change a channel's sound. To test a different app-defined sound on Android 8 and later, create a new channel and select it for the test.
+
+### If Android still plays the default sound
+
+On Android 8 and later, your app can't change the sound of a channel once the phone has created it. A new build can include the right file while the phone keeps the previous channel's sound.
+
+1. Install the updated Android build on your test phone first.
+2. Create a **new** OneSignal channel with a new ID. Choose **Custom** and enter the exact name without `.wav`. For example, use `chime` for `chime.wav`.
+3. Send a test to that phone only, selecting the new channel. If you use the API, use its new `android_channel_id`.
+4. Confirm the sound before switching updated users to the new channel. Keep the previous channel for older installations. Respect notification preferences and any channels the user has muted.
 
 See [OneSignal's notification sound guide](https://documentation.onesignal.com/docs/en/notification-sounds) and [Android notification channels](https://developer.android.com/develop/ui/views/notifications/channels).

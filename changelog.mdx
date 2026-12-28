@@ -29,6 +29,8 @@ icon: "clock-rotate-left"
 
   Use `health://read` in new V3 builds on iOS and Android. Pass a shared identifier with `value`, or choose different identifiers with `value_ios` and `value_android`. Existing `readhealthkit://` calls still work.
 
+  **December 28** · New builds also return `healthResponse`. Add `&key=steps` to a single step-count read to use `healthResponse.steps` on both platforms. Existing integrations watching `healthkitResponse` keep their original fields.
+
   [Apple Health](/health-data/apple-health#read-on-ios-and-android) · [Google Health](/health-data/google-health#read-on-ios-and-android)
 </Update>
 

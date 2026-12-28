@@ -50,13 +50,13 @@ Call this from a user action, such as **Show readings**, while the app is open. 
 import despia from 'despia-native'
 
 export async function readGlucose() {
-  const { healthkitResponse } = await despia(
+  const { healthResponse } = await despia(
     'health://read?value=HKQuantityTypeIdentifierBloodGlucose&raw=true',
-    ['healthkitResponse']
+    ['healthResponse']
   )
-  if (healthkitResponse?.error) throw new Error(healthkitResponse.error)
+  if (healthResponse?.error) throw new Error(healthResponse.error)
 
-  const samples = healthkitResponse?.HKQuantityTypeIdentifierBloodGlucose
+  const samples = healthResponse?.HKQuantityTypeIdentifierBloodGlucose
   if (!Array.isArray(samples)) throw new Error('Missing glucose response')
   return samples
 }
@@ -94,9 +94,9 @@ const isDespiaAndroid = isDespia && ua.includes('android')
 if (isDespiaIOS || isDespiaAndroid) {
     const data = await despia(
         'health://read?value=HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierHeartRate&days=7',
-        ['healthkitResponse']
+        ['healthResponse']
     )
-    const steps = data.healthkitResponse.HKQuantityTypeIdentifierStepCount
+    const steps = data.healthResponse.HKQuantityTypeIdentifierStepCount
 }
 ```
 
@@ -147,7 +147,7 @@ if (isDespiaAndroid) {
 
 On Android 7 (API 24 and 25), which the Health Connect library does not support, every health call answers at once with the same shapes as a build without Health Connect, using the code `health_connect_requires_android_8` (status `requires_android_8`). Android 8 answers `unavailable`.
 
-`healthConnectInstall` is `{ opened, status }`. When Health Connect is not usable, reads answer `{ "error": "health_connect_unavailable" }` or `{ "error": "health_connect_update_required" }` in `healthkitResponse`.
+`healthConnectInstall` is `{ opened, status }`. When Health Connect is not usable, reads answer `{ "error": "health_connect_unavailable" }` or `{ "error": "health_connect_update_required" }` in `healthResponse`.
 
 ---
 
@@ -196,7 +196,27 @@ The user can open your privacy policy from the Health Connect permission screen,
 
 ### Read on iOS and Android
 
-Use `health://read` for new integrations in new V3 builds from 24 December 2026 onward. If you also support older builds, keep using [the legacy read command](#legacy-read-commands) until those users update. Both paths return `healthkitResponse`.
+Use `health://read` and watch `healthResponse` in a fresh V3 build with Health enabled. The same JavaScript reads HealthKit on iOS and Health Connect on Android. Set up the read permissions on each platform first.
+
+For a single metric, add `key=steps` to name the field your app reads.
+
+```javascript
+import despia from 'despia-native'
+
+export async function readSteps() {
+  const { healthResponse } = await despia(
+    'health://read?value=HKQuantityTypeIdentifierStepCount&days=7&key=steps',
+    ['healthResponse']
+  )
+  if (healthResponse?.error) throw new Error(healthResponse.error)
+  if (!Array.isArray(healthResponse?.steps)) throw new Error('No step data returned')
+  return healthResponse.steps
+}
+```
+
+Each daily step entry has `date`, `value` and `unit` (`count`). Omit `key` to keep the identifier as the field name. For multiple metrics, omit `key` and read each identifier separately. Naming a field does not change units, aggregation or permissions.
+
+**Updating an existing app?** The new response name and `key` require a native build made after the December 28, 2026 Health update. If older installations already use `health://read`, keep requesting `['healthkitResponse']` without `key` until those users update. You can rename the result in JavaScript with `const { healthkitResponse: healthResponse } = await despia(command, ['healthkitResponse'])`. For builds predating the unified command, use [the legacy commands](#legacy-read-commands).
 
 This example reads individual blood glucose samples. Enable the read permission for blood glucose and call it from a button while the app is open.
 
@@ -206,9 +226,9 @@ import despia from 'despia-native'
 export async function readGlucoseSamples() {
   const response = await despia(
     'health://read?value=HKQuantityTypeIdentifierBloodGlucose&days=1&raw=true',
-    ['healthkitResponse']
+    ['healthResponse']
   )
-  const data = response?.healthkitResponse
+  const data = response?.healthResponse
   if (data?.error) throw new Error(data.error)
   const samples = data?.HKQuantityTypeIdentifierBloodGlucose
   if (!Array.isArray(samples)) throw new Error('No response from the Health reader')
@@ -216,34 +236,35 @@ export async function readGlucoseSamples() {
 }
 ```
 
-The response key matches the requested identifier. Each raw glucose sample contains `value`, `unit` (mg/dL), `startDate` and `endDate`. An empty array means no samples were returned. Never display missing data as zero.
+Without `key`, the response field matches the requested identifier. Each raw glucose sample contains `value`, `unit` (mg/dL), `startDate` and `endDate`. An empty array means no samples were returned. Never display missing data as zero.
 
 | Parameter | Meaning |
 | --- | --- |
 | `value` | One shared identifier or a comma-separated list supported on both platforms. |
 | `value_ios` | Overrides `value` on iOS. |
 | `value_android` | Overrides `value` on Android. |
+| `key` | Optional field name for one metric. Start with an ASCII letter, followed by letters, digits or underscores, up to 64 characters total. The names `error`, `prototype` and `constructor` are reserved. |
 | `days` | Whole number from 1 to 365. Defaults to 1. Store permissions still apply. |
 | `raw` | Use `true` for individual samples where supported. Defaults to `false`. |
 
-If your app needs different identifiers, pass both overrides together.
+When the two stores use different names, pass both identifiers and choose one response field.
 
 ```javascript
 const response = await despia(
-  'health://read?value_ios=HKQuantityTypeIdentifierBloodGlucose&value_android=BloodGlucoseRecord&raw=true',
-  ['healthkitResponse']
+  'health://read?value_ios=HKQuantityTypeIdentifierBloodGlucose&value_android=BloodGlucoseRecord&raw=true&key=glucose',
+  ['healthResponse']
 )
-const data = response?.healthkitResponse
+const data = response?.healthResponse
 if (data?.error) throw new Error(data.error)
-const readings = data?.HKQuantityTypeIdentifierBloodGlucose ?? data?.BloodGlucoseRecord
+const readings = data?.glucose
 if (!Array.isArray(readings)) throw new Error('No response from the Health reader')
 ```
 
-Send each option once and include a value for the current platform. The reader rejects malformed options and write parameters with `invalid_health_read`. Run one request at a time because both commands share a response variable.
+Send each option once and include a value for the current platform. The reader rejects malformed options and write parameters with `invalid_health_read`. Run one read at a time. A completely empty result object produces `healthResponse.error` with `empty_health_response`. An empty sample list stays an empty list. Neither proves that access was denied.
 
 ### Legacy read commands
 
-Existing builds can keep using `readhealthkit://HKQuantityTypeIdentifierBloodGlucose?raw=true` or `healthkit://read?types=HKQuantityTypeIdentifierBloodGlucose&raw=true`. The examples below also apply to older builds. Writes, workouts, observers and Android-specific Health Connect controls keep their existing commands.
+The legacy result is still `healthkitResponse`. A unified read also fills that result using the original identifiers, even when you set a custom `key`. Existing builds can keep using `readhealthkit://HKQuantityTypeIdentifierBloodGlucose?raw=true` or `healthkit://read?types=HKQuantityTypeIdentifierBloodGlucose&raw=true`. The examples below also apply to older builds. Writes, workouts, observers and Android-specific Health Connect controls keep their existing commands.
 
 Use `readhealthkit://` with a list of identifiers and optional `days`, `raw=true` and `write` parameters. You can also use `healthkit://read?types=...`. The result is available in `healthkitResponse`, keyed by the identifier you passed.
 

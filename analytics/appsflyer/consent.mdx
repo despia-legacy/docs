@@ -82,24 +82,17 @@ Call this from the main page of your configured HTTPS origin or supported local 
   When `required` is `true`, a grant permits startup or restart. Passing `false` keeps AppsFlyer off or stops a running SDK. In standard builds, this value also sets both AppsFlyer data usage and ad personalization preferences.
 </ParamField>
 
-Connect the following function to your consent management platform (CMP). Map its decision to booleans. If you collect separate choices for data usage and ad personalization, send a grant only when the user allows both. The command has one shared switch for those preferences.
+Use the actual decision from your consent management platform (CMP). This example shows a refusal where GDPR applies. If you collect separate choices for data usage and ad personalization, send a grant only when the user allows both. The command has one shared switch for those preferences.
 
 ```javascript
 import despia from 'despia-native'
 
-export function onConsentChanged(isGdpr, allowed) {
-  if (typeof isGdpr !== 'boolean' || typeof allowed !== 'boolean') {
-    throw new TypeError('Expected a region flag and a consent decision')
-  }
-  return despia(
-    `appsflyer://set_consent?is_gdpr=${isGdpr}&has_consent=${allowed}`
-  )
-}
+despia('appsflyer://set_consent?is_gdpr=true&has_consent=false')
 ```
 
-- **First choice.** For someone subject to GDPR, call `onConsentChanged(true, true)` on acceptance or `onConsentChanged(true, false)` on refusal. While a choice is pending, keep your app usable and skip optional events and identifiers.
-- **Withdrawal.** Stop sending optional events and identifiers immediately and call the same function with `allowed` set to `false`. This does not recall requests already sent or erase historical data.
-- **New grant.** Call it again with `allowed` set to `true` after a new opt-in. Do not replay events from the period without consent.
+- **First choice.** For someone subject to GDPR, send `has_consent=true` on acceptance or `has_consent=false` on refusal. While a choice is pending, keep your app usable and skip optional events and identifiers.
+- **Withdrawal.** Stop sending optional events and identifiers immediately and send the command with `has_consent` set to `false`. This does not recall requests already sent or erase historical data.
+- **New grant.** Send it again with `has_consent` set to `true` after a new opt-in. Do not replay events from the period without consent.
 
 When `required` is `false`, standard builds forward preferences for the current session. Send the stored decision on every launch and again whenever it changes. In this mode, `has_consent=false` does not stop the SDK.
 
@@ -108,12 +101,7 @@ When `required` is `false`, standard builds forward preferences for the current 
 The promise returned by `set_consent` only indicates command dispatch. In a fresh build, request a snapshot with `consent_status` after a choice or on a later launch. Run one status request at a time.
 
 ```javascript
-import despia from 'despia-native'
-
-export async function readAppsFlyerConsent() {
-  const reply = await despia('appsflyer://consent_status', ['appsFlyerConsentStatus'])
-  return reply?.appsFlyerConsentStatus ?? null
-}
+despia('appsflyer://consent_status', ['appsFlyerConsentStatus'])
 ```
 
 For example, after a refusal, the native reply in `window.appsFlyerConsentStatus` looks like this.

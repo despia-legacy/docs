@@ -49,20 +49,10 @@ Call this from a user action, such as **Show readings**, while the app is open. 
 ```javascript
 import despia from 'despia-native'
 
-export async function readGlucose() {
-  const { healthResponse } = await despia(
-    'health://read?value=HKQuantityTypeIdentifierBloodGlucose&raw=true',
-    ['healthResponse']
-  )
-  if (healthResponse?.error) throw new Error(healthResponse.error)
-
-  const samples = healthResponse?.HKQuantityTypeIdentifierBloodGlucose
-  if (!Array.isArray(samples)) throw new Error('Missing glucose response')
-  return samples
-}
+despia('health://read?value=HKQuantityTypeIdentifierBloodGlucose&raw=true', ['healthResponse'])
 ```
 
-With `raw=true`, each reading keeps its timestamp. For example, a single reading can return this array from `readGlucose()`.
+With `raw=true`, each reading keeps its timestamp. For example, a single reading can return this array in `healthResponse.HKQuantityTypeIdentifierBloodGlucose`.
 
 ```json
 [
@@ -83,21 +73,10 @@ With `raw=true`, each reading keeps its timestamp. For example, a single reading
 
 ## Detecting the platform
 
-Use the platform check to choose the appropriate setup flow. This example requests two supported records on either platform.
+Use `healthconnect://status` only on Android. The same `health://read` call works on both platforms. Its promise resolves to an object containing `healthResponse`.
 
 ```javascript
-const ua = navigator.userAgent.toLowerCase()
-const isDespia = ua.includes('despia')
-const isDespiaIOS = isDespia && (ua.includes('iphone') || ua.includes('ipad'))
-const isDespiaAndroid = isDespia && ua.includes('android')
-
-if (isDespiaIOS || isDespiaAndroid) {
-    const data = await despia(
-        'health://read?value=HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierHeartRate&days=7',
-        ['healthResponse']
-    )
-    const steps = data.healthResponse.HKQuantityTypeIdentifierStepCount
-}
+despia('health://read?value=HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierHeartRate&days=7', ['healthResponse'])
 ```
 
 ---
@@ -107,14 +86,13 @@ if (isDespiaIOS || isDespiaAndroid) {
 Health Connect runs on Android 9 and later. On Android 14 and later it is part of the system. On Android 13 and lower it is an app from Google Play, which the user may need to install or update.
 
 ```javascript
-if (isDespiaAndroid) {
-    const { healthConnectStatus } = await despia('healthconnect://status', ['healthConnectStatus'])
+despia('healthconnect://status', ['healthConnectStatus'])
+```
 
-    if (healthConnectStatus.status === 'update_required' || healthConnectStatus.status === 'unavailable') {
-        // Opens Health Connect in Google Play (Android 13 and lower)
-        await despia('healthconnect://install', ['healthConnectInstall'])
-    }
-}
+On Android 9–13, offer this action if the status is `update_required` or `unavailable`.
+
+```javascript
+despia('healthconnect://install', ['healthConnectInstall'])
 ```
 
 <ResponseField name="healthConnectStatus.status" type="string">
@@ -158,11 +136,7 @@ The first read, write or observer request can prompt for the declared permission
 To ask again, for example from a settings page in your app, call `healthconnect://permissions`. It asks for every listed type that is not granted.
 
 ```javascript
-const { healthConnectPermissions } = await despia(
-    'healthconnect://permissions?read=HKQuantityTypeIdentifierStepCount,HKCategoryTypeIdentifierSleepAnalysis&write=HKQuantityTypeIdentifierBodyMass&background=true',
-    ['healthConnectPermissions']
-)
-// { granted: [...], denied: [...], notDeclared: [...] }
+despia('healthconnect://permissions?read=HKQuantityTypeIdentifierStepCount,HKCategoryTypeIdentifierSleepAnalysis&write=HKQuantityTypeIdentifierBodyMass&background=true', ['healthConnectPermissions'])
 ```
 
 <ParamField query="read" type="string">
@@ -203,36 +177,44 @@ For a single metric, add `key=steps` to name the field your app reads.
 ```javascript
 import despia from 'despia-native'
 
-export async function readSteps() {
-  const { healthResponse } = await despia(
-    'health://read?value=HKQuantityTypeIdentifierStepCount&days=7&key=steps',
-    ['healthResponse']
-  )
-  if (healthResponse?.error) throw new Error(healthResponse.error)
-  if (!Array.isArray(healthResponse?.steps)) throw new Error('No step data returned')
-  return healthResponse.steps
+despia('health://read?value=HKQuantityTypeIdentifierStepCount&days=7&key=steps', ['healthResponse']).then(({ healthResponse }) => {
+  if (healthResponse?.error) return
+  const steps = healthResponse?.steps
+})
+```
+
+Sample `healthResponse`
+
+```json
+{
+  "steps": [{ "date": "2026-12-23", "value": 3850, "unit": "count" }]
 }
 ```
 
 Each daily step entry has `date`, `value` and `unit` (`count`). Omit `key` to keep the identifier as the field name. For multiple metrics, omit `key` and read each identifier separately. Naming a field does not change units, aggregation or permissions.
 
-**Updating an existing app?** The new response name and `key` require a native build made after the December 28, 2026 Health update. If older installations already use `health://read`, keep requesting `['healthkitResponse']` without `key` until those users update. You can rename the result in JavaScript with `const { healthkitResponse: healthResponse } = await despia(command, ['healthkitResponse'])`. For builds predating the unified command, use [the legacy commands](#legacy-read-commands).
+**Updating an existing app?** The new response name and `key` require a native build made after the December 28, 2026 Health update. If older installations already use `health://read`, keep requesting `['healthkitResponse']` without `key` until those users update. For builds predating the unified command, use [the legacy commands](#legacy-read-commands).
 
 This example reads individual blood glucose samples. Enable the read permission for blood glucose and call it from a button while the app is open.
 
 ```javascript
 import despia from 'despia-native'
 
-export async function readGlucoseSamples() {
-  const response = await despia(
-    'health://read?value=HKQuantityTypeIdentifierBloodGlucose&days=1&raw=true',
-    ['healthResponse']
-  )
-  const data = response?.healthResponse
-  if (data?.error) throw new Error(data.error)
-  const samples = data?.HKQuantityTypeIdentifierBloodGlucose
-  if (!Array.isArray(samples)) throw new Error('No response from the Health reader')
-  return samples
+despia('health://read?value=HKQuantityTypeIdentifierBloodGlucose&days=1&raw=true', ['healthResponse'])
+```
+
+Sample `healthResponse`
+
+```json
+{
+  "HKQuantityTypeIdentifierBloodGlucose": [
+    {
+      "startDate": "2026-12-23T12:41:42Z",
+      "endDate": "2026-12-23T12:41:42Z",
+      "value": 108,
+      "unit": "mg/dL"
+    }
+  ]
 }
 ```
 
@@ -250,14 +232,7 @@ Without `key`, the response field matches the requested identifier. Each raw glu
 When the two stores use different names, pass both identifiers and choose one response field.
 
 ```javascript
-const response = await despia(
-  'health://read?value_ios=HKQuantityTypeIdentifierBloodGlucose&value_android=BloodGlucoseRecord&raw=true&key=glucose',
-  ['healthResponse']
-)
-const data = response?.healthResponse
-if (data?.error) throw new Error(data.error)
-const readings = data?.glucose
-if (!Array.isArray(readings)) throw new Error('No response from the Health reader')
+despia('health://read?value_ios=HKQuantityTypeIdentifierBloodGlucose&value_android=BloodGlucoseRecord&raw=true&key=glucose', ['healthResponse'])
 ```
 
 Send each option once and include a value for the current platform. The reader rejects malformed options and write parameters with `invalid_health_read`. Run one read at a time. A completely empty result object produces `healthResponse.error` with `empty_health_response`. An empty sample list stays an empty list. Neither proves that access was denied.
@@ -269,10 +244,7 @@ The legacy result is still `healthkitResponse`. A unified read also fills that r
 Use `readhealthkit://` with a list of identifiers and optional `days`, `raw=true` and `write` parameters. You can also use `healthkit://read?types=...`. The result is available in `healthkitResponse`, keyed by the identifier you passed.
 
 ```javascript
-const data = await despia(
-    'readhealthkit://HKQuantityTypeIdentifierStepCount,HKCategoryTypeIdentifierSleepAnalysis?days=7',
-    ['healthkitResponse']
-)
+despia('readhealthkit://HKQuantityTypeIdentifierStepCount,HKCategoryTypeIdentifierSleepAnalysis?days=7', ['healthkitResponse'])
 ```
 
 | Shape | Returned for |
@@ -304,11 +276,7 @@ Sleep sessions return an `inBed` entry (value 0) for the whole session, followed
 </ParamField>
 
 ```javascript
-const data = await despia(
-    'healthconnect://read?types=StepsRecord&start=2026-11-20T06:00:00Z&end=2026-11-20T18:00:00Z&bucket=hour',
-    ['healthkitResponse']
-)
-const hourlySteps = data.healthkitResponse.StepsRecord
+despia('healthconnect://read?types=StepsRecord&start=2026-11-20T06:00:00Z&end=2026-11-20T18:00:00Z&bucket=hour', ['healthkitResponse'])
 ```
 
 Types can be HealthKit identifiers or Health Connect record names. When a read includes identifiers that Health Connect has no type for, they return an empty array and `window.healthConnectLimits` names each one with the reason. The same happens for skin temperature and mindfulness sessions when the Health Connect version on the device does not offer them yet (updating Health Connect adds them), and for a type whose read fails, with the error message as the reason.
@@ -343,13 +311,28 @@ Types can be HealthKit identifiers or Health Connect record names. When a read i
 `writehealthkit://Identifier//Value` writes a supported quantity in the unit defined for its identifier and returns `healthkitWriteResponse` (`{ success, identifier, value, error }`), calling `window.onHealthKitWrite` when you define it.
 
 ```javascript
+window.onHealthKitWrite = ({ success }) => {
+  // Update the save status using success.
+}
+
 despia('writehealthkit://HKQuantityTypeIdentifierBodyMass//74.5')
+```
+
+Sample callback field
+
+```json
+{"success":true}
 ```
 
 `healthconnect://write` writes by Health Connect record name, with the value in the same unit a read of that type returns (for example kg for `WeightRecord`, a 0 to 1 fraction for `BodyFatRecord`), and an optional time range:
 
 ```javascript
 despia('healthconnect://write?type=HydrationRecord&value=0.25&start=2026-11-20T08:00:00Z&end=2026-11-20T08:05:00Z')
+```
+
+For a blood pressure reading, send both values in a single request.
+
+```javascript
 despia('healthconnect://write?type=BloodPressureRecord&systolic=120&diastolic=80')
 ```
 
@@ -394,11 +377,13 @@ A change counts as sent only when your server answers with a 2xx status. If the 
 To sync changes yourself, take a token and read changes since it later:
 
 ```javascript
-const first = await despia('healthconnect://changes?types=StepsRecord,WeightRecord', ['healthConnectChanges'])
-// { token, upserts: [], deletions: [], hasMore: false, tokenExpired: false }
+despia('healthconnect://changes?types=StepsRecord,WeightRecord', ['healthConnectChanges'])
+```
 
-const later = await despia(`healthconnect://changes?token=${encodeURIComponent(first.healthConnectChanges.token)}`, ['healthConnectChanges'])
-// { token, upserts: [{ recordType, id, startDate, endDate, source }], deletions: [ids], tokenExpired }
+For the next request, use the `token` returned in `healthConnectChanges`.
+
+```javascript
+despia(`healthconnect://changes?token=${encodeURIComponent(token)}`, ['healthConnectChanges'])
 ```
 
 Tokens expire after 30 days. When `tokenExpired` is `true`, read the data again and take a new token.

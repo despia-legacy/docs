@@ -57,84 +57,53 @@ Encrypted key-value storage fully bridged to your web layer. Data survives app r
 
 ## How it works
 
-Call `setvault://` to store a value and `readvault://` to read it back. If the key does not exist, `readvault://` throws, wrap in try/catch to handle first-time users.
+Use `setvault://` to store one value. URL-encode each query value.
 
 ```javascript
-// Store
-await despia('setvault://?key=userId&value=user123&locked=false')
+import despia from 'despia-native'
 
-// Read
-const data   = await despia('readvault://?key=userId', ['userId'])
-const userId = data.userId
+despia('setvault://?key=userId&value=user123&locked=false')
 ```
 
-Set `locked=true` to require biometric authentication before a value can be read:
+| Parameter | Meaning |
+| --- | --- |
+| `key` | Name of the stored value. Use the same name when reading it. |
+| `value` | String to store. |
+| `locked` | Set to `true` to require biometric authentication on read. |
+
+Use `readvault://` to read a saved value. The field in the second argument must match `key`. Handle a missing key or a failed read before using the result.
 
 ```javascript
-// Store, reading this key will require Face ID / Touch ID
-await despia('setvault://?key=sessionToken&value=abc123&locked=true')
-
-// Read, triggers biometric prompt
-const data  = await despia('readvault://?key=sessionToken', ['sessionToken'])
-const token = data.sessionToken  // only returned after biometric success
+despia('readvault://?key=userId', ['userId'])
 ```
 
----
+Sample SDK result
+
+```json
+{ "userId": "user123" }
+```
 
 ## Common patterns
 
 ### Prevent free trial abuse
 
-Data survives uninstall and reinstall, so you can identify users who have already used a trial even after they delete and re-download the app.
-
-```javascript
-async function checkTrialEligibility() {
-    try {
-        const data = await despia('readvault://?key=hasUsedTrial', ['hasUsedTrial'])
-        return data.hasUsedTrial !== 'yes'
-    } catch {
-        // Key not found, first time user
-        await despia('setvault://?key=hasUsedTrial&value=yes&locked=false')
-        return true
-    }
-}
-```
+Use a local flag for the interface. Verify trial eligibility on your server.
 
 ### Persist a login session
 
-```javascript
-// On login
-await despia(`setvault://?key=loginToken&value=${token}&locked=false`)
-
-// On app load
-async function restoreSession() {
-    try {
-        const data = await despia('readvault://?key=loginToken', ['loginToken'])
-        return data.loginToken
-    } catch {
-        return null
-    }
-}
-```
+Validate the session on your server before restoring access. Keep session values out of logs.
 
 ### Protect a sensitive action with Face ID
 
 ```javascript
-async function confirmWithBiometrics() {
-    await despia('setvault://?key=confirm&value=yes&locked=true')
-    try {
-        const data = await despia('readvault://?key=confirm', ['confirm'])
-        if (data.confirm === 'yes') {
-            await performSensitiveAction()
-            await despia('setvault://?key=confirm&value=&locked=false')
-        }
-    } catch {
-        // user cancelled or biometric failed
-    }
-}
+despia('setvault://?key=confirm&value=yes&locked=true')
 ```
 
----
+Read the protected value when the user chooses to continue.
+
+```javascript
+despia('readvault://?key=confirm', ['confirm'])
+```
 
 ## Resources
 

@@ -119,11 +119,7 @@ Pass a publicly accessible HTTPS URL to a server endpoint that returns SVG, plus
 ```javascript
 import despia from 'despia-native'
 
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-if (isDespia) {
-    despia('widget://https://myapp.com/widgets/user/abc123?refresh=10')
-}
+despia('widget://https://myapp.com/widgets/user/abc123?refresh=30')
 ```
 
 <Warning>
@@ -141,12 +137,7 @@ if (isDespia) {
 | `value` | Any string, URL-encoded | Optional. Handed to `window.onWidgetOpen` when the user taps the widget. See [Open the app from the widget](#open-the-app-from-the-widget) |
 
 ```javascript
-const userId  = currentUser.id
-const minutes = 10
-
-if (isDespia) {
-    despia(`widget://https://myapp.com/widgets/user/${userId}?refresh=${minutes}`)
-}
+despia('widget://https://myapp.com/widgets/user/abc123?refresh=60')
 ```
 
 ---
@@ -155,22 +146,8 @@ if (isDespia) {
 
 The natural place to register or update the widget is right after authentication, since that is when you have the user ID needed to personalize the URL. Re-call on every authenticated app load to handle users who switch accounts.
 
-```jsx
-import { useEffect } from 'react'
-import despia from 'despia-native'
-
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-function WidgetSync({ user }) {
-    useEffect(() => {
-        if (!user || !isDespia) return
-
-        const url = `https://myapp.com/widgets/user/${user.id}`
-        despia(`widget://${url}?refresh=10`)
-    }, [user])
-
-    return null
-}
+```javascript
+despia('widget://https://myapp.com/widgets/user/' + encodeURIComponent(userId) + '?refresh=30')
 ```
 
 To change the refresh rate later (for example, slowing it down for inactive users), call again with a new `refresh` value. The OS replaces the previous registration with the new one.
@@ -179,20 +156,20 @@ To change the refresh rate later (for example, slowing it down for inactive user
 
 ## Open the app from the widget
 
-Add `value` to the `widget://` call and a tap on the widget opens your app and calls `window.onWidgetOpen` with that value. Use it to send the user straight to the screen the widget shows, for example an order, a match or a profile.
-
-```javascript
-if (isDespia) {
-    despia(`widget://https://myapp.com/widgets/user/${user.id}?refresh=10&value=${encodeURIComponent('orders/42')}`)
-}
-```
-
-Define the handler early, before your app finishes loading:
+Register `window.onWidgetOpen` before sending a widget URL with `value`. The callback receives the decoded value when the user taps the widget.
 
 ```javascript
 window.onWidgetOpen = ({ value }) => {
-    router.push(`/${value}`)
+  if (value === 'orders/42') window.location.assign('/orders/42')
 }
+
+despia('widget://https://myapp.com/widgets/user/abc123?refresh=30&value=orders%2F42')
+```
+
+Sample `onWidgetOpen` payload
+
+```json
+{ "value": "orders/42" }
 ```
 
 How it behaves:

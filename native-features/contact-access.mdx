@@ -64,28 +64,16 @@ Once the user has answered the system prompt, register `window.onContactsRead` a
 ```javascript
 import despia from 'despia-native'
 
-function loadContacts(scope) {
-    if (despia.contactsReadAvailable !== true) {
-        // Show your manual entry form.
-        showManualEntry()
-        return
-    }
+window.onContactsRead = ({ ok, contacts, code }) => {
+  if (!ok) console.warn(code)
+}
 
-    window.onContactsRead = ({ ok, contacts, code }) => {
-        if (ok) {
-            // Use the array to build your contact list.
-            showContacts(contacts)
-        } else {
-            showContactsError(code)
-        }
-    }
-
-    const params = new URLSearchParams({ scope, fields: 'displayName,phones,emails' })
-    despia(`contacts://read?${params}`)
+if (despia.contactsReadAvailable === true) {
+  despia('contacts://read?scope=limited&fields=displayName,phones,emails')
 }
 ```
 
-On iOS 18 and later, use `loadContacts('limited')` to read only the contacts the user chooses to share. This is also the default when you leave `scope` out. On Android, use `loadContacts('authorized')` to read the contacts after the user grants permission. You can also use `authorized` on iOS to read whichever contacts the user has shared through Limited Access or Full Access.
+On iOS 18 and later, use `scope=limited` to read only the contacts the user chooses to share. This is also the default when you leave `scope` out. On Android, use `scope=authorized` to read the contacts after the user grants permission. You can also use `authorized` on iOS to read whichever contacts the user has shared through Limited Access or Full Access.
 
 Here's an example of the result if the user shared one contact:
 
@@ -113,8 +101,7 @@ The read call won't open the permission prompt. If the user declines access, off
   Older builds can still use `readcontacts://`. After the user grants permission, call it to get the original object with names as keys and phone number arrays as values.
 
   ```javascript
-  const result = await despia('readcontacts://', ['contacts'])
-  const entries = Object.entries(result.contacts ?? {})
+  despia('readcontacts://', ['contacts'])
   ```
 </Accordion>
 

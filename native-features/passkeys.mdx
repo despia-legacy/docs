@@ -55,23 +55,16 @@ See Google's [Digital Asset Links setup](https://developer.android.com/identity/
 
 ## Keep your existing WebAuthn flow
 
-Call these functions from explicit user actions on your own top-level HTTPS page. The example takes browser-ready options from your WebAuthn library, including binary fields such as the challenge. Pass the inner `publicKey` options, with a fresh challenge for each attempt. Use a button even if your website also supports conditional autofill.
+Check `window.isSecureContext`, `window.PublicKeyCredential` and support for `navigator.credentials.create` and `navigator.credentials.get`. Call each method from an explicit user action on your own top-level HTTPS page. The example takes browser-ready options from your WebAuthn library, including binary fields such as the challenge. Pass the inner `publicKey` options, with a fresh challenge for each attempt. Use a button even if your website also supports conditional autofill.
 
-```js
-function canTryPasskeys() {
-  return Boolean(window.isSecureContext && window.PublicKeyCredential &&
-    navigator.credentials?.create && navigator.credentials?.get)
-}
+```javascript
+navigator.credentials.create({ publicKey })
+```
 
-async function registerPasskey(publicKey) {
-  if (!canTryPasskeys()) return null
-  return navigator.credentials.create({ publicKey })
-}
+For sign-in, use the fresh authentication options from your server.
 
-async function signInWithPasskey(publicKey) {
-  if (!canTryPasskeys()) return null
-  return navigator.credentials.get({ publicKey })
-}
+```javascript
+navigator.credentials.get({ publicKey })
 ```
 
 - **On a response**, use your WebAuthn library to serialize it and submit it to your server. Verify the single-use challenge, expected origin, RP ID, user verification policy and credential proof before saving a registration or starting a session.

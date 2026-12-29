@@ -4,7 +4,7 @@ description: "Sell digital products on iOS and Android with one package catalog,
 icon: "bag-shopping"
 ---
 
-Define a package once, then call `buy('lifetime')` on either platform. Despia looks up the right App Store or Google Play product, opens the store sheet and verifies the purchase on the device. Your page receives the result through **`window.onPurchaseEvent`**.
+Use `iap://` to list products, start a purchase and restore access on iOS and Android. Register `window.onPurchaseEvent` before the first command.
 
 We recommend [RevenueCat](/payments/revenuecat/introduction) for global no-code paywalls, subscription management and shared entitlements. Choose this first-party API when you want to build the checkout and manage delivery yourself. The same JavaScript runs on iOS and Android. Sharing access between an Apple account and a Google account requires your own account system.
 
@@ -79,8 +79,8 @@ Ask for `products` after configuration and before opening the paywall. Here is a
 
 Use `price` for display and keep `priceMicros` as a decimal string. Durations use ISO 8601. `P7D` means seven days and `P1M` means one month. A recurring phase with zero cycles can continue until cancellation. One-time products can have a null `subscriptionPeriod`. Include the post-trial price and renewal schedule on your paywall.
 
-- **Android** — Pass the chosen offer's exact ID from `offers` to `purchase`. For the example above, call `buy('monthly', { offerId: 'trial-week' })`. A base plan can have a null offer ID. Omit the offer ID from both configuration and checkout for the standard plan.
-- **iOS** — Eligible introductory offers appear under `kind: 'introductory'` and Apple applies them automatically. Use `buy('monthly')`. A promotional offer listing alone cannot confirm eligibility. For a signed promotion, use `buy('monthly', { offerId, promotionalOffer })` where your server supplies `promotionalOffer` with `keyId`, a UUID `nonce`, a Base64 `signature` and an integer `timestamp` in milliseconds. Builds supporting signed JWS offers also accept a `promotionalOffer` containing only `compactJWS`. Keep the private signing key on the server.
+- **Android** — Pass the chosen offer's exact ID from `offers` to `purchase`. For the trial above, send `packageId: 'monthly'` and `offerId: 'trial-week'`. A base plan can have a null offer ID. Omit the offer ID from both configuration and checkout for the standard plan.
+- **iOS** — Eligible introductory offers appear under `kind: 'introductory'` and Apple applies them automatically. Send `packageId: 'monthly'`. A promotional offer listing alone cannot confirm eligibility. For a signed promotion, send `offerId` and `promotionalOffer` with `keyId`, a UUID `nonce`, a Base64 `signature` and an integer `timestamp` in milliseconds. Builds supporting signed JWS offers also accept a `promotionalOffer` containing only `compactJWS`. Keep the private signing key on the server.
 
 If an offer becomes unavailable, refresh the catalog and show the updated terms before requesting a new purchase. Never silently retry at full price.
 
@@ -110,170 +110,70 @@ Each payload contains `event`, `action`, `platform` (`ios` or `android`) and `re
 
 ### Connect the callback
 
-Continue in the same module. This example sends one command at a time and defers store updates until the active request finishes. A timeout means the result is unknown. Recover unfinished purchases before retrying a Buy action.
-
 ```javascript
-let pending
-let sequence = 0
-let refreshNeeded = false
-
-function request(action, fields = {}) {
-  if (pending) return Promise.reject(new Error('busy'))
-  const requestId = String(++sequence)
-  const data = encodeURIComponent(JSON.stringify({ ...fields, requestId }))
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      pending = null
-      reject(new Error('result_unknown'))
-    }, 120000)
-    pending = { action, requestId, resolve, reject, timer }
-    despia('iap://' + action + '?data=' + data)
-  })
+window.onPurchaseEvent = ({ action, event, requestId }) => {
+  console.log(action, event, requestId)
 }
 
-window.onPurchaseEvent = result => {
-  if (result.event === 'updated' && !result.requestId) {
-    refreshNeeded = true
-    if (ready && !busy) refresh()
-    return
-  }
-  if (!pending || result.requestId !== pending.requestId ||
-      result.action !== pending.action) return
-
-  const job = pending
-  pending = null
-  clearTimeout(job.timer)
-  if (result.event === 'error') job.reject(new Error(result.code))
-  else if (result.event === 'cancelled' && !['purchase', 'changePlan'].includes(job.action))
-    job.reject(new Error('cancelled'))
-  else job.resolve(result)
-}
+despia('iap://capabilities')
 ```
 
 ## Buy, deliver and finish
 
-The example below uses a signed-in account. Give each account a stable, opaque UUID as `accountToken`. Despia passes it to Apple as the app account token and Google as the obfuscated account ID. The field is optional. When you set it during `configure`, later purchase calls must use the same account. Store records for other accounts or without a matching UUID stay out of the bound account's results. Use your account recovery process for earlier purchases without a token.
-
-Provide these functions from your app before calling `start`.
-
-- `currentAccount()` returns the signed-in account's lowercase UUID or `null` after sign-out.
-- `renderProducts(products, unavailable)` displays the catalog. Each product includes `packageId`, `productId`, `type`, `title`, `description`, `price`, `priceMicros` as a decimal string and `currency`.
-- `deliverOnce(account, platform, transaction)` persists the grant **exactly once** per platform and transaction ID. Return `true` only after the grant is durable, including when an earlier attempt already delivered it. Persist consumable balances separately and credit the verified `quantity` once. Bind every grant to the supplied account, including if someone signs out mid-delivery.
-- `replaceAccess(account, rows)` reconciles current non-consumable and subscription access for the signed-in account. Apply your paid-term rules before enabling a pass. Handle an empty array by clearing stale store access.
-- `showStatus(message)` displays an outcome or recovery instruction. Never log transaction payloads.
+Use the `packages` array above. Supply your Play public key on Android. The optional `accountToken` is the signed-in account’s stable UUID. When configured, use the same UUID for purchases and plan changes. Reconfigure after switching accounts. Never assign an unbound purchase to the current account automatically.
 
 ```javascript
-let accountToken
-let capabilities
-let ready = false
-let busy = false
-
-function checkAccount() {
-  if (currentAccount() !== accountToken) throw new Error('check_account')
-}
-
-function belongsToAccount(row) {
-  return row.verified === true && row.accountToken === accountToken
-}
-
-async function deliver(platform, row) {
-  checkAccount()
-  if (!belongsToAccount(row)) throw new Error('check_account')
-  if (!row.needsFinish) return
-  if (await deliverOnce(accountToken, platform, row) !== true) {
-    throw new Error('delivery_incomplete')
-  }
-  checkAccount()
-  await request('finish', { transactionId: row.transactionId })
-}
-
-async function reconcile() {
-  refreshNeeded = false
-  const queue = await request('unfinished')
-  for (const row of queue.transactions) {
-    if (belongsToAccount(row)) await deliver(queue.platform, row)
-    else showStatus('check_account')
-  }
-  const owned = await request('entitlements')
-  checkAccount()
-  await replaceAccess(accountToken, owned.transactions.filter(belongsToAccount))
-}
-
-async function run(task) {
-  if (busy) return
-  busy = true
-  try {
-    await task()
-  } catch (error) {
-    if (error.message !== 'cancelled') ready = false
-    showStatus(error.message)
-    return
-  } finally {
-    busy = false
-  }
-  if (ready && refreshNeeded) refresh()
-}
-
-function start(uuid, googlePlayPublicKey) {
-  return run(async () => {
-    ready = false
-    accountToken = uuid.toLowerCase()
-    checkAccount()
-    capabilities = await request('capabilities')
-    if (!capabilities.clientVerification) throw new Error('verification_unavailable')
-    await request('configure', { packages, googlePlayPublicKey, accountToken })
-    const catalog = await request('products')
-    renderProducts(catalog.products, catalog.unavailable)
-    await reconcile()
-    ready = true
-  })
-}
-
-function buy(packageId, { offerId, promotionalOffer } = {}) {
-  return checkout('purchase', { packageId, offerId, promotionalOffer })
-}
-
-function changePlan(fromPackageId, packageId, replacementMode) {
-  return checkout('changePlan', { fromPackageId, packageId, replacementMode })
-}
-
-function checkout(action, fields) {
-  if (!ready || busy) return
-  return run(async () => {
-    checkAccount()
-    if (!capabilities.actions.includes(action)) throw new Error('unsupported_action')
-    const result = await request(action, { ...fields, accountToken })
-    if (result.event === 'purchase') {
-      await deliver(result.platform, result.transaction)
-      await reconcile()
-    } else if (action === 'changePlan' && result.event !== 'cancelled') {
-      await reconcile()
-    }
-    showStatus(result.event)
-  })
-}
-
-function restore() {
-  if (!ready || busy) return
-  return run(async () => {
-    checkAccount()
-    const result = await request('restore')
-    if (result.event === 'restore') await reconcile()
-    showStatus(result.event)
-  })
-}
-
-function refresh() {
-  if (ready && !busy) return run(reconcile)
-  refreshNeeded = true
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') refresh()
-})
+despia('iap://configure?data=' + encodeURIComponent(JSON.stringify({
+  packages, googlePlayPublicKey, accountToken
+})))
 ```
 
-Call `start(accountUuid, playPublicKey)` on sign-in. Enable your buttons when `ready && !busy`. Use `buy('lifetime')` or `buy('pass')` on a Buy tap and `restore()` on a Restore Purchases tap. After an error, correct the cause and run `start` again to recover any unfinished purchases. Reload and configure for the new account when someone signs out or switches accounts.
+After `configured`, request localized prices.
+
+```javascript
+despia('iap://products')
+```
+
+On a Buy tap, send the selected package ID. Use a unique `requestId` for each request.
+
+```javascript
+despia('iap://purchase?data=' + encodeURIComponent(JSON.stringify({
+  packageId: 'lifetime', accountToken, requestId: 'buy-42'
+})))
+```
+
+Sample purchase event (selected fields)
+
+```json
+{
+  "action": "purchase", "event": "purchase", "platform": "ios", "requestId": "buy-42",
+  "transaction": {
+    "packageId": "lifetime", "productId": "com.example.lifetime",
+    "transactionId": "1000000123456789", "quantity": 1,
+    "verified": true, "needsFinish": true
+  }
+}
+```
+
+Grant nothing for `pending`, `cancelled` or `error`. Verify the account and transaction before delivery. Record each grant once per platform and transaction ID, including the quantity of consumables. Keep balances separately. For server-controlled benefits, [verify on your server](/payments/in-app-purchase-server).
+
+Only after delivery is recorded, use the returned `transactionId` when `needsFinish` is true.
+
+```javascript
+despia('iap://finish?data=' + encodeURIComponent(JSON.stringify({
+  transactionId: '1000000123456789'
+})))
+```
+
+On launch, resume or an `updated` event, recover pending deliveries first. Then refresh current access. An empty entitlement list can clear stale access.
+
+```javascript
+despia('iap://unfinished')
+```
+
+```javascript
+despia('iap://entitlements')
+```
 
 ### What the transaction contains
 
@@ -300,7 +200,11 @@ If delivery fails, leave the transaction unfinished. On the next launch, read `u
 
 ## Restore purchases
 
-Use `iap://restore` only when the user taps Restore Purchases. [Apple may prompt for sign-in](https://developer.apple.com/documentation/storekit/appstore/sync%28%29). Google Play queries owned purchases. A successful restore can return an empty list. The example then checks for unfinished deliveries and refreshes access.
+Use `iap://restore` only when the user taps Restore Purchases. [Apple may prompt for sign-in](https://developer.apple.com/documentation/storekit/appstore/sync%28%29). Google Play queries owned purchases. A successful restore can return an empty list. Check for unfinished deliveries and refresh access.
+
+```javascript
+despia('iap://restore')
+```
 
 For a routine access check, call `iap://entitlements`. These results describe current store records. They cannot reconstruct spent coins or every past purchase. Keep a record of delivered consumables and the access periods you sell.
 
@@ -310,7 +214,13 @@ For a routine access check, call `iap://entitlements`. These results describe cu
 
 ## Change a subscription
 
-Map each tier or billing period to its own package. The example catalog uses `monthly` and `annual`. Call `changePlan('monthly', 'annual')` from a confirmation button after showing the new price and billing terms. Use `buy` for the first subscription.
+Map each tier to its own package. Show the new price and terms, then send the change from a confirmation tap. Use `iap://purchase` for the first subscription.
+
+```javascript
+despia('iap://changePlan?data=' + encodeURIComponent(JSON.stringify({
+  fromPackageId: 'monthly', packageId: 'annual', accountToken
+})))
+```
 
 - **iOS** — Both products must belong to the [same subscription group](https://developer.apple.com/app-store/subscriptions/). The signed-in user must own the current plan. Omit `replacementMode`. Apple determines when the change takes effect.
 - **Android** — Use distinct Play subscription product IDs and finish the existing purchase first. The default replacement mode is `withTimeProration`. Depending on the plans, Google Play also supports `chargeProratedPrice`, `chargeFullPrice`, `withoutProration` or `deferred`. Check [Google Play's replacement rules](https://developer.android.com/google/play/billing/subscriptions) before choosing a mode.
@@ -319,24 +229,26 @@ A verified immediate replacement can produce `event: 'purchase'` with `action: '
 
 ## Manage, cancel, redeem and request refunds
 
-Continue in the same module. Render controls only for actions in `capabilities.actions`. Call these helpers from explicit taps with the app in the foreground.
+Call one command per user tap. Check `capabilities.actions` first.
 
 ```javascript
-function openStore(action, fields = {}) {
-  if (!ready || busy || !capabilities.actions.includes(action)) return
-  return run(async () => {
-    checkAccount()
-    const result = await request(action, fields)
-    showStatus(result.event)
-  })
-}
+// Manage or cancel a subscription
+despia('iap://manage?data=' + encodeURIComponent(JSON.stringify({ packageId: 'monthly' })))
+
 ```
 
-| Button | Call | Outcome |
-| --- | --- | --- |
-| Manage or cancel a subscription | `openStore('manage', { packageId: 'monthly' })` | Opens subscription management. Omit `packageId` to open the general screen |
-| Redeem an offer code | `openStore('redeem')` | Opens the store redemption flow. The customer enters the code there |
-| Request a refund | `openStore('refund', { transactionId: row.transactionId })` | Apple presents a request for the verified purchase. Google opens its refund help page, where the customer selects the order |
+Redeem a code
+
+```javascript
+despia('iap://redeem')
+
+```
+
+Request a refund for a verified transaction
+
+```javascript
+despia('iap://refund?data=' + encodeURIComponent(JSON.stringify({ transactionId })))
+```
 
 On Android the package ID can select a specific subscription. Apple opens the subscription management screen for the app. An `opened` event confirms the store UI launched. An Apple refund request can return `submitted` or `cancelled`. Only the store can approve a refund. Android does not send the order or purchase token in the help URL. Refresh access on return.
 
@@ -348,7 +260,7 @@ Use the current entitlement list to decide subscription access. During a verifie
 
 ## Purchase history and reinstalling
 
-Call `iap://history` for a display-only list. The `history` event includes `transactions` and `scope`. Keep these records separate from the access list.
+Call `despia('iap://history')` for a display-only list. The `history` event includes `transactions` and `scope`. Keep these records separate from the access list.
 
 - **iOS** — `scope: 'store'` covers verified store history for configured products. Look for `revoked`, `revocationDate`, `expired` and `superseded`. A past transaction can be genuine even after access has ended.
 - **Android** — `scope: 'owned'` covers currently owned Play purchases. [Google Play Billing no longer provides a complete purchase history](https://developer.android.com/google/play/billing/query-purchase-history). Keep your own records for consumed or expired items.

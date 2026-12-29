@@ -62,11 +62,7 @@ Trigger an AdMob rewarded video from a button in your app. Despia reports the ou
 Call `despia('displayrewardedad://')` when the user taps your Watch ad button. Use `window.onAdMobRewardedResult` to clear the loading state. Register the callback before the user can tap. The same command and callback work with Native Local Server.
 
 ```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-if (isDespia) {
-    despia('displayrewardedad://')
-}
+despia('displayrewardedad://')
 ```
 
 ---
@@ -146,13 +142,14 @@ Install a fresh iOS or Android build to use this callback. Keep the button disab
 
 ```javascript
 window.onAdMobRewardedResult = ({ status, code }) => {
-    setRewardedAdLoading(false)
-
-    if (status === 'unavailable' || status === 'failed' || status === 'busy') {
-        showAdUnavailableMessage()
-        console.debug('Rewarded ad', status, code)
-    }
+  console.log(status, code)
 }
+```
+
+Sample callback field
+
+```json
+{ "status": "unavailable" }
 ```
 
 | Status | When it arrives |
@@ -171,106 +168,28 @@ Use `status` to decide what to show. The optional `code` provides diagnostic det
 
 The native runtime calls `window.updateRewardedStatus('true')` when AdMob reports that the user earned a reward. Define it before the user can trigger the ad and compare the value against the string `'true'`.
 
-The user agent check helps keep the client flow inside the installed app. For server-managed balances or entitlements, use the signed server callback.
-
 ```javascript
-window.updateRewardedStatus = function (status) {
-    const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-    if (!isDespia) return
-
-    if (status === 'true') {
-        grantReward()
-    }
-}
-
-function grantReward() {
-    // your in-app reward logic, e.g. add 100 coins, refill lives, unlock content
+window.updateRewardedStatus = (status) => {
+  if (status !== 'true') return
+  // The user earned a reward.
 }
 ```
 
-In React, attach the callback inside `useEffect` so it survives re-renders without being redefined on every render.
+Sample callback value (string)
 
-```jsx
-import { useEffect, useState } from 'react'
-import despia from 'despia-native'
-
-export default function WatchAdButton() {
-    const [coins, setCoins] = useState(0)
-
-    useEffect(() => {
-        window.updateRewardedStatus = (status) => {
-            if (!navigator.userAgent.toLowerCase().includes('despia')) return
-            if (status === 'true') {
-                setCoins(c => c + 100)
-            }
-        }
-    }, [])
-
-    function watchAd() {
-        if (navigator.userAgent.toLowerCase().includes('despia')) {
-            despia('displayrewardedad://')
-        }
-    }
-
-    return (
-        <button onClick={watchAd}>
-            Watch ad for 100 coins ({coins} total)
-        </button>
-    )
-}
+```json
+"true"
 ```
-
----
 
 ## Prevent abuse with daily limits
 
-Rewarded ads are a target for abuse because each completion is real money to the user. Cap the number of ads any one user can watch per day, both to protect your AdMob account standing (Google flags publishers with abnormal completion ratios) and to keep your reward economy intact.
-
-For low-value rewards (extra lives, bonus hints, cosmetic unlocks), `localStorage` is enough. For higher-value rewards (premium currency, paid features, leaderboard advantages), validate completions on your backend before crediting the account.
-
-```javascript
-const DAILY_LIMIT = 5
-const STORAGE_KEY = 'rewardedAdsToday'
-
-function canWatchAd() {
-    const today = new Date().toISOString().slice(0, 10)
-    const data  = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
-
-    if (data.date !== today) return true
-    return (data.count || 0) < DAILY_LIMIT
-}
-
-function recordAdWatched() {
-    const today = new Date().toISOString().slice(0, 10)
-    const data  = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
-    const next  = data.date === today
-        ? { date: today, count: (data.count || 0) + 1 }
-        : { date: today, count: 1 }
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-}
-
-window.updateRewardedStatus = function (status) {
-    if (!navigator.userAgent.toLowerCase().includes('despia')) return
-
-    if (status === 'true' && canWatchAd()) {
-        recordAdWatched()
-        grantReward()
-    }
-}
-```
-
-<Warning>
-  `localStorage` can be cleared by the user, so it is not a security boundary, only a convenience cap. For any reward worth real money, record completions in a database keyed to the authenticated user account and rate-limit there.
-</Warning>
-
----
+Enforce limits on your server. For valuable rewards, verify the AdMob callback and credit each transaction only once.
 
 ## Testing your integration
 
 Before going to production, swap your real Rewarded Ad Unit ID for a Google test Ad Unit ID in the Despia Editor. Test units always serve a placeholder ad and always trigger the callback with `status === 'true'`, so you can verify both the trigger and the reward path without risking your account standing.
 
-The current Google test Rewarded Ad Unit IDs are `ca-app-pub-3940256099942544/5224354917` for Android and `ca-app-pub-3940256099942544/1712485313` for iOS. Paste these into the Rewarded Ad Unit ID fields, rebuild, and confirm both the test ad displays and your `grantReward()` runs. Swap back to your real Ad Unit IDs before submitting the build to the stores.
+The current Google test Rewarded Ad Unit IDs are `ca-app-pub-3940256099942544/5224354917` for Android and `ca-app-pub-3940256099942544/1712485313` for iOS. Paste these into the Rewarded Ad Unit ID fields, rebuild, and confirm the test ad displays and `window.updateRewardedStatus` receives `'true'`. Swap back to your real Ad Unit IDs before submitting the build to the stores.
 
 <Warning>
   Never serve real ads in development or QA builds. AdMob detects clicks from non-public traffic and can suspend your account for invalid activity. Use the test Ad Unit IDs above for any build you do not intend to ship.

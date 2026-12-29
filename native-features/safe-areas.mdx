@@ -262,39 +262,27 @@ The operating system decides whether to rotate. A completed SDK call only means 
 
 ### Full-screen workout example
 
-This example starts with visible bars. Call `enterWorkout()` from the workout button and `exitWorkout()` on exit, including Back or a route change in a single-page app. Use page full screen with inline video (`playsinline`). A system video player may manage its own orientation.
+Call this when the workout starts. Keep inline video mounted with `playsinline`.
 
 ```javascript
 import despia from 'despia-native'
 
-const wide = window.matchMedia('(orientation: landscape)')
-let inWorkout = false
-let barsHidden = false
+despia('orientation://landscape')
+```
 
-function syncBars() {
-  const hide = inWorkout && wide.matches
-  if (hide === barsHidden) return
-  barsHidden = hide
-  despia(hide ? 'hidebars://on' : 'hidebars://off')
-}
+When the viewport switches to landscape, you can hide the bars with `despia('hidebars://on')`. Restore them with `despia('hidebars://off')` on exit, including Back and route changes.
 
-function enterWorkout() {
-  inWorkout = true
-  despia('orientation://landscape')
-  syncBars()
-}
+For a portrait-only home screen, request portrait on exit.
 
-function exitWorkout() {
-  inWorkout = false
-  syncBars()
-  despia('orientation://portrait')
-}
-
-wide.addEventListener('change', syncBars)
+```javascript
 despia('orientation://portrait')
 ```
 
-Keep the listener for the lifetime of the page or remove it on component cleanup. If a different screen should follow device rotation, call `despia('orientation://auto')` after restoring the bars. A new document starts without the previous orientation request. Reapply your preferred starting orientation when that page loads.
+For a screen that follows device rotation, release the override instead. A new document starts without the previous request.
+
+```javascript
+despia('orientation://auto')
+```
 
 Keep the close button inside the [safe-area insets](#the-canonical-pattern). Test both landscape directions and portrait on each target phone. Check that the video position and workout timer continue and the page does not reload. Keep the responsive layout as a fallback on older builds.
 

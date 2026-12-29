@@ -90,16 +90,13 @@ Use `preciselocation://status` to check access without showing a prompt. Call `p
 ```javascript
 import despia from 'despia-native'
 
-export async function checkPrecision() {
-  const result = await despia('preciselocation://status', ['preciseLocationResult'])
-  return result?.preciseLocationResult ?? null
-}
+despia('preciselocation://status', ['preciseLocationResult'])
+```
 
-// Connect this handler to the "Use precise location" button.
-export async function onPreciseLocationTap() {
-  const result = await despia('preciselocation://request', ['preciseLocationResult'])
-  return result?.preciseLocationResult ?? null
-}
+From a separate tap, request precision.
+
+```javascript
+despia('preciselocation://request', ['preciseLocationResult'])
 ```
 
 Both commands return a snapshot in `window.preciseLocationResult`. For example, a device with approximate access may report the following.
@@ -110,7 +107,7 @@ Both commands return a snapshot in `window.preciseLocationResult`. For example, 
 
 Use `canRequest` to decide whether to offer a request button. On iOS this requires reduced accuracy, an active app and a configured temporary purpose. On Android, this value may remain `true` after a refusal. The OS may suppress a prompt even if `canRequest` is `true`.
 
-Wait for one command to finish before sending the next. If the SDK times out, the helpers return `null`. Keep a manual alternative available and check the installed build and page origin. If a permission dialog was still open, check status again after the user answers.
+Wait for one command to finish before sending the next. Handle a missing result if the SDK times out. Keep a manual alternative available and check the installed build and page origin. If a permission dialog was still open, check status again after the user answers.
 
 | Status | Next step |
 | --- | --- |
@@ -128,44 +125,37 @@ Test on a device by first choosing approximate location, then requesting precisi
 
 Use this for a **Search nearby** button when the app also has a separate feature that needs precise coordinates. A fresh V3 Android build with **Location While Using** and location support enabled can call `preciselocation://approximate`. Check `window.approximateLocationAvailable === true` before offering the action. On older installations where the flag is missing, offer a city search or an app update. The first tap requests only coarse foreground permission. The command asks Google Play services for one [coarse result](https://developers.google.com/android/reference/com/google/android/gms/location/Granularity) even if the user already granted precise access. It never starts tracking.
 
-Call the function directly from a tap on your main HTTPS page while the app is visible. Offer a manual area picker when it returns `null`. Avoid falling back to ordinary web geolocation for this search. Setting `enableHighAccuracy` to `false` does not guarantee an approximate result.
+Send the command directly from a tap on your main HTTPS page while the app is visible. Offer a manual area picker if no approximate result is available. Avoid falling back to ordinary web geolocation for this search. Setting `enableHighAccuracy` to `false` does not guarantee an approximate result.
 
 ```javascript
 import despia from 'despia-native'
 
-let readingArea = false
+if (window.approximateLocationAvailable === true) {
+  despia('preciselocation://approximate', ['approximateLocationResult'])
+}
+```
 
-export async function onSearchNearbyTap() {
-  if (readingArea || window.approximateLocationAvailable !== true) return null
-  readingArea = true
-  try {
-    const result = await despia('preciselocation://approximate', ['approximateLocationResult'])
-    const area = result?.approximateLocationResult
-    return area?.status === 'approximate' ? area : null
-  } finally {
-    readingArea = false
-  }
+Sample `approximateLocationResult`
+
+```json
+{
+  "status": "approximate",
+  "latitude": 25.28,
+  "longitude": 55.3,
+  "accuracy": 1800,
+  "timestamp": 1766481200000
 }
 ```
 
 A successful result includes `latitude`, `longitude`, `accuracy` in meters and `timestamp` in milliseconds since the Unix epoch. A recent estimate may be reused. Check its age and accuracy for your use case. The radius varies. An approximate result still contains personal location information.
 
-If you need the reason for a failure, inspect `result?.approximateLocationResult?.status` inside the function. A declined request returns `denied`. Other possible results are `busy`, `inactive`, `notConfigured` and `unavailable`. Leave manual entry available on older builds, in browsers, on iOS, on devices without a usable location provider or if the SDK times out. Wait for the current request to finish before starting another one.
+If you need the reason for a failure, check `approximateLocationResult.status`. A declined request returns `denied`. Other possible results are `busy`, `inactive`, `notConfigured` and `unavailable`. Leave manual entry available on older builds, in browsers, on iOS, on devices without a usable location provider or if the SDK times out. Wait for the current request to finish before starting another one.
 
 ### Use a separate button for precision
 
 Fill in **Precise Location (Android)** too if the app needs both modes. Keep background tracking off for foreground-only uses. For example, a birdwatcher can search by area, then explicitly choose **Use precise location** when saving a sighting. Use the [permission commands above](#check-or-request-precise-location) for that button. Once the status is `full`, take one fresh reading and check the reported accuracy before saving.
 
-```javascript
-// Call only after a user action and a full permission result.
-export function readSightingPosition(onPosition, onFailure) {
-  navigator.geolocation.getCurrentPosition(onPosition, onFailure, {
-    enableHighAccuracy: true,
-    maximumAge: 0,
-    timeout: 15000
-  })
-}
-```
+For a native reading, use [`location://simple`](#read-a-single-location).
 
 The normal WebView prompt can offer both permission levels on a first request. Android can remember a precise grant across launches. Keep using the approximate command for ordinary searches. Test both buttons on a fresh install, after denying permission and again after granting precise access. Review [Google Play’s location permission requirements](https://support.google.com/googleplay/android-developer/blog/479832550/mandatory-steps-for-location-permission-policy-compliance-by-january-27-2027?hl=en) before publishing.
 
@@ -210,20 +200,13 @@ Enable Background Location if your app needs to keep recording GPS while the use
 Call `location://` to start the native GPS session and `stoplocation://` to end it and retrieve the full session array. While tracking is active, every GPS point is delivered to `window.onLocationChange` in real time and stored locally on the device. When tracking stops, the complete session is returned to your JavaScript for processing. For a one-time position with no session, request a single fix instead, covered below.
 
 ```javascript
-import despia from 'despia-native'
-
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-if (isDespia && !despia.locationTracking) {
-    despia('location://?buffer=10')
-}
+despia('location://?buffer=10')
 ```
 
 To stop tracking and retrieve the session:
 
 ```javascript
-const data = await despia('stoplocation://', ['locationSession'])
-const locations = data.locationSession
+despia('stoplocation://', ['locationSession'])
 ```
 
 ---
@@ -245,41 +228,12 @@ const locations = data.locationSession
 Define `window.onLocationChange` before calling `location://` to receive every GPS point in real time as the user moves. Each call receives a single location object with an `active` flag indicating whether tracking is still running.
 
 ```javascript
-import despia from 'despia-native'
-
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-window.onLocationChange = function (data) {
-    if (!data.active) {
-        // tracking ended, finalize the route or show summary
-        finalizeRoute()
-        return
-    }
-
-    // coordinates, use directly for map rendering
-    drawPointOnMap(data.latitude, data.longitude)
-
-    // speed, convert m/s to min/km pace
-    if (data.speed !== null && data.speed > 0) {
-        const paceMinPerKm = (1000 / data.speed / 60).toFixed(2)
-        updatePaceDisplay(paceMinPerKm + ' min/km')
-    }
-
-    // course, rotate a heading arrow
-    if (data.course !== null) {
-        headingArrow.style.transform = `rotate(${data.course}deg)`
-    }
-
-    // accuracy, skip noisy points
-    if (data.horizontalAccuracy > 10) return
-
-    // battery, show live drain
-    updateBatteryIndicator(data.battery + '%')
+window.onLocationChange = ({ active, latitude, longitude }) => {
+  if (!active) return
+  // Use latitude and longitude for the current point.
 }
 
-if (isDespia && !despia.locationTracking) {
-    despia('location://?buffer=60&movement=100')
-}
+despia('location://?buffer=60&movement=100')
 ```
 
 When the app reopens during an active session, all buffered points are replayed into `window.onLocationChange` in chronological order so your frontend can reconstruct the full route without any additional code. Define the callback before calling `location://`, since any points emitted before it exists are lost.
@@ -291,14 +245,7 @@ When the app reopens during an active session, all buffered points are replayed 
 For a one-time position read with no continuous tracking, request a single fix. The native GPS returns one snapshot and stops, which is ideal for stamping a location onto a form submission, a check-in, or a photo without starting a session.
 
 ```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-if (isDespia) {
-    const data = await despia('location://simple', ['locationSession'])
-    const fix = data?.locationSession?.[0]
-
-    if (fix) console.log(fix.latitude, fix.longitude)
-}
+despia('location://simple', ['locationSession'])
 ```
 
 A single read prompts for While-Using location permission if it has not been granted, never the Always permission that long-range tracking requires. The result is returned as a one-element session array in the same location object shape as a tracking point.
@@ -310,26 +257,10 @@ A single read prompts for While-Using location permission if it has not been gra
 For use cases where each metre counts, combine `movement` with a long `buffer` to get distance-triggered updates as the primary signal and time-based updates as a heartbeat fallback.
 
 ```javascript
-window.onLocationChange = function (data) {
-    if (!data.active) {
-        finalizeRoute()
-        return
-    }
-    drawPointOnMap(data.latitude, data.longitude)
-    updatePace(data.speed)
-}
-
-// fire on every 1 metre moved, with a 60s heartbeat
-if (isDespia) {
-    despia('location://?buffer=60&movement=100')
-}
+despia('location://?buffer=60&movement=100')
 ```
 
 Filter for high-accuracy points using `horizontalAccuracy` before calculating distances. A value below `10` indicates a precise fix. Keep `movement` below `50000` here, since `50000` or higher hands tracking to the coarse long-range mode.
-
-```javascript
-const accurate = locations.filter(loc => loc.horizontalAccuracy < 10)
-```
 
 ---
 
@@ -338,19 +269,7 @@ const accurate = locations.filter(loc => loc.horizontalAccuracy < 10)
 For coarse, long-distance use cases like delivery runs, trip logging, or detecting when a device crosses a region, set `movement` to `50000` (500 metres) or higher. This switches GPS into a low-power long-range mode that fires roughly every 500 metres of travel, keeps recording while the app is backgrounded, and survives the app being force-killed. When iOS relaunches your app to deliver the next point, Despia restores the session and resumes delivery on its own.
 
 ```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-window.onLocationChange = function (data) {
-    if (!data.active) {
-        finalizeRoute()
-        return
-    }
-    sendPositionToServer(data.latitude, data.longitude)
-}
-
-if (isDespia && !despia.locationTracking) {
-    despia('location://?server=https://api.example.com/track&buffer=300&movement=50000')
-}
+despia('location://?server=https://api.example.com/track&buffer=300&movement=50000')
 ```
 
 Long-range mode is driven by distance, not time. It fires on roughly every 500 metres of movement rather than on the `buffer` timer, so you will not receive points at a fixed interval while the device is stationary. The `buffer` value only throttles how often a point is posted once a fix arrives, not how often fixes happen. This mode requests Always location permission, since the OS needs it to wake a terminated app, and it depends on the Background Location addon being enabled in your build.
@@ -368,9 +287,7 @@ For region or border detection, long-range mode does not watch specific boundari
 When `server` is set, each GPS point is POSTed to your endpoint as it is recorded. Server delivery, `window.onLocationChange`, and local session storage all run simultaneously and independently. Loss of network does not affect local storage or frontend callbacks.
 
 ```javascript
-if (isDespia) {
-    despia('location://?server=https://api.example.com/track?user=USER_ID&buffer=30&movement=100')
-}
+despia('location://?server=https://api.example.com/track&buffer=30&movement=10')
 ```
 
 Posts are fire-and-forget. A non-2xx response or a network error is not retried, so the point is dropped from the server stream while still kept in the local session. Make your endpoint idempotent and tolerant of out-of-order points, and sort by `gpsTimestamp` if order matters. The endpoint must be HTTPS. Each POST body matches the location object shape below.
@@ -441,44 +358,7 @@ if (despia.locationTracking) {
 
 ## Calculate distance and analyse movement
 
-Use the Haversine formula to calculate total distance from the session array after stopping.
-
-```javascript
-const data = await despia('stoplocation://', ['locationSession'])
-const locations = data.locationSession
-
-// filter for high-accuracy points only
-const accurate = locations.filter(loc => loc.horizontalAccuracy < 10)
-
-function calculateDistance(lat1, lon1, lat2, lon2) {
-    const R  = 6371000
-    const p1 = lat1 * Math.PI / 180
-    const p2 = lat2 * Math.PI / 180
-    const dp = (lat2 - lat1) * Math.PI / 180
-    const dl = (lon2 - lon1) * Math.PI / 180
-    const a  = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-}
-
-let totalDistance = 0
-for (let i = 1; i < accurate.length; i++) {
-    totalDistance += calculateDistance(
-        accurate[i - 1].latitude, accurate[i - 1].longitude,
-        accurate[i].latitude,     accurate[i].longitude
-    )
-}
-
-console.log(`Total distance: ${(totalDistance / 1000).toFixed(2)} km`)
-
-// check movement
-const isMoving = locations.some(loc => loc.speed !== null && loc.speed > 0.5)
-
-// battery drain
-const drain = locations[0]?.battery - locations[locations.length - 1]?.battery
-console.log(`Battery used: ${drain}%`)
-```
-
----
+Use the ordered points in `locationSession` to calculate distance. Check `horizontalAccuracy` and the age of each point before including it.
 
 ## Background and termination behaviour
 

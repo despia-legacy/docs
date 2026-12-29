@@ -89,13 +89,15 @@ NFC on iOS is a capability that has to be enabled on the App ID itself before th
 NFC has two modes, read and write. Each mode is triggered by its own scheme call, and results flow back through a global event callback on `window`.
 
 ```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
+import despia from 'despia-native'
 
-// to read
-if (isDespia) despia('nfc://read')
+despia('nfc://read')
+```
 
-// to write
-if (isDespia) despia(`nfc://write?value=${encodeURIComponent('hello')}`)
+To write text, encode `value`.
+
+```javascript
+despia('nfc://write?value=' + encodeURIComponent('hello'))
 ```
 
 Each call is one-shot. The runtime enters the requested mode, processes a single tag, then exits. Trigger them independently from your own UI handlers, never both in the same gesture.
@@ -107,23 +109,21 @@ Each call is one-shot. The runtime enters the requested mode, processes a single
 Define `window.onNFCEvent` once at app startup. The runtime invokes it with a single object whenever something happens during an active NFC session, whether a tag is read, a write completes, the user cancels, or anything goes wrong.
 
 ```javascript
-window.onNFCEvent = function (event) {
-    switch (event.type) {
-        case 'read':
-            console.log('tag id:', event.id)
-            console.log('payload:', event.data)
-            break
-        case 'write':
-            console.log('write successful')
-            break
-        case 'dismissed':
-            console.log('user cancelled the scan')
-            break
-        case 'error':
-            console.error('NFC error:', event.error)
-            break
-    }
+window.onNFCEvent = ({ type, id, data, error }) => {
+  if (type === 'error') console.warn(error)
 }
+```
+
+Sample read event
+
+```json
+{ "type": "read", "id": "04a1b2c3d4e5f6", "data": "hello" }
+```
+
+Sample write event
+
+```json
+{ "type": "write" }
 ```
 
 The four event types and their fields:
@@ -150,76 +150,29 @@ A successful read or write does not also emit `dismissed` or `error`, the in-fli
 
 ## Reading NFC tags
 
-Call `nfc://read` to enter read mode. When the user taps a tag, the runtime fires `window.onNFCEvent({ type: 'read', id, data })` with the tag identifier and the NDEF payload.
+Call this from a tap after registering `window.onNFCEvent`. Read `id` and `data` only for a `read` event.
 
 ```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-window.onNFCEvent = function (event) {
-    if (event.type === 'read') {
-        console.log('tag id:', event.id)
-        console.log('payload:', event.data)
-    }
-}
+despia('nfc://read')
 ```
-
-Trigger the read from any UI element:
-
-```html
-<button onclick="despia('nfc://read')">Scan a tag</button>
-```
-
----
 
 ## Writing to NFC tags
 
-Pass the value to write as the `value` query parameter. The runtime enters write mode, the next tag the user taps receives the payload, and `window.onNFCEvent({ type: 'write' })` fires when the write completes.
+Encode `value` once to preserve characters such as `?`, `&` and `=`. Wait for the `write` event before confirming success.
 
 ```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-window.onNFCEvent = function (event) {
-    if (event.type === 'write') {
-        console.log('write successful')
-    }
-}
-
-const value = 'https://example.com'
-if (isDespia) despia(`nfc://write?value=${encodeURIComponent(value)}`)
+despia('nfc://write?value=' + encodeURIComponent('https://example.com'))
 ```
-
-Always wrap the value in `encodeURIComponent`. Without it, URLs with `?`, `&`, or `=` inside the payload will break the scheme parse on the native side.
-
-Trigger the write from any UI element:
-
-```html
-<button onclick="despia(`nfc://write?value=${encodeURIComponent('https://example.com')}`)">Write URL to tag</button>
-```
-
----
 
 ## Handling cancellation and failure
 
-The runtime distinguishes between the user closing the NFC sheet and an actual failure. A `dismissed` event fires when the user backs out before a tag is scanned, and is not an error condition. An `error` event fires for everything else, including malformed tags, tags that are not NDEF formatted, write failures, and session timeouts.
+When the user closes the sheet, reset the interface. For an `error` event, use `error` to diagnose the failure without displaying raw platform messages.
 
-```javascript
-window.onNFCEvent = function (event) {
-    if (event.type === 'dismissed') {
-        // user closed the sheet, reset UI without surfacing a failure
-        resetScanButton()
-        return
-    }
+Sample cancellation
 
-    if (event.type === 'error') {
-        // surface a retry prompt, log the underlying message
-        showToast(`NFC failed: ${event.error}`)
-    }
-}
+```json
+{"type":"dismissed"}
 ```
-
-The `error` message is a passthrough of the underlying platform error string, suitable for logging or developer-facing diagnostics. For end-user messaging, map the type to your own copy rather than displaying the raw string.
-
----
 
 ## Writing a vCard
 
@@ -234,7 +187,7 @@ const contact = {
 
 const vcard = `VCARD_FN:${contact.name}_Title:${contact.title}_TEL;TYPE=CELL:${contact.phone}`
 
-if (isDespia) despia(`nfc://write?value=${encodeURIComponent(vcard)}`)
+despia(`nfc://write?value=${encodeURIComponent(vcard)}`)
 ```
 
 Any standard vCard property works (`FN`, `ORG`, `EMAIL`, `URL`, `ADR`, `TEL`, and the rest). When another phone reads the tag, the OS recognises the vCard and offers to save the contact natively.

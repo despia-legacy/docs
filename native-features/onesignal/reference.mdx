@@ -79,31 +79,32 @@ Want to send a push notification to a specific account? Give OneSignal the same 
 ```javascript
 import despia from 'despia-native'
 
-if (despia.oneSignalIdentityAvailable === true) {
-    window.oneSignalEvent = async (event) => {
-        if (event.type === 'jwtInvalidated') {
-            const { jwt } = await fetchOneSignalCredentials()
-            const params = new URLSearchParams({ jwt, session_id: event.session_id })
-            despia(`onesignal://updatejwt?${params}`)
-        } else if (event.status === 'failed') {
-            console.warn('OneSignal command failed:', event.code)
-        }
-    }
-
-    // Replace this function with a call to your backend endpoint.
-    const { externalId, jwt } = await fetchOneSignalCredentials()
-    const params = new URLSearchParams({ user_id: externalId, jwt })
-    despia(`onesignal://login?${params}`)
+window.oneSignalEvent = ({ type, status, session_id }) => {
+  console.log(type, status)
 }
 
-function signOutOfOneSignal() {
-    if (despia.oneSignalIdentityAvailable === true) {
-        despia('onesignal://logout')
-    }
+if (despia.oneSignalIdentityAvailable === true) {
+  despia('onesignal://login?' + new URLSearchParams({ user_id: externalId, jwt }))
 }
 ```
 
-Use the same backend endpoint when OneSignal asks for a fresh token. Pass the `session_id` from that callback so the token goes to the right login. When the user signs out, call `signOutOfOneSignal()` and wait for the logout callback before leaving the page.
+Sample callback fields
+
+```json
+{ "type": "login", "status": "submitted" }
+```
+
+On `jwtInvalidated`, get a fresh `jwt` from your backend and pass the callback’s `session_id`. Send the command only on builds with identity support.
+
+```javascript
+despia('onesignal://updatejwt?' + new URLSearchParams({ jwt, session_id }))
+```
+
+On sign-out, wait for the logout callback before leaving the page.
+
+```javascript
+despia('onesignal://logout')
+```
 
 | Callback `type` | `status` | What it means |
 | --- | --- | --- |
@@ -132,12 +133,13 @@ The callback also includes `external_id`, `session_id`, `request_id` and `code`.
 Use this read-only check before offering reminders. It does not request permission, open Settings or register a subscription. **Automatic Prompt** is a separate build setting.
 
 ```javascript
-import despia from 'despia-native'
+despia('checkNativePushPermissions://', ['nativePushStatus'])
+```
 
-const { nativePushStatus } = await despia(
-  'checkNativePushPermissions://',
-  ['nativePushStatus']
-)
+Sample SDK result
+
+```json
+{"nativePushStatus": "authorized"}
 ```
 
 | Result | Platform | What to show |
@@ -156,10 +158,13 @@ Recheck after the user returns from Settings. Permission alone does not guarante
 **Older installed builds** only return `nativePushEnabled`. Install a V3 build made after the 26 December 2026 update before requesting `nativePushStatus`. For mixed versions, keep the original check until you can select the newer code path. A false result alone cannot tell you whether to send someone to Settings.
 
 ```javascript
-const { nativePushEnabled } = await despia(
-  'checkNativePushPermissions://',
-  ['nativePushEnabled']
-)
+despia('checkNativePushPermissions://', ['nativePushEnabled'])
+```
+
+Sample SDK result
+
+```json
+{"nativePushEnabled": true}
 ```
 
 ---
@@ -168,54 +173,46 @@ const { nativePushEnabled } = await despia(
 
 Send notifications from your backend using OneSignal's REST API. Use `include_external_user_ids` to target specific users by the external ID used to sign the user in.
 
-```javascript
-// POST /api/notifications/send
-async function sendPushNotification(userId, title, message, data = {}) {
-    const response = await fetch('https://onesignal.com/api/v1/notifications', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Basic ${process.env.ONESIGNAL_REST_API_KEY}`,
-        },
-        body: JSON.stringify({
-            app_id:                    process.env.ONESIGNAL_APP_ID,
-            include_external_user_ids: [userId],
-            headings:                  { en: title },
-            contents:                  { en: message },
-        }),
-    })
-    return response.json()
+Send this JSON from your server through the [OneSignal API](https://documentation.onesignal.com/reference/push-notification). Keep the REST API key on your server.
+
+```json
+{
+  "app_id": "YOUR_ONESIGNAL_APP_ID",
+  "include_external_user_ids": [
+    "user_123"
+  ],
+  "headings": {
+    "en": "Title"
+  },
+  "contents": {
+    "en": "Message body"
+  }
 }
 ```
 
 ### Send to multiple users
 
-```javascript
-await sendPushNotification(
-    ['user_123', 'user_456', 'user_789'],
-    'New message',
-    'You have a new message waiting'
-)
+Use this field in the same request.
 
-// change include_external_user_ids to an array of user IDs
+```json
+{ "include_external_user_ids": ["user_123", "user_456", "user_789"] }
 ```
 
 ### Send to all users
 
-```javascript
-const response = await fetch('https://onesignal.com/api/v1/notifications', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Basic ${process.env.ONESIGNAL_REST_API_KEY}`,
-    },
-    body: JSON.stringify({
-        app_id:            process.env.ONESIGNAL_APP_ID,
-        included_segments: ['All'],
-        headings:          { en: 'Title' },
-        contents:          { en: 'Message to all users' },
-    }),
-})
+```json
+{
+  "app_id": "YOUR_ONESIGNAL_APP_ID",
+  "included_segments": [
+    "All"
+  ],
+  "headings": {
+    "en": "Title"
+  },
+  "contents": {
+    "en": "Message body"
+  }
+}
 ```
 
 ---
@@ -248,27 +245,39 @@ Opening your app resets its badge to zero. Notifications already delivered stay 
 
 **Replace instead of stack.** Give related notifications the same `collapse_id`. Each new one replaces the previous one, so only the latest is shown, for example a live score or an order status.
 
-```javascript
-body: JSON.stringify({
-    app_id:                    process.env.ONESIGNAL_APP_ID,
-    include_external_user_ids: [userId],
-    headings:                  { en: 'Order #4567' },
-    contents:                  { en: 'Out for delivery' },
-    collapse_id:               'order-4567',
-})
+```json
+{
+  "app_id": "YOUR_ONESIGNAL_APP_ID",
+  "include_external_user_ids": [
+    "user_123"
+  ],
+  "headings": {
+    "en": "Order #4567"
+  },
+  "contents": {
+    "en": "Out for delivery"
+  },
+  "collapse_id": "order-4567"
+}
 ```
 
 **Group into one stack.** Give related notifications the same `thread_id` (iOS) and `android_group` (Android). They stay separate but show as one group the user can expand or clear with one swipe, for example all messages in a chat.
 
-```javascript
-body: JSON.stringify({
-    app_id:                    process.env.ONESIGNAL_APP_ID,
-    include_external_user_ids: [userId],
-    headings:                  { en: 'Sarah' },
-    contents:                  { en: 'See you at 7?' },
-    thread_id:                 'chat-982',
-    android_group:             'chat-982',
-})
+```json
+{
+  "app_id": "YOUR_ONESIGNAL_APP_ID",
+  "include_external_user_ids": [
+    "user_123"
+  ],
+  "headings": {
+    "en": "Sarah"
+  },
+  "contents": {
+    "en": "See you at 7?"
+  },
+  "thread_id": "chat-982",
+  "android_group": "chat-982"
+}
 ```
 
 ---
@@ -285,16 +294,22 @@ The `data` object supports three fields for routing and state delivery. All are 
 
 ### Sending a path from your backend
 
-```javascript
-body: JSON.stringify({
-    app_id:                    process.env.ONESIGNAL_APP_ID,
-    include_external_user_ids: [userId],
-    headings:                  { en: 'Your order shipped' },
-    contents:                  { en: 'Tap to track it' },
-    data: {
-        path: '/account/orders/4567?tab=tracking#timeline',
-    },
-})
+```json
+{
+  "app_id": "YOUR_ONESIGNAL_APP_ID",
+  "include_external_user_ids": [
+    "user_123"
+  ],
+  "headings": {
+    "en": "Your order shipped"
+  },
+  "contents": {
+    "en": "Tap to track it"
+  },
+  "data": {
+    "path": "/account/orders/4567?tab=tracking#timeline"
+  }
+}
 ```
 
 Despia applies the path via the History API on notification tap. Most SPA routers react to the `popstate` event and navigate automatically, no additional code required on the web side.
@@ -304,34 +319,22 @@ Despia applies the path via the History API on notification tap. Most SPA router
 If your router does not react to a synthetic `popstate`, or you need to act on `metadata`, define `window.onNotificationEvent` at the top of your entry bundle. The host app calls it on every notification tap after applying the URL change.
 
 ```javascript
-// Only needed if your router ignores popstate, or you use metadata
-window.onNotificationEvent = function (payload) {
-    // payload.type === "open"
-    // payload.path?     -> "/account/orders/4567?tab=tracking#timeline"
-    // payload.url?      -> present only if data.url was sent
-    // payload.metadata? -> object (REST API) or string (dashboard) or absent
-
-    if (payload.path) {
-        router.navigate(payload.path)
-    }
-    if (payload.metadata) {
-        const meta = typeof payload.metadata === 'string'
-            ? JSON.parse(payload.metadata)
-            : payload.metadata
-        restoreState(meta)
-    }
+window.onNotificationEvent = ({ type, path, metadata }) => {
+  if (type !== 'open') return
+  // Check the path against your app’s routes before navigating.
 }
 ```
 
-Payload shape:
+Sample callback fields
 
-```jsonc
-{
-    "type":     "open",         // always "open" for a click
-    "path":     "/...",         // only if data.path was sent
-    "url":      "https://...",  // only if data.url was sent
-    "metadata": { ... }         // only if data.metadata was sent
-}
+```json
+{ "type": "open", "path": "/orders/42" }
+```
+
+The callback includes `path`, `url` or `metadata` when supplied in the notification. Example with metadata
+
+```json
+{"type":"open","path":"/orders/42","metadata":{"orderId":"42"}}
 ```
 
 <Info>
@@ -366,22 +369,20 @@ When submitting the request, you need to enable the entitlement on two bundle ID
 
 Once Apple approves the request, enable critical alerts in **Despia \> App \> Integrations \> OneSignal \> Critical Alerts** and rebuild a new version in Despia. After the rebuild, set `ios_critical_alert` to `1` in your payload.
 
-```javascript
-// Backend: send a critical alert on iOS
-const response = await fetch('https://onesignal.com/api/v1/notifications', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Basic ${process.env.ONESIGNAL_REST_API_KEY}`,
-    },
-    body: JSON.stringify({
-        app_id:                    process.env.ONESIGNAL_APP_ID,
-        include_external_user_ids: [userId],
-        headings:                  { en: 'Urgent alert' },
-        contents:                  { en: 'Message body' },
-        ios_critical_alert:        1,
-    }),
-})
+```json
+{
+  "app_id": "YOUR_ONESIGNAL_APP_ID",
+  "include_external_user_ids": [
+    "user_123"
+  ],
+  "headings": {
+    "en": "Urgent alert"
+  },
+  "contents": {
+    "en": "Message body"
+  },
+  "ios_critical_alert": 1
+}
 ```
 
 ### Android
@@ -390,47 +391,43 @@ No dashboard configuration or rebuild is required. Set `priority` to `10` and `a
 
 To get your channel ID, go to **OneSignal \> Settings \> Messaging \> Android Categories** and create a new category with importance set to **Urgent**. OneSignal will generate a channel ID for that category, copy it and use it as `android_channel_id` in your payload.
 
-```javascript
-// Backend: send a critical alert on Android
-const response = await fetch('https://onesignal.com/api/v1/notifications', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Basic ${process.env.ONESIGNAL_REST_API_KEY}`,
-    },
-    body: JSON.stringify({
-        app_id:                    process.env.ONESIGNAL_APP_ID,
-        include_external_user_ids: [userId],
-        headings:                  { en: 'Urgent alert' },
-        contents:                  { en: 'Message body' },
-        priority:                  10,
-        android_channel_id:        'YOUR_CHANNEL_ID', // from OneSignal > Settings > Messaging > Android Categories
-    }),
-})
+```json
+{
+  "app_id": "YOUR_ONESIGNAL_APP_ID",
+  "include_external_user_ids": [
+    "user_123"
+  ],
+  "headings": {
+    "en": "Urgent alert"
+  },
+  "contents": {
+    "en": "Message body"
+  },
+  "priority": 10,
+  "android_channel_id": "YOUR_CHANNEL_ID"
+}
 ```
 
 ### Both platforms
 
 To send a single critical alert that works on both Android and iOS, combine the fields in one payload.
 
-```javascript
-// Backend: send a critical alert on Android and iOS
-const response = await fetch('https://onesignal.com/api/v1/notifications', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Basic ${process.env.ONESIGNAL_REST_API_KEY}`,
-    },
-    body: JSON.stringify({
-        app_id:                    process.env.ONESIGNAL_APP_ID,
-        include_external_user_ids: [userId],
-        headings:                  { en: 'Urgent alert' },
-        contents:                  { en: 'Message body' },
-        priority:                  10,
-        android_channel_id:        'YOUR_CHANNEL_ID',
-        ios_critical_alert:        1,
-    }),
-})
+```json
+{
+  "app_id": "YOUR_ONESIGNAL_APP_ID",
+  "include_external_user_ids": [
+    "user_123"
+  ],
+  "headings": {
+    "en": "Urgent alert"
+  },
+  "contents": {
+    "en": "Message body"
+  },
+  "priority": 10,
+  "android_channel_id": "YOUR_CHANNEL_ID",
+  "ios_critical_alert": 1
+}
 ```
 
 ---
@@ -439,23 +436,16 @@ const response = await fetch('https://onesignal.com/api/v1/notifications', {
 
 Beyond `include_external_user_ids`, OneSignal supports segments based on user behaviour. Set tags on users to create custom segments.
 
-```javascript
-// Backend: add a tag to a user
-await fetch(`https://onesignal.com/api/v1/apps/${appId}/users/${externalUserId}`, {
-    method: 'PUT',
-    headers: { 'Authorization': `Basic ${restApiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tags: { plan: 'premium', last_purchase: '2026-01-01' } }),
-})
+Example tag data for a server-side user update
+
+```json
+{"tags":{"plan":"premium","last_purchase":"2026-01-01"}}
 ```
 
-```javascript
-// Send to all users with plan=premium tag
-body: JSON.stringify({
-    app_id:   process.env.ONESIGNAL_APP_ID,
-    filters:  [{ field: 'tag', key: 'plan', relation: '=', value: 'premium' }],
-    headings: { en: 'Premium member offer' },
-    contents: { en: 'Exclusive deal just for you' },
-})
+Example notification filter
+
+```json
+{"filters":[{"field":"tag","key":"plan","relation":"=","value":"premium"}]}
 ```
 
 ---

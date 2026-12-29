@@ -79,27 +79,25 @@ Install the SDK and call your first native capability.
     </Tabs>
   </Tab>
   <Tab title="Behind the Scenes">
-    The `despia-native` SDK exposes a single async function. Calling it sets `window.despia` to the scheme string, which the runtime maps to `window.location.href`. On iOS, the navigation is intercepted in `WebViewController.swift` via `decidePolicyFor navigationAction`. On Android, it is intercepted in `MainActivity.java` via `shouldOverrideUrlLoading`. Results are written back to the WebView context as named window variables.
+    Pass the scheme as the first argument. When a command returns named fields, list them in the second argument. The promise resolves to an object containing those fields.
 
     ```javascript
-    // despia('get-uuid://', ['uuid'])
-    // 1. window.despia = 'get-uuid://'        set by SDK
-    // 2. window.location.href = 'get-uuid://' intercepted by native layer
-    // 3. window.uuid = '<device-uuid>'        written back to WebView
-    const device = await despia('get-uuid://', ['uuid']);
-    console.log(device.uuid);
+    despia('get-uuid://', ['uuid'])
     ```
 
-    The SDK handles TypeScript definitions, command queuing, promise-based variable watching with a 30-second timeout, and error handling.
+    Sample SDK result
+
+    ```json
+    { "uuid": "12345678-1234-4567-8901-123456789012" }
+    ```
+
   </Tab>
 </Tabs>
 
 ```javascript
 import despia from 'despia-native';
 
-despia('successhaptic://');                                  // haptic feedback
-const device = await despia('get-uuid://', ['uuid']);        // native device ID
-console.log(device.uuid);
+despia('successhaptic://')
 ```
 
 That is it. No initialization. No setup. Open your app in the Despia runtime and it works.
@@ -165,15 +163,26 @@ Despia exposes native device features through a single JavaScript function. Each
 Encrypted key-value storage backed by iCloud KV Storage on iOS and Android App Backup on Android. Persists across uninstall and reinstall. Biometric authentication is configured per key.
 
 ```javascript
-await despia('setvault://?key=userId&value=user123&locked=false')
-const data = await despia('readvault://?key=userId', ['userId'])
+despia('setvault://?key=userId&value=user123&locked=false')
+```
+
+Read the saved value by name.
+
+```javascript
+despia('readvault://?key=userId', ['userId'])
+```
+
+Sample SDK result
+
+```json
+{"userId":"user123"}
 ```
 
 Setting `locked=true` requires Face ID or Touch ID before the value is returned.
 
 ```javascript
-await despia('setvault://?key=sessionToken&value=abc123&locked=true')
-const token = await despia('readvault://?key=sessionToken', ['sessionToken'])
+despia('setvault://?key=sessionToken&value=abc123&locked=true')
+despia('readvault://?key=sessionToken', ['sessionToken'])
 ```
 
 ### GPS location
@@ -181,21 +190,18 @@ const token = await despia('readvault://?key=sessionToken', ['sessionToken'])
 Real-time location tracking with configurable intervals, distance thresholds, live frontend callbacks, and optional server delivery. Background tracking is supported on both platforms including Samsung, Huawei, Xiaomi, and OnePlus.
 
 ```javascript
-window.onLocationChange = function(data) {
-    if (!data.active) { finalizeRoute(); return }
-    drawPointOnMap(data.latitude, data.longitude)
-    if (data.speed > 0) {
-        updatePaceDisplay((1000 / data.speed / 60).toFixed(2) + ' min/km')
-    }
-    if (data.horizontalAccuracy > 10) return
+window.onLocationChange = ({ active, latitude, longitude }) => {
+  if (!active) return
+  // Use latitude and longitude for the current point.
 }
 
 despia('location://?buffer=60&movement=100')
 ```
 
+To stop tracking and read the points, request `locationSession`.
+
 ```javascript
-const data      = await despia('stoplocation://', ['locationSession'])
-const drain     = data.locationSession[0]?.battery - data.locationSession.at(-1)?.battery
+despia('stoplocation://', ['locationSession'])
 ```
 
 [GPS location reference](https://setup.despia.com/native-features/gps-location)
@@ -228,8 +234,8 @@ despia('statusbarcolor://{255, 255, 255}');
 Read the app version, build number, and a persistent device UUID that survives reinstalls.
 
 ```javascript
-const appInfo  = await despia('getappversion://', ['versionNumber', 'bundleNumber']);
-const deviceId = await despia('get-uuid://', ['uuid']);
+despia('getappversion://', ['versionNumber', 'bundleNumber']);
+despia('get-uuid://', ['uuid']);
 ```
 
 ### Contacts and clipboard
@@ -237,7 +243,7 @@ const deviceId = await despia('get-uuid://', ['uuid']);
 Let users add someone from their phone's contacts with the [Contacts API](/native-features/contact-access#read-contact-records). To read the clipboard, use:
 
 ```javascript
-const clipboard = await despia('getclipboard://', ['clipboarddata']);
+despia('getclipboard://', ['clipboarddata']);
 ```
 
 ### Media and sharing
@@ -288,14 +294,18 @@ if (isDespia) {
 ```
 
 ```javascript
-async function checkEntitlements() {
-    const data   = await despia('getpurchasehistory://', ['restoredData'])
-    const active = (data.restoredData ?? []).filter(p => p.isActive)
-    if (active.some(p => p.entitlementId === 'premium')) unlockPremium()
+window.onRevenueCatCustomer = ({ ok, entitlements }) => {
+  if (!ok) return
+  const active = entitlements.active
 }
 
-checkEntitlements()
-window.onRevenueCatPurchase = checkEntitlements
+despia('revenuecat://customer')
+```
+
+Sample customer fields
+
+```json
+{"ok":true,"entitlements":{"active":["premium"]}}
 ```
 
 For subscription switching, use the store's native flow. [iOS subscription groups](/payments/revenuecat/reference#change-a-subscription-on-ios) · [Android deferred changes in staging](/payments/revenuecat/reference#schedule-an-android-subscription-change)
@@ -339,11 +349,11 @@ despia(`localcdn://write?url=${remoteUrl}&filename=videos/course.mp4&index=cours
 ```
 
 ```javascript
-const data = await despia(
+despia(
     `localcdn://read?index=${encodeURIComponent(JSON.stringify(['course_ep1']))}`,
     ['cdnItems']
 )
-videoElement.src = data.cdnItems[0].local_cdn
+
 ```
 
 |  | Capacitor | Despia Local CDN |
@@ -406,8 +416,8 @@ The bridge pattern is consistent across both platforms. Intercept a new scheme i
     ```javascript
     import despia from 'despia-native';
     
-    const data = await despia('mycustom://', ['myResult'])
-    console.log(data.myResult)
+    despia('mycustom://', ['myResult'])
+
     ```
   </Step>
 </Steps>

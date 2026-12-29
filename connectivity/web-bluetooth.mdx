@@ -28,41 +28,22 @@ In new V3 builds, the Bluetooth picker shows your app name first and the request
 
 This example needs a peripheral advertising the standard Battery Service. Call `requestDevice()` directly from a tap. Select a device in the native picker and grant the phone's permission when asked.
 
-```html
-<button id="battery">Read battery</button>
-<output id="level"></output>
-<script>
-  const button = document.querySelector('#battery')
-  const level = document.querySelector('#level')
-
-  button.onclick = async () => {
-    if (!navigator.bluetooth) {
-      level.textContent = 'Bluetooth is unavailable in this build.'
-      return
-    }
-
-    button.disabled = true
-    let device
-    try {
-      device = await navigator.bluetooth.requestDevice({
-        filters: [{ services: ['battery_service'] }]
-      })
-      const server = await device.gatt.connect()
-      const service = await server.getPrimaryService('battery_service')
-      const battery = await service.getCharacteristic('battery_level')
-      const value = await battery.readValue()
-      level.textContent = value.getUint8(0) + '%'
-    } catch (error) {
-      level.textContent = error.name === 'NotFoundError'
-        ? 'No matching device or battery attribute was selected.'
-        : error.message
-    } finally {
-      device?.gatt.disconnect()
-      button.disabled = false
-    }
-  }
-</script>
+```javascript
+const device = await navigator.bluetooth.requestDevice({
+  filters: [{ services: ['battery_service'] }]
+})
+try {
+  const server = await device.gatt.connect()
+  const service = await server.getPrimaryService('battery_service')
+  const battery = await service.getCharacteristic('battery_level')
+  const value = await battery.readValue()
+  const percent = value.getUint8(0)
+} finally {
+  device.gatt.disconnect()
+}
 ```
+
+`readValue()` returns a `DataView`. For the Battery Level characteristic, the first byte is the percentage.
 
 For another accessory, use its service and characteristic UUIDs. Pass short UUIDs as numbers such as `0x180f`, or use full UUID strings. Include every service you need in `filters[].services` or `optionalServices`. When filtering by name alone, use `optionalServices` to grant access to the service.
 
@@ -70,35 +51,30 @@ For another accessory, use its service and characteristic UUIDs. Pass short UUID
 
 Use the selected device's protocol to prepare the bytes. Check the characteristic's properties, respect the device's packet limit and await each write before sending another.
 
-```js
-async function sendPacket(characteristic, bytes) {
-  if (characteristic.properties.write) {
-    await characteristic.writeValueWithResponse(bytes)
-  } else if (characteristic.properties.writeWithoutResponse) {
-    await characteristic.writeValueWithoutResponse(bytes)
-  } else {
-    throw new Error('Choose a writable characteristic.')
-  }
+```javascript
+if (characteristic.properties.write) {
+  await characteristic.writeValueWithResponse(bytes)
+} else if (characteristic.properties.writeWithoutResponse) {
+  await characteristic.writeValueWithoutResponse(bytes)
 }
 ```
 
 A write without response confirms local submission. Check the accessory's status or physical output before retrying a job.
 
-```js
-async function subscribe(characteristic, onValue) {
-  const changed = event => onValue(event.target.value)
-  characteristic.addEventListener('characteristicvaluechanged', changed)
-  try {
-    await characteristic.startNotifications()
-  } catch (error) {
-    characteristic.removeEventListener('characteristicvaluechanged', changed)
-    throw error
-  }
-  return async () => {
-    characteristic.removeEventListener('characteristicvaluechanged', changed)
-    await characteristic.stopNotifications()
-  }
+```javascript
+const changed = (event) => {
+  const value = event.target.value
 }
+
+characteristic.addEventListener('characteristicvaluechanged', changed)
+await characteristic.startNotifications()
+```
+
+When finished, remove the same listener and stop notifications.
+
+```javascript
+characteristic.removeEventListener('characteristicvaluechanged', changed)
+await characteristic.stopNotifications()
 ```
 
 ## Check a printer connection

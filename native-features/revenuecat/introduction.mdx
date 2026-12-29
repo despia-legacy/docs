@@ -107,7 +107,7 @@ Configure RevenueCat, then connect it to Despia. The steps go in order, each one
 
 ## Load prices and customer access
 
-Install your callbacks before sending a command. This example requests the catalog first, then requests the current customer's entitlements after the catalog arrives, so the two bridge navigations do not replace each other.
+Register the catalog callback before requesting prices. Request customer access separately when the catalog has loaded.
 
 ```javascript
 import despia from 'despia-native'
@@ -120,19 +120,24 @@ window.onRevenueCatProducts = (catalog) => {
   for (const product of catalog.products) {
     console.log(product.id, product.title, product.priceString, product.period)
   }
-  despia('revenuecat://customer')
 }
 
+despia('revenuecat://products')
+```
+
+Read the customer’s active entitlements.
+
+```javascript
 window.onRevenueCatCustomer = (customer) => {
   if (!customer.ok) {
     console.error(customer.code, customer.error)
     return
   }
   const hasPremium = customer.entitlements.active.includes('premium')
-  console.log({ hasPremium, subscription: customer.details?.premium })
+  // Use hasPremium to update access.
 }
 
-despia('revenuecat://products')
+despia('revenuecat://customer')
 ```
 
 Replace `premium` with an entitlement ID configured in your RevenueCat project. Display the returned `priceString`; never hardcode the price or currency. Read the [catalog and offering fields](/native-features/revenuecat/reference#load-products-and-purchase-prices) before advertising trials or monthly-equivalent pricing.
@@ -170,14 +175,37 @@ window.onRevenueCatResult = (outcome) => {
   despia('revenuecat://customer')
 }
 
-// Choose one action in response to a button tap.
-function buyProduct(productId) {
-  despia(`revenuecat://purchase?product=${encodeURIComponent(productId)}`)
-}
+```
 
-function openPaywall() {
-  despia('revenuecat://launchPaywall')
+From the purchase button, send the selected product ID.
+
+```javascript
+despia('revenuecat://purchase?product=' + encodeURIComponent(productId))
+```
+
+Sample `onRevenueCatResult` payload
+
+```json
+{
+  "ok": true,
+  "cancelled": false,
+  "restored": false,
+  "source": "purchase",
+  "product": "premium_monthly",
+  "transaction": "2000000012345",
+  "entitlements": ["premium"],
+  "user": "user_42",
+  "platform": "ios",
+  "runtime": 3,
+  "error": null,
+  "code": null
 }
+```
+
+To open the paywall instead, use a separate action.
+
+```javascript
+despia('revenuecat://launchPaywall')
 ```
 
 Pass a product ID returned by the native catalog, including the Android base plan suffix for subscriptions. A successful consumable purchase can have no entitlement. Verify and fulfill consumables on your backend instead of treating an empty entitlement array as a failed transaction.

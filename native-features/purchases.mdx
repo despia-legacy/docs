@@ -7,7 +7,7 @@ hidden: true
 
 Building a custom purchase flow without RevenueCat? Use the [In-App Purchase API](/payments/in-app-purchase) for one catalog and one event handler across iOS and Android.
 
-For the current RevenueCat bridge, including localized product prices, identity, unified purchase results, Apple offer codes, and Customer Center, use the [RevenueCat setup guide](/native-features/revenuecat/introduction) and [reference](/native-features/revenuecat/reference). The examples below retain the older purchase-history integration. For a user-initiated restore, open `revenuecat://center`; reading `getpurchasehistory://` alone does not perform that restore flow.
+For the current RevenueCat bridge, including localized product prices, identity, unified purchase results, Apple offer codes, and Customer Center, use the [RevenueCat setup guide](/payments/revenuecat/introduction) and [reference](/native-features/revenuecat/reference). The examples below retain the older purchase-history integration. For a user-initiated restore, open `revenuecat://center`; reading `getpurchasehistory://` alone does not perform that restore flow.
 
 ## Change an existing subscription
 
@@ -18,110 +18,7 @@ For the current RevenueCat bridge, including localized product prices, identity,
 
 Use the existing purchase flow for a subscriber's first purchase. After a plan switch, use the current RevenueCat entitlements to set access. [See the platform check and Change plan example](/payments/revenuecat/reference#route-a-change-plan-button-by-platform).
 
-<Card icon="sparkles" title="AI Prompt">
-  Add native in-app purchase functionality to my app using the Despia SDK from: https://www.npmjs.com/package/despia-native
-
-  First, install the package: `npm install despia-native`
-
-  Then import it: `import despia from 'despia-native'`
-
-  Create a payment system that uses RevenueCat URLs like: `despia("revenuecat://purchase?external_id={USER_ID}&product={PRODUCT_ID}")` to handle purchases through Apple App Store and Google Play billing.
-
-  Detect the platform using the Despia user agent and use the correct product identifier for each store. If not running in Despia (i.e. the user is on your web app), fall back to a RevenueCat Web Purchase Link:
-
-  ```javascript
-  const isDespia = navigator.userAgent.toLowerCase().includes('despia');
-  const isDespiaIOS = isDespia && (
-    navigator.userAgent.toLowerCase().includes('iphone') ||
-    navigator.userAgent.toLowerCase().includes('ipad')
-  );
-  const isDespiaAndroid = isDespia &&
-    navigator.userAgent.toLowerCase().includes('android');
-  ```
-
-  Use platform-specific product IDs. On Android, use the catalog product ID in the form `subscriptionId:basePlanId`:
-
-  - iOS: `monthly_premium_ios`
-  - Android: `premium:monthly_premium_android` (subscription ID `premium` + `:` + base plan ID)
-
-  For the web fallback, redirect to a RevenueCat Web Purchase Link with the user's ID appended:
-
-  ```javascript
-  if (isDespiaIOS) {
-    despia(`revenuecat://purchase?external_id=${userId}&product=monthly_premium_ios`);
-  } else if (isDespiaAndroid) {
-    despia(`revenuecat://purchase?external_id=${userId}&product=premium:monthly_premium_android`);
-  } else {
-    // Web - redirect to RevenueCat Web Purchase Link
-    window.location.href = `https://pay.rev.cat/<your_token>/${encodeURIComponent(userId)}`;
-  }
-  ```
-
-  <Danger>
-    Always append the user's ID to the RevenueCat Web Purchase Link URL. This links the web payment directly to their account - so if they later open your mobile app, the purchase and entitlements are already there waiting for them.
-  </Danger>
-
-  In RevenueCat, create a single entitlement (e.g. `"premium"`) and link both the iOS and Android products to it. This means `entitlementId` will be `"premium"` for all platforms - check with `p.entitlementId === "premium"`. For one-time purchases, match the exact `entitlementId` (e.g. `"no_ads"`).
-
-  <Note>
-    The Despia Native Runtime will call the global function `onRevenueCatPurchase()` when an in-app purchase or subscription is successfully made on the client side. This should not grant access immediately on its own - but it is the right moment to either poll your backend until the RevenueCat webhook confirms the purchase, or run a client-side entitlement check via `getpurchasehistory://` to update client-side entitlement UI. You should also call `getpurchasehistory://` proactively on app load, page navigation, and before gating any premium feature. Store and RevenueCat state may be cached; this is not a guarantee of a fresh network verification. Authenticate and verify protected backend access separately.
-  </Note>
-
-  <Danger>
-    **This feature requires native capabilities which will be fully provided by the "despia-native" npm package, no additional native libraries are needed!**
-  </Danger>
-
-  Payment confirmation will happen via RevenueCat's Webhooks, so make sure to include or instruct me to set up the correct backend structure.
-
-  **You can find the documentation about this here:** [**https://www.revenuecat.com/docs/integrations/webhooks**](https://www.revenuecat.com/docs/integrations/webhooks)
-
-  - Read and follow all best practices for Webhook events here: [**https://www.revenuecat.com/docs/integrations/webhooks/event-types-and-fields**](https://www.revenuecat.com/docs/integrations/webhooks/event-types-and-fields)
-  - Check out the sample Webhook event schemas here: [**https://www.revenuecat.com/docs/integrations/webhooks/sample-events**](https://www.revenuecat.com/docs/integrations/webhooks/sample-events)
-
-  Once the payment is confirmed on the backend, the backend should send a webhook to the frontend to let it know that this user's in-app purchase session was completed.
-
-  Also add a **Restore Purchases** button that calls `despia("revenuecat://center")`. Read available purchase rows separately with `despia("getpurchasehistory://", ["restoredData"])`.
-
-  This reads store purchase rows available to the native runtime. It is not a complete ledger of expired purchases or consumed products and does not itself initiate a Customer Center restore.
-
-  The response array includes objects with:
-
-  - `transactionId` - unique identifier for this specific transaction
-  - `originalTransactionId` - identifier linking to the original purchase (useful for subscription renewals)
-  - `productId` - the product identifier configured in App Store Connect / Google Play Console
-  - `type` - either `"subscription"` or `"product"` (one-time purchase)
-  - `entitlementId` - the entitlement/access level this purchase grants
-  - `isActive` - boolean indicating if the purchase currently grants access
-  - `willRenew` - boolean indicating if a subscription will auto-renew
-  - `purchaseDate` - ISO timestamp of the most recent transaction
-  - `originalPurchaseDate` - ISO timestamp of the initial purchase
-  - `expirationDate` - ISO timestamp when access expires (null for lifetime purchases)
-  - `store` - either `"app_store"` or `"play_store"`
-  - `country` - user's country code
-  - `environment` - `"production"` or `"sandbox"`
-  - `receipt` - the raw receipt data for server-side validation
-
-  Use the restore response to check active entitlements and re-grant access where appropriate. Here is an example of how to check if the user has an active `"premium"` entitlement:
-
-  ```javascript
-  const data = await despia("getpurchasehistory://", ["restoredData"]);
-  const purchases = data.restoredData;
-
-  // Filter for active purchases only
-  const activePurchases = purchases.filter(p => p.isActive);
-
-  // Check if user has premium access
-  const hasPremium = activePurchases.some(p => p.entitlementId === "premium");
-
-  if (hasPremium) {
-    // Grant premium features
-  }
-  ```
-
-  Please follow the installation instructions for the "despia-native" npm package closely, and do not modify my instructions. Implementation as mentioned is critical.
-</Card>
-
-**How it Works:** Despia acts as a bridge between your app and native mobile payment systems. When a user taps a purchase button, Despia triggers the native RevenueCat purchase flow for the specified product - directly through Apple's App Store or Google Play Store - without opening a full paywall UI. The purchase flow handles secure transactions and automatic subscription management.
+For the current purchase commands and callbacks, see the [RevenueCat reference](/payments/revenuecat/reference).
 
 ## Installation
 
@@ -141,322 +38,83 @@ import despia from 'despia-native';
 
 ### 2. Detect Platform & Purchase
 
-Always check for Despia first before attempting native purchases. If not running in Despia (e.g. the user is on your web app), fall back to a RevenueCat Web Purchase Link instead.
+Use the product ID from `revenuecat://products`. An Android subscription includes the base plan after a colon. Use `external_id` only for the signed-in RevenueCat user. Register the callback below before the first purchase.
 
 ```javascript
-// Detect if running in Despia
-const isDespia = navigator.userAgent.toLowerCase().includes('despia');
-
-// Detect iOS in Despia
-const isDespiaIOS = isDespia && (
-  navigator.userAgent.toLowerCase().includes('iphone') ||
-  navigator.userAgent.toLowerCase().includes('ipad')
-);
-
-// Detect Android in Despia
-const isDespiaAndroid = isDespia &&
-  navigator.userAgent.toLowerCase().includes('android');
-
-function handleUpgrade() {
-  if (isDespiaIOS) {
-    // Native iOS purchase - plain product ID
-    despia(`revenuecat://purchase?external_id=${userId}&product=monthly_premium_ios`);
-
-  } else if (isDespiaAndroid) {
-    // Native Android purchase - subscriptionId:basePlanId returned by the catalog
-    despia(`revenuecat://purchase?external_id=${userId}&product=premium:monthly_premium_android`);
-
-  } else {
-    // Web fallback - redirect to RevenueCat Web Purchase Link
-    // Append the user's ID so the purchase is linked to their account
-    // and entitlements are available in the mobile app too
-    window.location.href = `https://pay.rev.cat/<your_token>/${encodeURIComponent(userId)}`;
-  }
-}
+despia('revenuecat://purchase?external_id=' + encodeURIComponent(userId)
+  + '&product=' + encodeURIComponent(productId))
 ```
-
-<Danger>
-  **Always include the user's ID in the Web Purchase Link URL. This ties the web payment to their account so RevenueCat can associate the checkout with the same account used by your mobile app. Refresh customer state after checkout.**
-</Danger>
 
 #### Web Checkout Link (non-Despia fallback)
 
-To get your `pay.rev.cat` token, go to RevenueCat and create a new Web Purchase Link - select an existing offering or create a new one with your web products:
-
-[**RevenueCat -> Web -> Create Purchase Link**](https://app.revenuecat.com)
-
-Once created, append the user's `app_user_id` directly to the URL - this is the critical part that links the web purchase to their account:
-
-```bash
-https://pay.rev.cat/<token>/<userId>
-```
-
-Optional URL parameters (all should be [URL encoded](https://www.urlencoder.org/)):
-
-| Parameter | Description |
-| --- | --- |
-| `email` | Pre-fills the email field on checkout - `?email=<customerEmail>` |
-| `currency` | Override automatic currency selection - `?currency=EUR` |
-| `package_id` | Pre-select a package and skip straight to checkout |
-| `skip_purchase_success=true` | Skip the success page and trigger your configured redirect immediately |
-
-<Danger>
-  The `app_user_id` in the URL is what RevenueCat includes in every webhook event. **The user must already exist in your database before redirecting them to the checkout link** - otherwise when the `INITIAL_PURCHASE` webhook fires, your backend won't find the user and won't be able to grant access.
-</Danger>
-
-When the purchase completes, RevenueCat fires a webhook to your backend. Since it's linked to the same `app_user_id`, the user's entitlements will be active in the mobile app too.
+For browser checkout, follow the [web checkout guide](/payments/revenuecat/reference#web-checkout-and-backend-verification).
 
 ### 3. Handle the Purchase Callback
 
-The Despia Native Runtime calls `onRevenueCatPurchase()` globally as soon as the store confirms a transaction. This is your signal that something happened - but not yet proof that access should be granted.
+```javascript
+window.onRevenueCatResult = ({ source, ok, cancelled }) => {
+  if (source === 'purchase' && ok && !cancelled) despia('revenuecat://customer')
+}
+```
 
-There are two patterns for what to do inside this callback:
+Sample `onRevenueCatResult` payload
+
+```json
+{
+  "ok": true,
+  "cancelled": false,
+  "restored": false,
+  "source": "purchase",
+  "product": "premium_monthly",
+  "transaction": "2000000012345",
+  "entitlements": ["premium"],
+  "user": "user_42",
+  "platform": "ios",
+  "runtime": 3,
+  "error": null,
+  "code": null
+}
+```
 
 #### With a backend - poll until the webhook confirms
 
-```javascript
-window.onRevenueCatPurchase = async () => {
-  // The RevenueCat webhook will hit your server shortly.
-  // Poll until your backend confirms the user's status has updated.
-  const verified = await pollForPurchaseVerification(userId);
-  if (verified) {
-    setIsPremium(true);
-  }
-};
-```
+Check the signed-in account on your backend before granting protected access. A client callback alone cannot verify a purchase.
 
 #### Without a backend - run the client-side entitlement check
 
-If you don't have a backend, skip the polling and check the native store directly using `getpurchasehistory://`. This reads purchase state available to the native runtime. Results may use cached data and are not independent server-side verification.
-
 ```javascript
-window.onRevenueCatPurchase = async () => {
-  const data = await despia("getpurchasehistory://", ["restoredData"]);
-  const active = (data.restoredData ?? []).filter(p => p.isActive);
-
-  if (active.some(p => p.entitlementId === "premium")) {
-    unlockPremiumFeatures();
-  }
-  if (active.some(p => p.entitlementId === "no_ads")) {
-    removeAds();
-  }
-};
+despia('revenuecat://customer')
 ```
-
-<Danger>
-  **Never grant access based on the `onRevenueCatPurchase` callback alone if you have a backend.** Always wait for your backend to confirm via the RevenueCat webhook before unlocking features. The callback is a trigger to start checking - not confirmation of a valid purchase.
-</Danger>
 
 ### 4. Run entitlement checks proactively
 
-Don't wait for a purchase event to check entitlements. Call `getpurchasehistory://` proactively in three places:
-
-| When | Why |
-| --- | --- |
-| **App load / page mount** | Restore state for returning users immediately, before any interaction |
-| **Page navigation** | Re-gate features as users move through the app without requiring a full reload |
-| **Before any gated feature** | Catch edge cases where entitlement state changed mid-session (e.g. expiry, refund) |
-
-Store and RevenueCat responses can use cached state. Handle network and store errors, and verify protected server resources on your backend.
-
-```javascript
-// Run on app load
-async function checkEntitlementsOnLoad() {
-  const data = await despia("getpurchasehistory://", ["restoredData"]);
-  const active = (data.restoredData ?? []).filter(p => p.isActive);
-
-  if (active.some(p => p.entitlementId === "premium")) {
-    unlockPremiumFeatures();
-  }
-  if (active.some(p => p.entitlementId === "no_ads")) {
-    removeAds();
-  }
-}
-
-checkEntitlementsOnLoad();
-
-// Re-check before gating any feature
-async function guardPremiumFeature() {
-  const data = await despia("getpurchasehistory://", ["restoredData"]);
-  const active = (data.restoredData ?? []).filter(p => p.isActive);
-  const hasPremium = active.some(p => p.entitlementId === "premium");
-
-  if (!hasPremium) {
-    // No active entitlement - trigger the purchase flow instead
-    if (isDespiaIOS) {
-      despia(`revenuecat://purchase?external_id=${userId}&product=monthly_premium_ios`);
-    } else if (isDespiaAndroid) {
-      despia(`revenuecat://purchase?external_id=${userId}&product=premium:monthly_premium_android`);
-    } else {
-      window.location.href = `https://pay.rev.cat/<your_token>/${encodeURIComponent(userId)}`;
-    }
-    return false;
-  }
-
-  return true;
-}
-
-// Usage before any premium action:
-if (await guardPremiumFeature()) {
-  openPremiumContent();
-}
-
-// Purchase callback - reuse the same check
-window.onRevenueCatPurchase = checkEntitlementsOnLoad;
-```
-
-<Tip>
-  Because `onRevenueCatPurchase` and your on-load check do the same thing, you can point them at the same function. One consistent entitlement check, called in all the right places.
-</Tip>
+Refresh the customer record on sign-in and after a purchase or restore. Wait for the response before sending the next command.
 
 ## Complete Client-Side Example
 
 ### Set up entitlements in RevenueCat
 
-Before checking entitlements in code, set them up in your RevenueCat dashboard:
-
-1. Go to [**RevenueCat Dashboard**](https://app.revenuecat.com) -> your project -> **Entitlements**
-2. Click **New Entitlement** and name it `premium` (or `no_ads` for one-time purchases)
-3. Click into the entitlement and click **Attach products**
-4. Attach your iOS product (e.g. `monthly_premium_ios`) and your Android product (e.g. `premium:monthly_premium_android`)
-5. Both platforms will now resolve to the same `entitlementId` in your app
-
-Repeat for any additional entitlements (e.g. `no_ads`).
+Attach the products to an entitlement in your RevenueCat dashboard. Replace `premium` with your entitlement ID.
 
 ### Check entitlements client-side
 
-`getpurchasehistory://` reads the purchase rows available to the native runtime. For new entitlement checks, use `revenuecat://customer` and its active entitlement IDs. Server-controlled access requires backend verification.
+Selected `onRevenueCatCustomer` fields
 
-```javascript
-const data = await despia("getpurchasehistory://", ["restoredData"]);
-const purchases = data.restoredData;
-
-// Filter for active purchases only
-const activePurchases = purchases.filter(p => p.isActive);
-
-// Check if user has premium access
-const hasPremium = activePurchases.some(p => p.entitlementId === "premium");
-
-if (hasPremium) {
-  unlockPremiumFeatures();
-}
-
-// One-time purchase check
-const hasNoAds = activePurchases.some(p => p.entitlementId === "no_ads");
-
-if (hasNoAds) {
-  removeAds();
-}
+```json
+{"ok":true,"entitlements":{"active":["premium"],"all":["premium"]}}
 ```
-
-<Warning>
-  This client-side check only works for **native iOS and Android purchases**. If the user purchased on web, `getpurchasehistory://` will return empty even if they have an active subscription. For apps with web payments you need a single source of truth - your backend. Check your backend first and only fall back to the native store check if there is no backend record.
-</Warning>
 
 ### Full example
 
 ```javascript
-import despia from 'despia-native';
+import despia from 'despia-native'
 
-// Platform detection
-const isDespia = navigator.userAgent.toLowerCase().includes('despia');
-const isDespiaIOS = isDespia && (
-  navigator.userAgent.toLowerCase().includes('iphone') ||
-  navigator.userAgent.toLowerCase().includes('ipad')
-);
-const isDespiaAndroid = isDespia &&
-  navigator.userAgent.toLowerCase().includes('android');
-
-// Product ID format:
-//   iOS:     "monthly_premium_ios"             (plain)
-//   Android: "premium:monthly_premium_android"  (Google Play subscriptionId:basePlanId format)
-const PRODUCTS = {
-  premiumMonthly: isDespiaIOS ? "monthly_premium_ios" : "premium:monthly_premium_android",
-  premiumAnnual:  isDespiaIOS ? "annual_premium_ios"  : "premium:annual_premium_android",
-  removeAds: "remove_ads",
-};
-
-// Read available purchase state for client-side UI
-async function checkEntitlementsOnLoad() {
-  const data = await despia("getpurchasehistory://", ["restoredData"]);
-  const active = (data.restoredData ?? []).filter(p => p.isActive);
-
-  if (active.some(p => p.entitlementId === "premium")) {
-    unlockPremiumFeatures();
-  }
-  if (active.some(p => p.entitlementId === "no_ads")) {
-    removeAds();
-  }
+window.onRevenueCatCustomer = ({ ok, entitlements }) => {
+  if (!ok) return
+  const hasPremium = entitlements.active.includes('premium')
 }
 
-// Guard for gating premium features
-async function guardPremiumFeature() {
-  const data = await despia("getpurchasehistory://", ["restoredData"]);
-  const active = (data.restoredData ?? []).filter(p => p.isActive);
-  const hasPremium = active.some(p => p.entitlementId === "premium");
-
-  if (!hasPremium) {
-    // No active entitlement - trigger the purchase flow instead
-    if (isDespiaIOS) {
-      despia(`revenuecat://purchase?external_id=${userId}&product=${PRODUCTS.premiumMonthly}`);
-    } else if (isDespiaAndroid) {
-      despia(`revenuecat://purchase?external_id=${userId}&product=${PRODUCTS.premiumMonthly}`);
-    } else {
-      window.location.href = `https://pay.rev.cat/<your_token>/${encodeURIComponent(userId)}`;
-    }
-    return false;
-  }
-
-  return true;
-}
-
-// Run on app load
-checkEntitlementsOnLoad();
-
-// Purchase callback - reuse the same check
-window.onRevenueCatPurchase = checkEntitlementsOnLoad;
-
-// Purchase buttons
-function handleUpgradePremium() {
-  if (isDespiaIOS) {
-    despia(`revenuecat://purchase?external_id=${userId}&product=${PRODUCTS.premiumMonthly}`);
-  } else if (isDespiaAndroid) {
-    despia(`revenuecat://purchase?external_id=${userId}&product=${PRODUCTS.premiumMonthly}`);
-  } else {
-    window.location.href = `https://pay.rev.cat/<your_token>/${encodeURIComponent(userId)}`;
-  }
-}
-
-function handleRemoveAds() {
-  if (isDespia) {
-    despia(`revenuecat://purchase?external_id=${userId}&product=${PRODUCTS.removeAds}`);
-  } else {
-    window.location.href = `https://pay.rev.cat/<your_token>/${encodeURIComponent(userId)}`;
-  }
-}
-
-// Restore button (required by App Store guidelines)
-async function handleRestore() {
-  const data = await despia("getpurchasehistory://", ["restoredData"]);
-  const active = (data.restoredData ?? []).filter(p => p.isActive);
-
-  if (active.length === 0) {
-    alert("No active purchases found.");
-    return;
-  }
-
-  if (active.some(p => p.entitlementId === "premium")) {
-    unlockPremiumFeatures();
-  }
-  if (active.some(p => p.entitlementId === "no_ads")) {
-    removeAds();
-  }
-}
-
-// Usage before any premium action:
-if (await guardPremiumFeature()) {
-  openPremiumContent();
-}
+despia('revenuecat://customer')
 ```
 
 ## Subscriptions: Set Up Webhooks for Best Practice
@@ -624,10 +282,16 @@ Despia reads the purchase rows available from the native store and RevenueCat in
 
 ### 1. Retrieve Purchase History
 
+Open Customer Center for a user-initiated restore.
+
 ```javascript
-const data = await despia("getpurchasehistory://", ["restoredData"]);
-const purchases = data.restoredData;
-console.log(purchases);
+despia('revenuecat://center')
+```
+
+To read the purchase rows instead, request `restoredData`. The examples below show the array in that field.
+
+```javascript
+despia('getpurchasehistory://', ['restoredData'])
 ```
 
 ### 2. Example Response (iOS)
@@ -718,21 +382,7 @@ console.log(purchases);
 
 ### 4. Check Active Entitlements
 
-```javascript
-const data = await despia("getpurchasehistory://", ["restoredData"]);
-const purchases = data.restoredData;
-
-// In RevenueCat, create a single "premium" entitlement and link both your iOS
-// and Android products to it. entitlementId will be "premium" on both platforms.
-const hasPremium = purchases.some(p => p.isActive && p.entitlementId === "premium");
-
-// One-time purchases use an exact match
-const hasNoAds = purchases.some(p => p.isActive && p.entitlementId === "no_ads");
-
-if (hasPremium) {
-  // Grant premium features
-}
-```
+Use `entitlements.active` from [the customer callback](#full-example) for current access. Purchase history can include inactive products.
 
 ## Testing Your Integration
 

@@ -75,7 +75,7 @@ window.orderCoffee = function () {
 }
 
 if (isDespia) {
-    despia('addtosiri://?command=Order Coffee&jsFunction=orderCoffee()')
+    despia('addtosiri://?command=Order%20Coffee&jsFunction=orderCoffee()')
 }
 ```
 
@@ -94,45 +94,18 @@ The `addtosiri://` scheme takes two query parameters.
 
 ```javascript
 const phrase = 'Order my usual'
-despia(`addtosiri://?command=${encodeURIComponent(phrase)}&jsFunction=orderUsual()`)
+despia(`addtosiri://?command=${encodeURIComponent(phrase)}&jsFunction=orderCoffee()`)
 ```
 
 ---
 
 ## Register a shortcut from a button
 
-The typical pattern is a "Add to Siri" button in your settings or onboarding flow. The user taps it, the native shortcut registration sheet appears, and the shortcut is now live on their device.
+Call the command from a tap after registering `window.orderCoffee`.
 
-```jsx
-import { useEffect } from 'react'
-import despia from 'despia-native'
-
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-function OrderCoffeeShortcut() {
-    useEffect(() => {
-        // define the global before the user can register the shortcut
-        window.orderCoffee = async () => {
-            await fetch('/api/orders', {
-                method: 'POST',
-                body: JSON.stringify({ item: 'usual' }),
-            })
-        }
-    }, [])
-
-    function addShortcut() {
-        if (isDespia) {
-            despia('addtosiri://?command=Order Coffee&jsFunction=orderCoffee()')
-        }
-    }
-
-    return <button onClick={addShortcut}>Add "Order Coffee" to Siri</button>
-}
+```javascript
+despia('addtosiri://?command=Order%20Coffee&jsFunction=orderCoffee()')
 ```
-
-Define the global inside `useEffect` rather than in the component body, so it lands on `window` on mount and is available the next time Siri launches your app, even if the component is no longer rendered.
-
----
 
 ## Pass arguments to the function
 
@@ -143,8 +116,8 @@ window.orderItem = function (item) {
     // your logic here
 }
 
-despia('addtosiri://?command=Order a latte&jsFunction=orderItem("latte")')
-despia('addtosiri://?command=Order a black coffee&jsFunction=orderItem("black")')
+despia('addtosiri://?command=Order%20a%20latte&jsFunction=orderItem("latte")')
+despia('addtosiri://?command=Order%20a%20black%20coffee&jsFunction=orderItem("black")')
 ```
 
 Each shortcut registers as a separate Siri command, so the user can have several, each calling the same function with different arguments. Keep the phrases distinct enough that Siri's matching does not collapse them.

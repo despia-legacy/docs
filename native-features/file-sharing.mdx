@@ -60,13 +60,11 @@ Call this from your Share button on the main page of your installed app. Supply 
 ```javascript
 import despia from 'despia-native'
 
-function shareInvoice(pdfUrl) {
-  despia('sharefile://?src=' + encodeURIComponent(pdfUrl))
-}
+despia('sharefile://?src=' + encodeURIComponent(pdfUrl))
 ```
 
 1. Ask your backend for a fresh, short-lived download URL after it verifies the customer can access that invoice.
-2. Pass the URL to `shareInvoice(pdfUrl)`. Encode the complete URL once, including its signed query string. Avoid also calling `window.open` or `navigator.share` for the same tap.
+2. Pass the URL in `src`. Encode the complete URL once, including its signed query string. Avoid also calling `window.open` or `navigator.share` for the same tap.
 3. Keep the page open during the download. The system offers apps that accept PDF attachments. WhatsApp appears only if it is installed and available for PDF sharing.
 
 The customer can cancel the share sheet. Dispatching the command gives no delivery confirmation. To let the customer read the document first, use [File Viewer](/native-features/file-viewer).
@@ -80,15 +78,11 @@ The customer can cancel the share sheet. Dispatching the command gives no delive
 If a recipient sees `Document.pdf` or a generated name, use the optional `filename` parameter to suggest a name such as `Invoice 42.pdf` to the receiving app.
 
 ```javascript
-function shareNamedInvoice(pdfUrl, filename) {
-  despia('sharefile://?src=' + encodeURIComponent(pdfUrl)
-    + '&filename=' + encodeURIComponent(filename))
-}
-
-shareNamedInvoice(pdfUrl, 'Invoice 42.pdf')
+despia('sharefile://?src=' + encodeURIComponent(pdfUrl)
+  + '&filename=' + encodeURIComponent('Invoice 42.pdf'))
 ```
 
-Put `src` first and `filename` second. Put `src` first and `filename` second. Encode the URL and the filename separately. Keep the complete signed query inside `src`. The name stays local to the app until sharing. Avoid including secrets or sensitive details in the filename.
+Put `src` first and `filename` second. Encode the URL and the filename separately. Keep the complete signed query inside `src`. The name stays local to the app until sharing. Avoid including secrets or sensitive details in the filename.
 
 Use a single filename ending in `.pdf`, up to 255 UTF-8 bytes including the extension. Start with a letter, number, underscore, hyphen or parenthesis. The rest of the name can also contain combining marks, spaces, single periods, `&` and `+`. Avoid consecutive periods and a space immediately before the extension. An invalid filename prevents sharing.
 

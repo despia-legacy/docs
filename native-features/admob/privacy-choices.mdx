@@ -14,42 +14,28 @@ Add a **Privacy choices** button to your app's settings so users can review or c
 
 ## Add the button
 
-Install the Despia Native SDK with `npm install despia-native`. Define the global callback before requesting the status or opening the form. The commands run from your app's main page at its configured origin.
-
-```html
-<button id="admob-privacy" type="button" hidden>Privacy choices</button>
-<p id="admob-privacy-error" role="status"></p>
-```
+Check the status when your settings page opens. Show **Privacy choices** when `status` is `required`.
 
 ```javascript
-import despia from 'despia-native';
+import despia from 'despia-native'
 
-const button = document.querySelector('#admob-privacy');
-const message = document.querySelector('#admob-privacy-error');
-const isDespia = navigator.userAgent.toLowerCase().includes('despia');
-
-if (isDespia) {
-    window.onAdMobPrivacyOptions = (reply) => {
-        button.hidden = reply.status !== 'required';
-
-        if (reply.action === 'form') {
-            button.disabled = false;
-            message.textContent = reply.status === 'required' && reply.result !== 'closed'
-                ? 'Privacy choices could not open. Please try again.'
-                : '';
-        }
-    };
-
-    button.addEventListener('click', () => {
-        button.disabled = true;
-        message.textContent = '';
-        despia('admob://privacyOptions');
-    });
-
-    const refreshPrivacyChoices = () => despia('admob://privacyOptionsStatus');
-    refreshPrivacyChoices();
-    window.addEventListener('focus', refreshPrivacyChoices);
+window.onAdMobPrivacyOptions = ({ action, status, result }) => {
+  console.log(action, status, result)
 }
+
+despia('admob://privacyOptionsStatus')
+```
+
+Sample `onAdMobPrivacyOptions` payload
+
+```json
+{ "action": "status", "status": "required", "result": "status", "canRequestAds": true }
+```
+
+Open the form when the user taps **Privacy choices**.
+
+```javascript
+despia('admob://privacyOptions')
 ```
 
 ## Commands and results

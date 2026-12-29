@@ -106,10 +106,10 @@ Do not probe an unknown command on an old build: old runtimes may route it throu
 ```javascript
 window.onRevenueCatProducts = (catalog) => {
   if (!catalog.ok) {
-    showCatalogError(catalog.error)
+    console.warn(catalog.error)
     return
   }
-  renderPlans(catalog.products)
+  console.log(catalog.products)
 }
 
 despia('revenuecat://products')
@@ -199,10 +199,10 @@ When present, `intro` contains:
 ```javascript
 window.onRevenueCatOfferings = () => {
   if (window.offeringsError) {
-    showCatalogError(window.offeringsError.message)
+    console.warn(window.offeringsError.message)
     return
   }
-  renderPackages(window.offeringsData)
+  console.log(window.offeringsData)
 }
 
 despia('revenuecat://offerings?offering=default')
@@ -242,7 +242,7 @@ Use the same stable, case-sensitive account ID on your backend, in RevenueCat, a
 ```javascript
 window.onRevenueCatUser = (account) => {
   if (!account.ok) {
-    showAccountError(account.error)
+    console.warn(account.error)
     return
   }
   console.log(account.user, account.registered, account.entitlements.active)
@@ -266,13 +266,13 @@ Purchases and paywalls can run without `external_id` on bridge 2, using the curr
 ```javascript
 window.onRevenueCatCustomer = (customer) => {
   if (!customer.ok) {
-    showAccountError(customer.error)
+    console.warn(customer.error)
     return
   }
-  setPremiumAccess(customer.entitlements.active.includes('premium'))
+  const hasPremium = customer.entitlements.active.includes('premium')
   const premium = customer.details?.premium
   if (premium?.active && !premium.renews) {
-    showAccessEndDate(premium.expires)
+    const accessEnds = premium.expires
   }
 }
 
@@ -311,9 +311,8 @@ Refresh customer state when the app opens and after purchases, restores, and acc
 ## Purchase a product
 
 ```javascript
-function buy(product) {
-  despia(`revenuecat://purchase?product=${encodeURIComponent(product.id)}`)
-}
+despia('revenuecat://purchase?product=' + encodeURIComponent(product.id))
+
 ```
 
 Use an `id` returned by `products` (or `productId` from `offerings`). On iOS it is the App Store product ID. Android subscriptions use `subscriptionId:basePlanId`; the value before the colon is the subscription ID, and the value after it is the base plan ID. One-time Android products use their plain ID. Do not invent or manually translate identifiers between stores.
@@ -327,7 +326,7 @@ window.onRevenueCatResult = (outcome) => {
   if (outcome.source === 'redeem') return
   if (outcome.cancelled) return
   if (!outcome.ok) {
-    if (!outcome.restored) showPurchaseError(outcome.error)
+    if (!outcome.restored) console.warn(outcome.error)
     return
   }
   despia('revenuecat://customer')
@@ -398,44 +397,18 @@ For base plans under the same Google Play subscription product, use Google Play 
 
 ## Route a Change plan button by platform
 
-Use this click handler for an existing subscriber after binding their RevenueCat account. Pass the latest `revenuecat://customer` response, the active Google Play subscription ID, and the selected plan's store IDs. Use the [Despia user agent](/native-features/user-agent) as a platform hint and require a successful Legacy customer response before opening checkout. An iPad or a build with a custom user agent can report its platform through the bridge. If the two signals disagree, the handler stops.
+Read `platform` from a successful `revenuecat://customer` response for the signed-in account. If the platform conflicts with the [user agent](/native-features/user-agent), check the installed build before starting a purchase.
+
+On iOS, use the new product ID in the same subscription group.
 
 ```javascript
-import despia from 'despia-native'
+despia('revenuecat://purchase?product=' + encodeURIComponent(targetAppStoreId))
+```
 
-function changePlan({
-  customer, activePlayId, targetPlayId, targetAppStoreId, replacementMode = 'DEFERRED',
-}) {
-  const ua = navigator.userAgent.toLowerCase()
-  let platformHint
-  if (ua.includes('despia')) {
-    if (ua.includes('android')) platformHint = 'android'
-    else if (ua.includes('iphone') || ua.includes('ipad')) platformHint = 'ios'
-  }
+On Android, check `capabilities.changePlan` first. Use distinct subscription IDs and a supported `replacementMode`. This example switches from `basic` to `premium` at renewal.
 
-  if (!customer?.ok || customer.runtime !== 3) return
-  const { platform } = customer
-  if (platformHint && platformHint !== platform) return
-
-  if (platform === 'ios' && targetAppStoreId) {
-    despia(`revenuecat://purchase?product=${encodeURIComponent(targetAppStoreId)}`)
-  } else if (platform === 'android' && customer.capabilities?.changePlan === true &&
-             activePlayId && targetPlayId) {
-    const oldProductId = activePlayId.split(':')[0]
-    if (oldProductId.toLowerCase() === targetPlayId.split(':')[0].toLowerCase()) return
-
-    const modes = customer.capabilities.changePlanReplacementModes
-    const supported = Array.isArray(modes) ? modes : ['DEFERRED']
-    if (!supported.includes(replacementMode)) return
-
-    const params = new URLSearchParams({
-      product: targetPlayId,
-      oldProductId,
-      replacementMode,
-    })
-    despia(`revenuecat://changePlan?${params}`)
-  }
-}
+```javascript
+despia('revenuecat://changePlan?product=premium%3Amonthly&oldProductId=basic&replacementMode=DEFERRED')
 ```
 
 Hide or disable modes the installed build doesn't report. For `source: 'changePlan'` and `ok: true` in `window.onRevenueCatResult`, show a deferred switch as scheduled. After an immediate switch, refresh the customer's RevenueCat entitlements. Use active entitlements to grant access in both cases. For the iOS `purchase` result, refresh the customer's entitlements and let StoreKit determine when the new plan starts.
@@ -508,8 +481,8 @@ Refund events are iOS only. On Android, configure a custom support or subscripti
 Existing calls remain available:
 
 ```javascript
-const history = await despia('getpurchasehistory://', ['restoredData'])
-const purchases = history.restoredData ?? []
+despia('getpurchasehistory://', ['restoredData'])
+
 ```
 
 `restoredData` contains store purchase rows. Depending on platform and available store data, rows include `transactionId`, `originalTransactionId`, `productId`, `type`, `entitlementId`, `isActive`, `willRenew`, `purchaseDate`, `originalPurchaseDate`, `expirationDate`, `store`, `country`, `environment`, `receipt`, `externalUserId`, `isAnonymous`, and `provider`.

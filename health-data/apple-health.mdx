@@ -7,7 +7,7 @@ description: "Read and write Apple HealthKit data including steps, heart rate, s
 Access Apple HealthKit from your web app through the Despia native bridge. Despia gives you three ways to work with health data: read historical records on demand, write new samples back to HealthKit, and subscribe to live updates via server webhooks. All three work from JavaScript with no native code required.
 
 <Info>
-  Use HealthKit on iOS and [Health Connect](/health-data/google-health) on Android. The **Health** switch is shared. Each platform has its own setup and access rules. Check `isDespiaIOS` before calling iOS-only features.
+  Use HealthKit on iOS and [Health Connect](/health-data/google-health) on Android. The **Health** switch is shared. Each platform has its own setup and access rules. Use the iOS-only commands on Apple devices.
 </Info>
 
 ---
@@ -102,23 +102,10 @@ You can combine all three. Most apps that use observer also use read to populate
 
 ## How it works
 
-Define the `isDespiaIOS` check once at the top of your app and reuse it throughout. Pass one or more identifiers as a comma-separated list in `value`. Despia routes the request through the native bridge in a single dispatch and returns one response keyed by identifier.
+Pass one or more identifiers in `value`. The second argument lists the result fields. The promise resolves to an object containing `healthResponse`, keyed by identifier.
 
 ```javascript
-const isDespiaIOS = navigator.userAgent.toLowerCase().includes('despia') && (
-    navigator.userAgent.toLowerCase().includes('iphone') ||
-    navigator.userAgent.toLowerCase().includes('ipad')
-)
-
-if (isDespiaIOS) {
-    const data  = await despia(
-        'health://read?value=HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierHeartRate&days=7',
-        ['healthResponse']
-    )
-
-    const steps = data.healthResponse.HKQuantityTypeIdentifierStepCount
-    const hr    = data.healthResponse.HKQuantityTypeIdentifierHeartRate
-}
+despia('health://read?value=HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierHeartRate&days=7', ['healthResponse'])
 ```
 
 Despia requests HealthKit permission on the first call for each identifier, then fetches and returns the data. A single multi-identifier call prompts the user once for the whole set rather than once per type.
@@ -136,36 +123,44 @@ For a single metric, add `key=steps` to name the field your app reads.
 ```javascript
 import despia from 'despia-native'
 
-export async function readSteps() {
-  const { healthResponse } = await despia(
-    'health://read?value=HKQuantityTypeIdentifierStepCount&days=7&key=steps',
-    ['healthResponse']
-  )
-  if (healthResponse?.error) throw new Error(healthResponse.error)
-  if (!Array.isArray(healthResponse?.steps)) throw new Error('No step data returned')
-  return healthResponse.steps
+despia('health://read?value=HKQuantityTypeIdentifierStepCount&days=7&key=steps', ['healthResponse']).then(({ healthResponse }) => {
+  if (healthResponse?.error) return
+  const steps = healthResponse?.steps
+})
+```
+
+Sample `healthResponse`
+
+```json
+{
+  "steps": [{ "date": "2026-12-23", "value": 3850, "unit": "count" }]
 }
 ```
 
 Each daily step entry has `date`, `value` and `unit` (`count`). Omit `key` to keep the identifier as the field name. For multiple metrics, omit `key` and read each identifier separately. Naming a field does not change units, aggregation or permissions.
 
-**Updating an existing app?** The new response name and `key` require a native build made after the December 28, 2026 Health update. If older installations already use `health://read`, keep requesting `['healthkitResponse']` without `key` until those users update. You can rename the result in JavaScript with `const { healthkitResponse: healthResponse } = await despia(command, ['healthkitResponse'])`. For builds predating the unified command, use [the legacy commands](#legacy-read-commands).
+**Updating an existing app?** The new response name and `key` require a native build made after the December 28, 2026 Health update. If older installations already use `health://read`, keep requesting `['healthkitResponse']` without `key` until those users update. For builds predating the unified command, use [the legacy commands](#legacy-read-commands).
 
 This example reads individual blood glucose samples. Enable the read permission for blood glucose and call it from a button while the app is open.
 
 ```javascript
 import despia from 'despia-native'
 
-export async function readGlucoseSamples() {
-  const response = await despia(
-    'health://read?value=HKQuantityTypeIdentifierBloodGlucose&days=1&raw=true',
-    ['healthResponse']
-  )
-  const data = response?.healthResponse
-  if (data?.error) throw new Error(data.error)
-  const samples = data?.HKQuantityTypeIdentifierBloodGlucose
-  if (!Array.isArray(samples)) throw new Error('No response from the Health reader')
-  return samples
+despia('health://read?value=HKQuantityTypeIdentifierBloodGlucose&days=1&raw=true', ['healthResponse'])
+```
+
+Sample `healthResponse`
+
+```json
+{
+  "HKQuantityTypeIdentifierBloodGlucose": [
+    {
+      "startDate": "2026-12-23T12:41:42Z",
+      "endDate": "2026-12-23T12:41:42Z",
+      "value": 108,
+      "unit": "mg/dL"
+    }
+  ]
 }
 ```
 
@@ -183,14 +178,7 @@ Without `key`, the response field matches the requested identifier. Each raw glu
 When the two stores use different names, pass both identifiers and choose one response field.
 
 ```javascript
-const response = await despia(
-  'health://read?value_ios=HKQuantityTypeIdentifierBloodGlucose&value_android=BloodGlucoseRecord&raw=true&key=glucose',
-  ['healthResponse']
-)
-const data = response?.healthResponse
-if (data?.error) throw new Error(data.error)
-const readings = data?.glucose
-if (!Array.isArray(readings)) throw new Error('No response from the Health reader')
+despia('health://read?value_ios=HKQuantityTypeIdentifierBloodGlucose&value_android=BloodGlucoseRecord&raw=true&key=glucose', ['healthResponse'])
 ```
 
 Send each option once and include a value for the current platform. The reader rejects malformed options and write parameters with `invalid_health_read`. Run one read at a time. A completely empty result object produces `healthResponse.error` with `empty_health_response`. An empty sample list stays an empty list. Neither proves that access was denied.
@@ -208,16 +196,7 @@ Pass any valid `HKQuantityTypeIdentifier`, `HKCategoryTypeIdentifier`, `HKWorkou
 Most real apps need more than one metric at a time, a dashboard typically wants steps, heart rate, calories, and sleep all at once. Comma-separate the identifiers on the URL host and Despia returns them in a single response, keyed by identifier name.
 
 ```javascript
-if (isDespiaIOS) {
-    const data = await despia(
-        'readhealthkit://HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierActiveEnergyBurned,HKCategoryTypeIdentifierSleepAnalysis?days=7',
-        ['healthkitResponse']
-    )
-
-    const steps  = data.healthkitResponse.HKQuantityTypeIdentifierStepCount
-    const energy = data.healthkitResponse.HKQuantityTypeIdentifierActiveEnergyBurned
-    const sleep  = data.healthkitResponse.HKCategoryTypeIdentifierSleepAnalysis
-}
+despia('readhealthkit://HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierActiveEnergyBurned,HKCategoryTypeIdentifierSleepAnalysis?days=7', ['healthkitResponse'])
 ```
 
 Each key on `healthkitResponse` holds the same array shape that a single-identifier read would return for that type. Quantity types return daily values, sleep returns stage intervals, workouts return session records. The single `days` parameter applies to every identifier in the call.
@@ -225,12 +204,7 @@ Each key on `healthkitResponse` holds the same array shape that a single-identif
 You can mix categories freely in one call as long as they all accept a `days` window:
 
 ```javascript
-if (isDespiaIOS) {
-    const data = await despia(
-        'readhealthkit://HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierHeartRate,HKWorkoutTypeIdentifier?days=14',
-        ['healthkitResponse']
-    )
-}
+despia('readhealthkit://HKQuantityTypeIdentifierStepCount,HKQuantityTypeIdentifierHeartRate,HKWorkoutTypeIdentifier?days=14', ['healthkitResponse'])
 ```
 
 Characteristics (`HKCharacteristicTypeIdentifierDateOfBirth`, biological sex, blood type, skin type) are static values and do not accept `days`, so fetch them with their own dedicated call.
@@ -244,10 +218,7 @@ Characteristics (`HKCharacteristicTypeIdentifierDateOfBirth`, biological sex, bl
 Quantity types cover numeric metrics: steps, heart rate, distance, body mass, calories, and more. Each record represents one day's value for the requested identifier. For individual samples with timestamps instead of a daily value, see [Raw samples](#raw-samples).
 
 ```javascript
-if (isDespiaIOS) {
-    const data      = await despia('readhealthkit://HKQuantityTypeIdentifierHeartRate?days=30', ['healthkitResponse'])
-    const heartRate = data.healthkitResponse.HKQuantityTypeIdentifierHeartRate
-}
+despia('readhealthkit://HKQuantityTypeIdentifierHeartRate?days=30', ['healthkitResponse'])
 ```
 
 ```json
@@ -279,10 +250,7 @@ For blood glucose, use `readhealthkit://HKQuantityTypeIdentifierBloodGlucose?raw
 By default a quantity read returns one averaged value per day. Add `raw=true` to get every individual sample with its own timestamp instead. The daily average is computed on-device, so without `raw` the underlying samples never reach your app. This is the mode to use for intra-day or overnight analysis, for example tracking how HRV moves across a night of sleep.
 
 ```javascript
-if (isDespiaIOS) {
-    const data    = await despia('readhealthkit://HKQuantityTypeIdentifierHeartRateVariabilitySDNN?days=1&raw=true', ['healthkitResponse'])
-    const samples = data.healthkitResponse.HKQuantityTypeIdentifierHeartRateVariabilitySDNN
-}
+despia('readhealthkit://HKQuantityTypeIdentifierHeartRateVariabilitySDNN?days=1&raw=true', ['healthkitResponse'])
 ```
 
 ```json
@@ -318,10 +286,7 @@ if (isDespiaIOS) {
 Sleep analysis uses `HKCategoryTypeIdentifierSleepAnalysis`. Unlike quantity types, sleep returns individual stage intervals rather than daily aggregates, each record covers a contiguous block of one sleep stage with its own start and end time.
 
 ```javascript
-if (isDespiaIOS) {
-    const data  = await despia('readhealthkit://HKCategoryTypeIdentifierSleepAnalysis?days=7', ['healthkitResponse'])
-    const sleep = data.healthkitResponse.HKCategoryTypeIdentifierSleepAnalysis
-}
+despia('readhealthkit://HKCategoryTypeIdentifierSleepAnalysis?days=7', ['healthkitResponse'])
 ```
 
 ```json
@@ -358,10 +323,7 @@ if (isDespiaIOS) {
 Use the dedicated `healthkit://workouts` scheme to fetch workout sessions, optionally enriched with per-workout statistics like average heart rate or summed active energy. The response lands on `window.healthkitWorkouts` as a flat array, distinct from the multi-type `healthkitResponse` object used by `readhealthkit://`.
 
 ```javascript
-if (isDespiaIOS) {
-    const data     = await despia('healthkit://workouts?days=14', ['healthkitWorkouts'])
-    const workouts = data.healthkitWorkouts
-}
+despia('healthkit://workouts?days=14', ['healthkitWorkouts'])
 ```
 
 ```json
@@ -442,13 +404,7 @@ Pass `included=` to compute aggregated quantity values scoped to each workout's 
 Stack multiple stats for the same identifier by repeating it with different suffixes. The example below pulls average, max, and min heart rate for every workout in the last 14 days.
 
 ```javascript
-if (isDespiaIOS) {
-    const data     = await despia(
-        'healthkit://workouts?days=14&included=HKQuantityTypeIdentifierHeartRateAverage,HKQuantityTypeIdentifierHeartRateMax,HKQuantityTypeIdentifierHeartRateMin',
-        ['healthkitWorkouts']
-    )
-    const workouts = data.healthkitWorkouts
-}
+despia('healthkit://workouts?days=14&included=HKQuantityTypeIdentifierHeartRateAverage,HKQuantityTypeIdentifierHeartRateMax,HKQuantityTypeIdentifierHeartRateMin', ['healthkitWorkouts'])
 ```
 
 ```json
@@ -473,13 +429,7 @@ if (isDespiaIOS) {
 Mix multiple identifiers and aggregations in a single call. Heart rate stats and summed active energy together:
 
 ```javascript
-if (isDespiaIOS) {
-    const data     = await despia(
-        'healthkit://workouts?days=7&included=HKQuantityTypeIdentifierHeartRateAverage,HKQuantityTypeIdentifierHeartRateMax,HKQuantityTypeIdentifierActiveEnergyBurnedSum',
-        ['healthkitWorkouts']
-    )
-    const workouts = data.healthkitWorkouts
-}
+despia('healthkit://workouts?days=7&included=HKQuantityTypeIdentifierHeartRateAverage,HKQuantityTypeIdentifierHeartRateMax,HKQuantityTypeIdentifierActiveEnergyBurnedSum', ['healthkitWorkouts'])
 ```
 
 ```json
@@ -533,10 +483,7 @@ The legacy `readhealthkit://HKWorkoutTypeIdentifier` endpoint continues to work 
 Characteristics such as date of birth, biological sex, and blood type are static values that do not change over time. They return a plain string or raw integer and do not accept a `days` parameter, so they cannot be batched into the same call as quantity, category, or workout reads.
 
 ```javascript
-if (isDespiaIOS) {
-    const data = await despia('readhealthkit://HKCharacteristicTypeIdentifierDateOfBirth', ['healthkitResponse'])
-    const dob  = data.healthkitResponse.HKCharacteristicTypeIdentifierDateOfBirth
-}
+despia('readhealthkit://HKCharacteristicTypeIdentifierDateOfBirth', ['healthkitResponse'])
 ```
 
 ```json
@@ -559,10 +506,11 @@ Use `writehealthkit://` to save a value back to HealthKit. This is useful when y
 The URL format is `writehealthkit://IdentifierString//Value`. The unit is resolved automatically from the identifier.
 
 ```javascript
-if (isDespiaIOS) {
-    despia('writehealthkit://HKQuantityTypeIdentifierBodyMass//74.5')
-    despia('writehealthkit://HKQuantityTypeIdentifierStepCount//10000')
+window.onHealthKitWrite = ({ success }) => {
+  // Update the save status using success.
 }
+
+despia('writehealthkit://HKQuantityTypeIdentifierBodyMass//74.5')
 ```
 
 <ParamField path="identifier" type="string" required>
@@ -579,14 +527,10 @@ The V3 two-part command takes **milligrams (mg)** for `HKQuantityTypeIdentifierD
 
 Set the callback before starting a write. The latest result is also available as `window.healthkitWriteResponse`. Check `success` and handle failures before updating your interface. Keep health information out of logs and analytics.
 
-```javascript
-window.onHealthKitWrite = (result) => {
-  if (result.success) {
-    showStatus('Saved to Apple Health')
-  } else {
-    showStatus('Could not save to Apple Health')
-  }
-}
+Sample callback field
+
+```json
+{ "success": true }
 ```
 
 Enable **Addons → Health Data → Health** and the HealthKit capability for the Apple App ID. In **Settings → Configuration**, use **Health Read** and **Health Write** to describe the actual purpose of each access you request. Rebuild iOS after changes. Ask for write access only when the person chooses to save a record.
@@ -604,9 +548,7 @@ Common uses for observers include: tracking whether a user hit a daily step goal
 ### Registering an observer
 
 ```javascript
-if (isDespiaIOS) {
-    despia('healthkit://observe?types=HKQuantityTypeIdentifierStepCount,HKCategoryTypeIdentifierSleepAnalysis&frequency=hourly&server=https://your-server.com/webhook')
-}
+despia('healthkit://observe?types=HKQuantityTypeIdentifierStepCount,HKCategoryTypeIdentifierSleepAnalysis&frequency=hourly&server=https://your-server.com/webhook')
 ```
 
 Observers persist across app restarts automatically. You only need to register them once, typically on app load or after the user enables health tracking in your app.
@@ -628,11 +570,7 @@ Observers persist across app restarts automatically. You only need to register t
 Webhooks include a `userId` field containing the Despia device ID. If you need to map webhook events to your own user records, append your user identifier as a query parameter on the `server` URL when registering the observer. Your server receives it as part of the request URL.
 
 ```javascript
-const myUserId = 'user_abc123'
-
-if (isDespiaIOS) {
-    despia(`healthkit://observe?types=HKQuantityTypeIdentifierStepCount&frequency=hourly&server=https://your-server.com/webhook?user=${myUserId}`)
-}
+despia(`healthkit://observe?types=HKQuantityTypeIdentifierStepCount&frequency=hourly&server=https://your-server.com/webhook?user=${myUserId}`)
 ```
 
 Your server receives `POST /webhook?user=user_abc123` and can route the event directly to the right user record without any device ID mapping.
@@ -686,15 +624,13 @@ if (despia.observingHealthKit?.length > 0) {
 Pass `all` to stop every active observer, or a comma-separated list of identifiers to stop specific types. The response contains the updated list of remaining active observers.
 
 ```javascript
-if (isDespiaIOS) {
-    // Stop all observers
-    const data = await despia('healthkit://unobserve?types=all', ['observingHealthKit'])
-    console.log(data.observingHealthKit) // []
+despia('healthkit://unobserve?types=HKQuantityTypeIdentifierStepCount', ['observingHealthKit'])
+```
 
-    // Stop a specific type
-    const data = await despia('healthkit://unobserve?types=HKQuantityTypeIdentifierStepCount', ['observingHealthKit'])
-    console.log(data.observingHealthKit) // ["HKCategoryTypeIdentifierSleepAnalysis"]
-}
+To stop all observers instead, use `types=all`.
+
+```javascript
+despia('healthkit://unobserve?types=all', ['observingHealthKit'])
 ```
 
 ---

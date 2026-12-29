@@ -114,33 +114,13 @@ To add more shortcuts, repeat the flow with a different label, icon, and functio
 
 ## Define the global function
 
-The function attaches to `window` directly. In a vanilla HTML page you can write `window.dontLeave = function() { ... }` at any point before the user could possibly tap the shortcut. In a React or other framework app, attach inside a top-level `useEffect` so the function lands on `window` once the app mounts and stays there for the rest of the session.
+Register the callback on `window` as your page loads so it is available on cold starts. Use the same function name in the Studio shortcut.
 
-```jsx
-import { useEffect } from 'react'
-
-function App() {
-    useEffect(() => {
-        window.dontLeave = () => {
-            showFeedbackModal()
-        }
-
-        window.trackMacros = () => {
-            navigateTo('/macros/new')
-        }
-
-        window.scanInvoice = () => {
-            startCameraScan()
-        }
-    }, [])
-
-    return <YourApp />
+```javascript
+window.trackMacros = () => {
+  window.location.assign('/macros/new')
 }
 ```
-
-Re-bind on every mount of your top-level component so the function survives navigation and component swaps. The native runtime fires the call whenever the user taps the shortcut, including on cold app launches, so the function has to be on `window` before any user interaction is possible.
-
----
 
 ## Pass arguments via the function body
 
@@ -148,7 +128,7 @@ The Despia Editor JavaScript field executes the snippet you put there as a liter
 
 ```javascript
 window.openCategory = function (category) {
-    navigateTo(`/categories/${category}`)
+    window.location.assign('/categories/' + encodeURIComponent(category))
 }
 ```
 

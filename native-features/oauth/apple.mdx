@@ -33,38 +33,26 @@ Use this option if your **Continue with Apple** button currently calls `supabase
 
 1. Check that the iOS build has **Sign in with Apple** enabled and serves your app's configured HTTPS origin. Use the top-level sign-in page. If the installed build already exposes `despiaAppleAuth` there, you can try the button change with a hosted update.
 2. In your Supabase Apple provider settings, allow the exact **iOS bundle ID** as a client ID for native tokens. Keep the existing web Services ID for browser sign-in. If someone manages authentication for you, ask them to confirm both IDs. Keep nonce verification enabled.
-3. Call the function below directly from a user tap. Pass your existing Supabase client and a function that starts your existing browser or Android flow. Keep your existing successful sign-in navigation or auth state listener.
+3. Check for the existing native handler before offering native sign-in. Prevent repeated taps and handle a rejected sign-in promise. On a button tap, request a credential and pass the returned nonce and token to Supabase. Keep your existing sign-in flow for other devices.
 
-```js
-let signingIn = false
-
-async function continueWithApple(supabase, existingSignIn) {
-  if (signingIn) return "busy"
-  signingIn = true
-  try {
-    const handler = window.webkit?.messageHandlers?.despiaAppleAuth
-    if (typeof handler?.postMessage !== "function") {
-      await existingSignIn()
-      return "existing-flow"
-    }
-
-    const reply = await handler.postMessage({ scope: "name email" })
-    const { id_token, nonce } = reply?.authorization ?? {}
-    if (typeof id_token !== "string" || !id_token ||
-        typeof nonce !== "string" || !nonce) return "incomplete"
-
+```javascript
+const handler = window.webkit?.messageHandlers?.despiaAppleAuth
+if (typeof handler?.postMessage === 'function') {
+  const reply = await handler.postMessage({ scope: 'name email' })
+  const { id_token, nonce } = reply?.authorization ?? {}
+  if (typeof id_token === 'string' && id_token && typeof nonce === 'string' && nonce) {
     const { data, error } = await supabase.auth.signInWithIdToken({
-      provider: "apple",
-      token: id_token,
-      nonce
+      provider: 'apple', token: id_token, nonce
     })
-    return !error && data?.session ? "signed-in" : "verification-failed"
-  } catch (error) {
-    return error?.message === "popup_closed_by_user" ? "cancelled" : "failed"
-  } finally {
-    signingIn = false
+    // Continue only if there is no error and data.session is present.
   }
 }
+```
+
+Selected authorization fields with placeholder values
+
+```json
+{"authorization":{"id_token":"example-token","nonce":"example-nonce"}}
 ```
 
 The native handler generates a fresh nonce, sends its hash to Apple and returns the original nonce for Supabase to verify. Use the returned nonce as shown. This path needs no Apple JS SDK. Keep credentials out of logs, URLs and support messages.
@@ -193,56 +181,20 @@ Enable Sign in with Apple on the app's Apple App ID and rebuild with a provision
 
 The native bridge returns an Apple credential. Your app's authentication backend must use it to establish the signed-in session.
 
-<Tabs>
-  <Tab title="React">
-    ```jsx
-    const handleAppleSignInIOS = async () => {
-        if (!window.AppleID?.auth) return
-    
-        window.AppleID.auth.init({
-            clientId:    'com.yourcompany.yourapp.webauth',
-            scope:       'name email',
-            redirectURI: 'https://yourapp.com/',
-            usePopup:    true,
-        })
-    
-        try {
-            const response = await window.AppleID.auth.signIn()
-            await exchangeAppleToken(response.authorization.id_token)
-        } catch (err) {
-            if (err?.error !== 'popup_closed_by_user') console.error(err)
-        }
-    }
-    ```
-  </Tab>
-  <Tab title="HTML">
-    ```html
-    <button id="apple-signin-ios">Sign in with Apple</button>
-    
-    <script>
-      document.getElementById('apple-signin-ios').addEventListener('click', async function () {
-        if (!window.AppleID?.auth) return
-    
-        window.AppleID.auth.init({
-          clientId:    'com.yourcompany.yourapp.webauth',
-          scope:       'name email',
-          redirectURI: 'https://yourapp.com/',
-          usePopup:    true,
-        })
-    
-        try {
-          var response = await window.AppleID.auth.signIn()
-          await exchangeAppleToken(response.authorization.id_token)
-        } catch (err) {
-          if (err && err.error !== 'popup_closed_by_user') console.error(err)
-        }
-      })
-    </script>
-    ```
-  </Tab>
-</Tabs>
+```javascript
+window.AppleID.auth.init({
+  clientId: 'com.yourcompany.yourapp.webauth',
+  scope: 'name email',
+  redirectURI: 'https://yourapp.com/',
+  usePopup: true
+})
+```
 
----
+On a tap, request the credential. Send `response.authorization.id_token` to your authentication backend over HTTPS. Handle cancellation and errors before retrying.
+
+```javascript
+const response = await window.AppleID.auth.signIn()
+```
 
 ## Android, oauth:// bridge
 
@@ -254,40 +206,21 @@ Your frontend asks your backend for an Apple OAuth URL, then opens it via `despi
 
 ### Frontend trigger
 
-<Tabs>
-  <Tab title="React">
-    ```jsx
-    import despia from 'despia-native'
-    
-    const handleAppleSignInAndroid = async () => {
-        const { url } = await fetch('/api/auth/apple-url', {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ deeplink_scheme: 'myapp' }),
-        }).then(r => r.json())
-    
-        despia(`oauth://?url=${encodeURIComponent(url)}`)
-    }
-    ```
-  </Tab>
-  <Tab title="HTML">
-    ```html
-    <button id="apple-signin-android">Sign in with Apple</button>
-    
-    <script>
-      document.getElementById('apple-signin-android').addEventListener('click', async function () {
-        var res  = await fetch('/api/auth/apple-url', {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body:    JSON.stringify({ deeplink_scheme: 'myapp' }),
-        })
-        var data = await res.json()
-        despia('oauth://?url=' + encodeURIComponent(data.url))
-      })
-    </script>
-    ```
-  </Tab>
-</Tabs>
+Request the sign-in URL from your backend with your registered scheme.
+
+Sample request body
+
+```json
+{ "deeplink_scheme": "myapp" }
+```
+
+Pass the HTTPS URL returned by your backend in `url`. Validate its origin before opening it.
+
+```javascript
+import despia from 'despia-native'
+
+despia('oauth://?url=' + encodeURIComponent(url))
+```
 
 ### Backend OAuth URL endpoint
 
@@ -642,146 +575,21 @@ After Despia closes the tab and navigates to `/auth?id_token=xxx`, your auth pag
 
 ## Web, Apple JS SDK popup
 
-<Tabs>
-  <Tab title="React">
-    ```jsx
-    const handleAppleSignInWeb = async () => {
-        window.AppleID.auth.init({
-            clientId:    'com.yourcompany.yourapp.webauth',
-            scope:       'name email',
-            redirectURI: `${window.location.origin}/`,
-            usePopup:    true,
-        })
-        try {
-            const response = await window.AppleID.auth.signIn()
-            await exchangeAppleToken(response.authorization.id_token)
-        } catch (err) {
-            if (err?.error !== 'popup_closed_by_user') console.error(err)
-        }
-    }
-    ```
-  </Tab>
-  <Tab title="HTML">
-    ```html
-    <button id="apple-signin-web">Sign in with Apple</button>
-    
-    <script>
-      document.getElementById('apple-signin-web').addEventListener('click', async function () {
-        window.AppleID.auth.init({
-          clientId:    'com.yourcompany.yourapp.webauth',
-          scope:       'name email',
-          redirectURI: window.location.origin + '/',
-          usePopup:    true,
-        })
-        try {
-          var response = await window.AppleID.auth.signIn()
-          await exchangeAppleToken(response.authorization.id_token)
-        } catch (err) {
-          if (err && err.error !== 'popup_closed_by_user') console.error(err)
-        }
-      })
-    </script>
-    ```
-  </Tab>
-</Tabs>
+Initialize the Apple JS SDK with the web Services ID and your registered HTTPS redirect URL. Set `usePopup: true`. Call this from the sign-in button and verify the credential on your backend.
 
----
+```javascript
+const response = await window.AppleID.auth.signIn()
+```
 
 ## Complete cross-platform handler
 
-<Tabs>
-  <Tab title="React">
-    ```jsx
-    import despia from 'despia-native'
-    
-    const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-    
-    const isDespiaIOS = isDespia && (
-        navigator.userAgent.toLowerCase().includes('iphone') ||
-        navigator.userAgent.toLowerCase().includes('ipad')
-    )
-    
-    const isDespiaAndroid = isDespia &&
-        navigator.userAgent.toLowerCase().includes('android')
-    
-    const handleAppleSignIn = async () => {
-        if (isDespiaIOS) {
-            window.AppleID.auth.init({
-                clientId:    'com.yourcompany.yourapp.webauth',
-                scope:       'name email',
-                redirectURI: 'https://yourapp.com/',
-                usePopup:    true,
-            })
-            try {
-                const response = await window.AppleID.auth.signIn()
-                await exchangeAppleToken(response.authorization.id_token)
-            } catch (err) {
-                if (err?.error !== 'popup_closed_by_user') console.error(err)
-            }
-    
-        } else if (isDespiaAndroid) {
-            const { url } = await fetch('/api/auth/apple-url', {
-                method:  'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body:    JSON.stringify({ deeplink_scheme: 'myapp' }),
-            }).then(r => r.json())
-            despia(`oauth://?url=${encodeURIComponent(url)}`)
-    
-        } else {
-            window.AppleID.auth.init({
-                clientId:    'com.yourcompany.yourapp.webauth',
-                scope:       'name email',
-                redirectURI: `${window.location.origin}/`,
-                usePopup:    true,
-            })
-            try {
-                const response = await window.AppleID.auth.signIn()
-                await exchangeAppleToken(response.authorization.id_token)
-            } catch (err) {
-                if (err?.error !== 'popup_closed_by_user') console.error(err)
-            }
-        }
-    }
-    ```
-  </Tab>
-  <Tab title="HTML">
-    ```html
-    <button id="apple-signin-btn">Sign in with Apple</button>
-    
-    <script>
-      var isDespia = navigator.userAgent.toLowerCase().includes('despia')
-    
-      var isDespiaIOS = isDespia && (
-        navigator.userAgent.toLowerCase().includes('iphone') ||
-        navigator.userAgent.toLowerCase().includes('ipad')
-      )
-    
-      var isDespiaAndroid = isDespia &&
-        navigator.userAgent.toLowerCase().includes('android')
-    
-      document.getElementById('apple-signin-btn').addEventListener('click', async function () {
-        if (isDespiaIOS) {
-          window.AppleID.auth.init({ clientId: 'com.yourcompany.yourapp.webauth', scope: 'name email', redirectURI: 'https://yourapp.com/', usePopup: true })
-          try { var r = await window.AppleID.auth.signIn(); await exchangeAppleToken(r.authorization.id_token) }
-          catch (e) { if (e && e.error !== 'popup_closed_by_user') console.error(e) }
-    
-        } else if (isDespiaAndroid) {
-          var res  = await fetch('/api/auth/apple-url', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deeplink_scheme: 'myapp' }) })
-          var data = await res.json()
-          despia('oauth://?url=' + encodeURIComponent(data.url))
-    
-        } else {
-          window.AppleID.auth.init({ clientId: 'com.yourcompany.yourapp.webauth', scope: 'name email', redirectURI: window.location.origin + '/', usePopup: true })
-          try { var r = await window.AppleID.auth.signIn(); await exchangeAppleToken(r.authorization.id_token) }
-          catch (e) { if (e && e.error !== 'popup_closed_by_user') console.error(e) }
-        }
-      })
-    </script>
-    ```
-  </Tab>
-</Tabs>
+| Platform | Sign-in action | Result |
+| --- | --- | --- |
+| iOS | [Apple JS popup](#ios-apple-sign-in) or the [Supabase integration](#native-apple-sign-in-with-supabase) | Verify the credential for the expected audience and nonce. |
+| Android | [`oauth://`](#frontend-trigger) | Handle the redirect through your configured callback page. |
+| Browser | Apple JS with the Services ID | Verify the web credential on your server. |
 
----
+Allow one sign-in attempt at a time. Keep cancellation separate from authentication failure and let the user decide whether to retry.
 
 ## Apple Developer Console setup
 

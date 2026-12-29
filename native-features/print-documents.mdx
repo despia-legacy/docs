@@ -17,28 +17,24 @@ For a PDF generated in JavaScript, create a Blob URL and pass it to `printpdf://
 ```javascript
 import despia from 'despia-native'
 
-let printing = false
-let pdfUrl = null
-
-window.onPrintEvent = result => {
-  if (pdfUrl) URL.revokeObjectURL(pdfUrl)
-  pdfUrl = null
-  printing = false
-  if (result.status === 'error') console.error(result.code)
+window.onPrintEvent = ({ action, status, code }) => {
+  if (status === 'error') console.warn(code)
 }
 
-function printPage() {
-  if (printing) return
-  printing = true
-  despia('printpage://')
-}
+despia('printpage://')
+```
 
-function printPdf(pdfBlob) {
-  if (printing) return
-  printing = true
-  pdfUrl = URL.createObjectURL(pdfBlob)
-  despia('printpdf://?url=' + encodeURIComponent(pdfUrl) + '&jobName=Invoice')
-}
+For a PDF Blob, pass the object URL in `url`. Revoke the object URL only after `onPrintEvent` returns.
+
+```javascript
+const pdfUrl = URL.createObjectURL(pdfBlob)
+despia('printpdf://?url=' + encodeURIComponent(pdfUrl) + '&jobName=Invoice')
+```
+
+Sample `onPrintEvent` payload
+
+```json
+{ "action": "printpdf", "status": "printed", "event": "printed" }
 ```
 
 If you already have a `blob:` URL, pass its encoded value directly. Keep it alive until the callback. Use an unencrypted, printable PDF up to **8 MiB**. Your page's content security policy must allow fetching its own Blob URLs. An expired URL, a different origin, an oversized document or unreadable PDF produces `invalid_pdf`.
@@ -98,23 +94,13 @@ Use `printitem://` for an HTTPS PDF or image on iOS and Android. This command re
 
 ## How hosted printing works
 
-Two query parameters: a job name and a CDN URL. Encode both with `encodeURIComponent` so spaces and special characters survive the trip through the scheme handler.
+Pass the HTTPS URL in `printItem`. Encode each value separately.
 
 ```javascript
 import despia from 'despia-native'
 
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-function printFile(jobName, fileUrl) {
-    if (!isDespia) return
-
-    const job = encodeURIComponent(jobName)
-    const url = encodeURIComponent(fileUrl)
-
-    despia(`printitem://?jobName=${job}&printItem=${url}`)
-}
-
-printFile('Invoice 12345', 'https://cdn.example.com/invoices/12345.pdf')
+despia('printitem://?jobName=' + encodeURIComponent('Invoice 42')
+  + '&printItem=' + encodeURIComponent(fileUrl))
 ```
 
 The job name shows in the print preview header and in the printer queue. Pick something descriptive enough that the user can identify the job if they need to cancel it from a printer with a queue display.
@@ -140,89 +126,13 @@ The endpoint serving the file has to send the right headers. The OS uses these t
 | `Content-Length` | The file size in bytes | Helps the OS show an accurate progress bar during fetch |
 | CORS headers | `Access-Control-Allow-Origin` if served from a different domain than your app | Required if the file lives on a separate origin from your web app |
 
-```javascript
-// Example endpoint serving a generated PDF for print
-export default async function handler(req, res) {
-    const buffer = await generateInvoicePdf(req.query.id)
-
-    res.setHeader('Content-Type', 'application/pdf')
-    res.setHeader('Content-Length', buffer.length)
-    res.setHeader('Access-Control-Allow-Origin', '*')
-    res.send(buffer)
-}
-```
-
-If you are serving from S3, Cloudflare R2, or another object store, set `Content-Type` on the object metadata when you upload. Most stores let you specify it per object, and it gets returned automatically on every fetch.
-
----
-
 ## Print a remote PDF or image
 
-The simplest case is printing a file you already have a CDN URL for, such as a generated invoice, a shipping label returned by your backend, or a product image.
-
-```jsx
-import despia from 'despia-native'
-
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-function PrintButton({ jobName, fileUrl, label = 'Print' }) {
-    function print() {
-        if (!isDespia) return
-
-        const job = encodeURIComponent(jobName)
-        const url = encodeURIComponent(fileUrl)
-
-        despia(`printitem://?jobName=${job}&printItem=${url}`)
-    }
-
-    return <button onClick={print}>{label}</button>
-}
-```
-
----
+Use the direct file URL. The native downloader needs access to the file without the browser’s session cookies.
 
 ## Print a generated document using a hosted URL
 
-For cross-platform printing with `printitem://`, host the generated document first and pass its HTTPS URL into the SDK. For an iOS PDF Blob, you can skip this step with [local AirPrint](#airprint-from-the-current-page-or-a-pdf-blob).
-
-```javascript
-async function generateAndPrint(orderId) {
-    if (!isDespia) return
-
-    // 1. Generate the file as a Blob
-    const res    = await fetch(`/api/labels/${orderId}`)
-    const blob   = await res.blob()
-
-    // 2. Upload the blob to your CDN or storage backend
-    const formData = new FormData()
-    formData.append('file', blob, `label-${orderId}.pdf`)
-
-    const upload = await fetch('/api/uploads', { method: 'POST', body: formData })
-    const data   = await upload.json()
-
-    // 3. Print the resulting public URL
-    const job = encodeURIComponent(`Shipping Label ${orderId}`)
-    const url = encodeURIComponent(data.url)
-    despia(`printitem://?jobName=${job}&printItem=${url}`)
-}
-```
-
-For files where the backend returns a CDN URL directly (most modern PDF generation services do this), skip the upload step and pass the returned URL straight in.
-
-```javascript
-async function printGeneratedReceipt(orderId) {
-    if (!isDespia) return
-
-    const res  = await fetch(`/api/receipts/${orderId}/pdf`)
-    const data = await res.json()
-
-    const job = encodeURIComponent(`Receipt ${orderId}`)
-    const url = encodeURIComponent(data.pdfUrl)
-    despia(`printitem://?jobName=${job}&printItem=${url}`)
-}
-```
-
----
+Generate the file on your server and pass a short-lived HTTPS download URL in `printItem`. Keep the URL valid until the file has been fetched.
 
 ## Supported file types
 

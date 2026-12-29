@@ -126,7 +126,7 @@ Test on a device by first choosing approximate location, then requesting precisi
 
 ### Read an approximate location on Android
 
-Use this for a **Search nearby** button when the app also has a separate feature that needs precise coordinates. A fresh V3 Android build with **Location While Using** and location support enabled can call `preciselocation://approximate`. The first tap requests only coarse foreground permission. The command asks Google Play services for one [coarse result](https://developers.google.com/android/reference/com/google/android/gms/location/Granularity) even if the user already granted precise access. It never starts tracking.
+Use this for a **Search nearby** button when the app also has a separate feature that needs precise coordinates. A fresh V3 Android build with **Location While Using** and location support enabled can call `preciselocation://approximate`. Check `window.approximateLocationAvailable === true` before offering the action. On older installations where the flag is missing, offer a city search or an app update. The first tap requests only coarse foreground permission. The command asks Google Play services for one [coarse result](https://developers.google.com/android/reference/com/google/android/gms/location/Granularity) even if the user already granted precise access. It never starts tracking.
 
 Call the function directly from a tap on your main HTTPS page while the app is visible. Offer a manual area picker when it returns `null`. Avoid falling back to ordinary web geolocation for this search. Setting `enableHighAccuracy` to `false` does not guarantee an approximate result.
 
@@ -136,7 +136,7 @@ import despia from 'despia-native'
 let readingArea = false
 
 export async function onSearchNearbyTap() {
-  if (readingArea || window.despiaApproximateLocationAvailable !== true) return null
+  if (readingArea || window.approximateLocationAvailable !== true) return null
   readingArea = true
   try {
     const result = await despia('preciselocation://approximate', ['approximateLocationResult'])

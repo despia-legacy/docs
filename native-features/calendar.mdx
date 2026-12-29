@@ -33,16 +33,17 @@ Use the string IDs returned by the device. Call `request`, `create`, `update` an
 ## Import a selected year
 
 ```js
-import native from 'despia-native'
+import despia from 'despia-native'
 
-const { calendarResponse } = await native(
-  'calendar://events?data=' + encodeURIComponent(JSON.stringify({
-    calendarId: '7',
-    start: Date.UTC(2027, 0, 1),
-    end: Date.UTC(2028, 0, 1)
-  })),
-  ['calendarResponse']
-)
+window.onCalendarEvent = (result) => {
+  if (result.action === 'events' && result.ok) console.log(result.events)
+}
+
+despia('calendar://events?data=' + encodeURIComponent(JSON.stringify({
+  calendarId: '7',
+  start: Date.UTC(2027, 0, 1),
+  end: Date.UTC(2028, 0, 1)
+})))
 ```
 
 Use Unix milliseconds. The end is exclusive. Add `"query":"gig"` to search titles and locations. Each matching occurrence has its own row. For all-day dates, use midnight UTC through midnight after the last day.
@@ -64,7 +65,7 @@ Use Unix milliseconds. The end is exclusive. Add `"query":"gig"` to search title
 }
 ```
 
-Read `calendarResponse` or listen to `window.onCalendarEvent`. Send one command at a time. An optional short `requestId` is echoed. If Android returns `readbackPending: true`, use the returned IDs with `get` instead of creating a duplicate.
+Each command sends its result to `window.onCalendarEvent` and sets `window.calendarResponse`. Send one command at a time. An optional short `requestId` is echoed. If Android returns `readbackPending: true`, use the returned IDs with `get` instead of creating a duplicate.
 
 ## Event fields
 

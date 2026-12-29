@@ -113,12 +113,12 @@ Environment detection, deployment models, and the fundamentals every Despia app 
 Gate native calls on a runtime check. The `despia` string is present in the user agent when running inside the Despia runtime.
 
 ```javascript
-const isDespia    = navigator.userAgent.toLowerCase().includes('despia')
-const isDespiaIOS = isDespia && (
+const inApp    = navigator.userAgent.toLowerCase().includes('despia')
+const isIOSApp = inApp && (
     navigator.userAgent.toLowerCase().includes('iphone') ||
     navigator.userAgent.toLowerCase().includes('ipad')
 )
-const isDespiaAndroid = isDespia && navigator.userAgent.toLowerCase().includes('android')
+const isAndroidApp = inApp && navigator.userAgent.toLowerCase().includes('android')
 ```
 
 ### Deployment models
@@ -181,8 +181,13 @@ Sample SDK result
 Setting `locked=true` requires Face ID or Touch ID before the value is returned.
 
 ```javascript
-despia('setvault://?key=sessionToken&value=abc123&locked=true')
-despia('readvault://?key=sessionToken', ['sessionToken'])
+despia('setvault://?key=confirm&value=yes&locked=true')
+```
+
+Request the protected value when the user chooses to continue.
+
+```javascript
+despia('readvault://?key=confirm', ['confirm'])
 ```
 
 ### GPS location
@@ -284,9 +289,9 @@ Native App Store and Google Play billing through RevenueCat. No billing SDK conf
 </Info>
 
 ```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
+const inApp = navigator.userAgent.toLowerCase().includes('despia')
 
-if (isDespia) {
+if (inApp) {
     despia(`revenuecat://launchPaywall?external_id=${userId}&offering=default`)
 } else {
     window.location.href = `https://pay.rev.cat/<your_token>/${encodeURIComponent(userId)}`

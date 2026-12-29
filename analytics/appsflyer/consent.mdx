@@ -116,7 +116,7 @@ For example, after a refusal, the native reply in `window.appsFlyerConsentStatus
 | `choice` | `unknown` while a decision is needed, `granted` after acceptance, `denied` after refusal or withdrawal, or `unmanaged` when `required` is `false`. |
 | `started` | Whether Despia has started the SDK and considers it active. This does not confirm a network request or an attribution match. |
 
-If the helper returns `null`, treat consent as unverified. Check the installed build, AppsFlyer configuration and page origin. On Android, use an up-to-date system WebView with document-start scripts and web message listener support. Keep the rest of your app independent of this check.
+If `appsFlyerConsentStatus` is missing, treat consent as unverified. Check the installed build, AppsFlyer configuration and page origin. On Android, use an up-to-date system WebView with document-start scripts and web message listener support. Keep the rest of your app independent of this check.
 
 ## Before you ship
 

@@ -160,14 +160,14 @@ flowchart TD
 Use the canonical user agent check. All three constants are derived from the same `toLowerCase()` call. Gate every native call behind the relevant constant so the flow degrades cleanly in a browser and on the wrong platform.
 
 ```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
+const inApp = navigator.userAgent.toLowerCase().includes('despia')
 
-const isDespiaIOS = isDespia && (
+const isIOSApp = inApp && (
     navigator.userAgent.toLowerCase().includes('iphone') ||
     navigator.userAgent.toLowerCase().includes('ipad')
 )
 
-const isDespiaAndroid = isDespia &&
+const isAndroidApp = inApp &&
     navigator.userAgent.toLowerCase().includes('android')
 ```
 

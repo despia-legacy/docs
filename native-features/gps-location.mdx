@@ -164,11 +164,13 @@ The normal WebView prompt can offer both permission levels on a first request. A
 After the page loads, use these flags to check whether your build includes the Android permission or the iOS temporary accuracy configuration.
 
 ```javascript
+import despia from 'despia-native'
+
 const declaresFineLocation =
-  window.permissions?.includes('android_fine_location') === true
+  despia.permissions?.includes('android_fine_location') === true
 
 const supportsTemporaryPrecision =
-  window.permissions?.includes('ios_precise_location') === true
+  despia.permissions?.includes('ios_precise_location') === true
 ```
 
 On Android, the existing `location_when_in_use` key covers foreground location at either precision. The new keys indicate build capabilities only. Use `preciselocation://status` to check the user's current permission. Older builds may lack these keys.

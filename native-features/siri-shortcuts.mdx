@@ -68,15 +68,11 @@ Two pieces have to line up. First, define the function you want Siri to trigger 
 ```javascript
 import despia from 'despia-native'
 
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
 window.orderCoffee = function () {
     // your logic here, runs when Siri triggers the shortcut
 }
 
-if (isDespia) {
-    despia('addtosiri://?command=Order%20Coffee&jsFunction=orderCoffee()')
-}
+despia('addtosiri://?command=Order%20Coffee&jsFunction=orderCoffee()')
 ```
 
 The `jsFunction` value must include the trailing parentheses, since the runtime executes it as a callable expression. The function itself must be globally accessible, attaching it to `window` is the simplest way to guarantee that across bundlers.
@@ -136,20 +132,20 @@ Siri Shortcuts work anywhere Siri itself is available, with the limit that some 
 | CarPlay | Yes, for shortcuts that do not require complex UI |
 | Mac (designed for iPad apps) | Yes |
 
-Android has no Siri equivalent, the SDK call is a no-op when an Android user reaches it. The `isDespia` guard keeps it safe in browsers, but you may also want to detect platform and hide the "Add to Siri" button on Android entirely.
+Android has no Siri equivalent, the SDK call is a no-op when an Android user reaches it. Show the **Add to Siri** button only in the iOS app.
 
 ```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
+const inApp = navigator.userAgent.toLowerCase().includes('despia')
 
-const isDespiaIOS = isDespia && (
+const isIOSApp = inApp && (
     navigator.userAgent.toLowerCase().includes('iphone') ||
     navigator.userAgent.toLowerCase().includes('ipad')
 )
 
-const isDespiaAndroid = isDespia &&
+const isAndroidApp = inApp &&
     navigator.userAgent.toLowerCase().includes('android')
 
-const showSiriButton = isDespiaIOS
+const showSiriButton = isIOSApp
 ```
 
 ---

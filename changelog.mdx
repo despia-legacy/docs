@@ -4,6 +4,16 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 29, 2026" description="Fix · iOS push notifications">
+  ## Use Firebase push on iOS without adding Analytics
+
+  Enabling Firebase Cloud Messaging could add advertising ID references to an iOS build, even with ads turned off. This could stop the build at the tracking check.
+
+  New V3 iOS builds include Firebase Messaging without automatically adding Firebase Analytics or its advertising ID support. If you hit this error, keep **Firebase Cloud Messaging** and **Remove Tracking Declaration** on, then publish a fresh iOS build. You can keep your existing Firebase configuration.
+
+  [Check your Firebase setup](/native-features/firebase-cloud-messaging)
+</Update>
+
 <Update label="December 29, 2026" description="New feature · Contacts">
   ## Pick one phone number or email
 

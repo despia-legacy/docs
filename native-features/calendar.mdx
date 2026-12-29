@@ -1,108 +1,103 @@
 ---
 title: "Calendar"
-description: "Let people import events from a calendar on their phone, or confirm changes to individual events."
+description: "Read, search, create, edit and delete events on iOS and Android with calendar://."
 icon: "calendar-days"
 ---
 
-Use `calendar://` for the calendars a person has connected to their iPhone or Android device. That includes a Google calendar when it syncs to the device. You do not need a Google Cloud project, an API key, or a custom extension.
-
 ## Enable Calendar
 
-1. Open **Addons → Calendar** in Studio. Turn on **Read calendar events**.
-2. Enter a **Calendar permission message** that describes the benefit, such as “Import gigs from the calendar you select so you can plan your shows.” Use 4–500 characters.
-3. For imports, keep **Allow adding, editing and deleting events** off. Turn it on only if your app also needs those actions.
-4. Save and create a new native build for each platform. Earlier builds cannot acquire the bridge from a web update. Use your project's main HTTPS page on the exact configured origin. Secondary windows, embedded frames, local server and sandbox previews cannot access device calendars.
+In **Addons → Calendar**, turn on **Read calendar events**, enter a **Calendar permission message** (4–500 characters) and rebuild. Enable **Allow adding, editing and deleting events** only for apps that write events.
 
-On iOS 17 and later, Apple calls permission to read events **Full Access**. Studio uses your message for `NSCalendarsFullAccessUsageDescription` and the older `NSCalendarsUsageDescription`. The bridge refuses modifications when editing is off. Android uses `READ_CALENDAR` and adds `WRITE_CALENDAR` only for editing. Opening an existing calendar file is a separate feature.
+Use the main HTTPS page on the configured origin. Only calendars synced to the device are available. On iOS, reading requires Apple’s **Full Access** permission even for a read-only build.
 
-## Check access without a prompt
+## URL scheme
 
-Call one command at a time. The SDK returns the result in `calendarResponse`. Each response also fires `window.onCalendarEvent(result)` if defined.
-
-```js
-import despia from 'despia-native'
-
-async function calendar(action, data) {
-  const query = data ? '?data=' + encodeURIComponent(JSON.stringify(data)) : ''
-  const { calendarResponse: result } = await despia(
-    'calendar://' + action + query, ['calendarResponse']
-  )
-  if (!result || result.action !== action) throw new Error('No calendar response')
-  if (!result.ok) throw new Error(result.error)
-  return result
-}
-
-const access = await calendar('status')
+```text
+calendar://action
+calendar://action?data=<URL-encoded JSON>
 ```
 
-`status` checks access without showing a dialog. Possible states are `notDetermined`, `granted`, `denied`, `restricted` and `writeOnly`. Reading requires `granted`. Use `canWrite` to check whether editing is enabled and permitted. Android uses the app's request history to distinguish an initial request from a denial.
+| Command | JSON payload before encoding | Result |
+| --- | --- | --- |
+| `calendar://status` | None | `status`, `canWrite` |
+| `calendar://request` | None | Updated permission status |
+| `calendar://calendars` | None | `calendars` with `id`, `name`, `canWrite` |
+| `calendar://events` | `{"calendarId":"7","start":1798761600000,"end":1830297600000}` | `events` sorted by start |
+| `calendar://get` | `{"calendarId":"7","id":"42"}` | `event` with notes |
+| `calendar://create` | `{"calendarId":"7","title":"Gig","start":1801440000000,"end":1801443600000,"allDay":false}` | Saved `event` |
+| `calendar://update` | `{"calendarId":"7","id":"42","location":"Stage B"}` | Updated `event` |
+| `calendar://delete` | `{"calendarId":"7","id":"42"}` | `ok: true` |
 
-Call `request` directly from an **Allow calendar access** tap. Do not call it on page load. Check the returned status even when `ok` is true. If access was denied, explain how to change it in the phone's settings and keep manual entry available.
-
-```js
-async function onConnectTap() {
-  const permission = await calendar('request')
-  if (permission.status !== 'granted') return []
-  const { calendars } = await calendar('calendars')
-  return calendars // [{ id, name, canWrite }]
-}
-```
+Use the string IDs returned by the device. Call `request`, `create`, `update` and `delete` directly from a tap. The phone asks for confirmation before each change. Check `status === "granted"` for reads and the selected calendar’s `canWrite` for changes.
 
 ## Import a selected year
 
-Let the person choose a calendar by name. Pass its opaque string ID to `events`. This example returns events overlapping a UTC calendar year, including each occurrence of a recurring event.
-
 ```js
-async function importYear(calendarId, year) {
-  const { events } = await calendar('events', {
-    calendarId,
-    start: Date.UTC(year, 0, 1),
-    end: Date.UTC(year + 1, 0, 1)
-  })
-  return events
+import native from 'despia-native'
+
+const { calendarResponse } = await native(
+  'calendar://events?data=' + encodeURIComponent(JSON.stringify({
+    calendarId: '7',
+    start: Date.UTC(2027, 0, 1),
+    end: Date.UTC(2028, 0, 1)
+  })),
+  ['calendarResponse']
+)
+```
+
+Use Unix milliseconds. The end is exclusive. Add `"query":"gig"` to search titles and locations. Each matching occurrence has its own row. For all-day dates, use midnight UTC through midnight after the last day.
+
+## Sample response
+
+```json
+{
+  "action": "events",
+  "ok": true,
+  "status": "granted",
+  "canWrite": true,
+  "events": [{
+    "id": "42", "calendarId": "7", "title": "Gig",
+    "start": 1801440000000, "end": 1801443600000,
+    "location": "Stage B", "timeZone": "UTC",
+    "allDay": false, "recurring": false
+  }]
 }
 ```
 
-Each row contains `id`, `calendarId`, `title`, `location`, `start`, `end`, `allDay`, `timeZone` and `recurring`. Times are Unix milliseconds. The end is exclusive. Display all-day dates using UTC so they stay on the intended day. For timed events use the viewer's time zone. To import a local year, use local midnight boundaries for timed events and UTC boundaries for all-day events. Query both ranges and keep the corresponding type from each.
+Read `calendarResponse` or listen to `window.onCalendarEvent`. Send one command at a time. An optional short `requestId` is echoed. If Android returns `readbackPending: true`, use the returned IDs with `get` instead of creating a duplicate.
 
-A range can span up to 367 days, between January 1970 and January 2100. If you receive `tooMany`, split the range into months. Events spanning boundaries can repeat. Deduplicate by calendar ID, event ID and start time. Review the import before saving. Calendar details are personal data. Request only the range the person needs and avoid logging event contents.
+## Event fields
 
-## Add, edit or remove one event
+`create` accepts optional `location`, `notes`, `timeZone` and `recurrence`. The title allows 250 characters, location 500 and notes 2,000. Use a time zone such as `Europe/London`. For `update`, send both IDs and only the fields to change. An empty string clears notes or location.
 
-Check both the permission result and the selected calendar's `canWrite`. Each change requires its own user tap and native confirmation. Use these functions as separate button handlers.
+## Repeating events
 
-```js
-function onAddTap(calendarId) {
-  const start = Date.now() + 3600000
-  return calendar('create', {
-    calendarId, title: 'Soundcheck', location: 'Studio A',
-    start, end: start + 1800000, allDay: false, timeZone: 'Europe/London'
-  })
-}
+Add this field to a timed or all-day `create` payload. Use whole seconds expressed in milliseconds.
 
-function onEditTap(event) {
-  return calendar('update', { ...event, title: 'Afternoon soundcheck' })
-}
-
-function onRemoveTap(event) {
-  return calendar('delete', { calendarId: event.calendarId, id: event.id })
-}
+```json
+{"recurrence":{"frequency":"weekly","interval":1,"count":3}}
 ```
 
-`create` and `update` return the saved `event`. Keep its latest ID. If Android reports `readbackPending`, the change succeeded. Read it back with `calendar('get', { calendarId, id })`. Never automatically retry a write after a timeout. Refresh the list first.
+- Use `daily`, `weekly`, `monthly` or `yearly`. Interval is 1–30 and count is 2–365, including the first date.
+- To read one occurrence, include its `start` as `occurrenceStart` in `get`.
+- To rename a simple series created this way, use the first occurrence’s start with `update`. For `delete`, omit the title. The confirmation applies to the entire series.
 
-For an update, supply the full replacement title, location, start, end and all-day flag. Use a nonempty title up to 250 characters and a location up to 500 characters. All-day events start and end at UTC midnight. Omit `timeZone` for the device default on timed events. The bridge supports individual events without attendees. Use the device calendar app to edit series, exceptions and invitations.
+```json
+{"calendarId":"7","id":"43","scope":"series","occurrenceStart":1801440000000,"title":"Rehearsal"}
+```
 
-## Handle errors
+Series edits cover title, location and notes. Use the device Calendar app for individual exceptions, repeat schedule changes, invitations and reminders.
 
-All responses include `action`, `ok`, `status` and `canWrite`. You can include a short string `requestId` in the JSON object to correlate an event with a request.
+## Errors
 
-| Error | What to do |
+```json
+{"action":"update","ok":false,"status":"granted","canWrite":true,"error":"cancelled"}
+```
+
+| Error | Meaning |
 | --- | --- |
-| `denied`, `readOnly` | Check permission, the Studio editing setting and calendar access. Start interactive actions from a tap. |
-| `cancelled` | Leave the event unchanged. |
-| `invalid`, `tooMany` | Check input values or request a shorter range. |
-| `notFound`, `stale` | Refresh the calendar or event before offering the action again. |
-| `unsupported` | Use the device's calendar app for this event type. |
-| `busy`, `unavailable` | Finish the current action or check that a device calendar is available. |
-
+| `denied`, `readOnly` | Check the tap, device permission, build settings and calendar access. |
+| `invalid`, `tooMany` | Check the payload. Limit each query to 367 days and 2,000 events. |
+| `notFound`, `stale` | Refresh the calendar and event IDs. |
+| `unsupported` | The event or requested change needs the device Calendar app. |
+| `cancelled`, `busy`, `unavailable` | The user cancelled, a request is open or the device calendar is unavailable. |

@@ -4,6 +4,14 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 29, 2026" description="Improvement · Android">
+  ## Recover from a stopped Android WebView
+
+  If Android stops the web process, your app can recover without replaying the launch splash or triggering an extra refresh on resume. If the process stops again within 30 seconds on a remote page, the app offers **Try again** instead of repeatedly reopening the page. A retry starts from the app’s entry point. Unsaved form input may need to be entered again.
+
+  Create a new Android build to include this improvement. No Studio setting is required.
+</Update>
+
 <Update label="December 29, 2026" description="New · iOS and Android">
   ## Import events from a device calendar
 

@@ -4,7 +4,7 @@ icon: "user-large"
 description: "Read names, phone numbers, and email addresses from the user's device."
 ---
 
-Use the contacts already on the user's phone when they want to invite someone or fill in a name and number. Despia returns the contacts in one list. Your app decides how to show it.
+Pick one phone number or email with the system picker. For a list of contacts, use the separate permission-based read command.
 
 ## Installation
 
@@ -49,9 +49,62 @@ Use the contacts already on the user's phone when they want to invite someone or
 
 ---
 
+## Pick a phone number or email
+
+For an **Invite a friend** button, let the person choose one phone number or email address in the system picker. This works on iOS and Android without granting your app access to the address book.
+
+Install a fresh V3 build on each platform. For a picker-only app, leave the Contacts usage description empty under **Settings → Configuration → Usage Descriptions**. Skip `requestcontactpermission://`. The `contactsReadAvailable` flag applies to the separate records API below.
+
+Register the callback first. Call the command when the person taps your button.
+
+```javascript
+import despia from 'despia-native'
+
+window.onContactsRead = ({ ok, access, contacts, code }) => {
+  if (code === 'cancelled') return
+  if (!ok) return console.warn(code)
+  if (access !== 'picked') return
+  const { displayName, phones, emails } = contacts[0]
+  const value = phones?.[0]?.value ?? emails?.[0]?.value
+}
+
+despia('contacts://pick?field=phone')
+```
+
+To choose an email instead, use the same callback and change the command.
+
+```javascript
+despia('contacts://pick?field=email')
+```
+
+| Parameter | Values |
+| --- | --- |
+| `field` | `phone` (default) or `email`. Choose one per call. |
+
+```json
+{
+  "ok": true,
+  "access": "picked",
+  "contacts": [
+    {
+      "displayName": "Robin Patel",
+      "phones": [{ "label": "mobile", "value": "+15550100123" }]
+    }
+  ],
+  "error": null,
+  "code": null
+}
+```
+
+For email, the contact has an `emails` array in place of `phones`. The display name can be empty. The picker returns only the selected value, even if the contact has several numbers or addresses. It gives no ongoing read access. Call it again for another selection.
+
+Closing the picker returns `ok: false`, `code: "cancelled"` and `contacts: null`. Wait for the current selection to finish on `picker_busy`. Offer manual entry on `picker_unavailable` or `selection_unavailable`. Check the field name on `invalid_request`.
+
+Keep the requesting page open until the person finishes. The native picker sends the result to that page without storing a copy or uploading it to Despia. Your app controls how the page uses the result.
+
 ## Read contact records
 
-Give users an **Add from contacts** button so they can choose someone they already know. Add a Contacts usage description in the Despia Editor, then install a new build. Check `despia.contactsReadAvailable` before showing the button.
+For one selection, use `contacts://pick` above. To read a list of contacts, set a Contacts usage description in the Despia Editor and install a new build. Check `despia.contactsReadAvailable` before offering this option.
 
 First, ask for permission when the user taps your button:
 

@@ -126,6 +126,24 @@ Opening your app resets its badge, and delivered notifications stay until the us
 
 ---
 
+## Show an image in a notification
+
+In the [OneSignal dashboard](https://documentation.onesignal.com/docs/en/rich-media), start a push and use the **Image** field. If you send through the OneSignal API, add these fields to your normal message on your server.
+
+```json
+{
+  "big_picture": "https://example.com/flyer.jpg",
+  "ios_attachments": {
+    "flyer": "https://example.com/flyer.jpg"
+  }
+}
+```
+
+- **Android** uses `big_picture` for the expanded notification. No extra extension is needed.
+- **iOS** uses `ios_attachments`. Enable the OneSignal notification target, register `.OneSignalNotificationServiceExtension` under the app's bundle ID as shown below and rebuild. An App Group supports shared delivery and badge features. Images alone do not require one.
+
+Use a direct public HTTPS image. Test on your own device first. Press and hold on iPhone or expand the Android alert. Keep your existing tap destination. If you send through Firebase directly, follow the [Firebase image setup](/native-features/firebase-cloud-messaging#show-an-image-in-a-notification) instead.
+
 ## OneSignal and Despia setup
 
 Configure OneSignal with your iOS and Android credentials, then connect everything to Despia. The steps go in order, each one feeds the next.
@@ -146,8 +164,8 @@ Configure OneSignal with your iOS and Android credentials, then connect everythi
   <Step title="Create the OneSignal Notification Service Extension bundle ID">
     Click **\+** under Identifiers, choose **App IDs**, then **App**. Use a description like `MyApp OneSignal Module` and the bundle ID `com.despia.myapp.OneSignalNotificationServiceExtension` (your core bundle ID with `.OneSignalNotificationServiceExtension` appended). This exact naming is what Despia provisions during the build, do not change it. Under **Capabilities**, enable **Associated Domains** and **Push Notifications**.
   </Step>
-  <Step title="Optional: enable App Groups for rich push and metrics">
-    If you need delivery metrics, rich push notifications with images and action buttons, or any other advanced OneSignal features, also create an App Group. Click **\+** under Identifiers, choose **App Groups**, and use the identifier `group.com.despia.myapp.onesignal`. Then add this group to both your core bundle ID and the `OneSignalNotificationServiceExtension` bundle ID under their App Groups capability. If you only need basic push, skip this step entirely, the integration works without an App Group for the standard delivery path.
+  <Step title="Optional: enable App Groups for delivery metrics and badge sync">
+    For confirmed delivery reporting and shared badge counts, create an App Group. You can skip this step if you only need images. Click **\+** under Identifiers, choose **App Groups**, and use the identifier `group.com.despia.myapp.onesignal`. Then add this group to both your core bundle ID and the `OneSignalNotificationServiceExtension` bundle ID under their App Groups capability. If you only need basic push, skip this step entirely, the integration works without an App Group for the standard delivery path.
   </Step>
   <Step title="Configure iOS in OneSignal">
     In OneSignal, go to **Settings \> Push & In-App \> Apple iOS**. Upload the `.p8` file you downloaded, paste in your **Key ID** and **Team ID**, and enter your iOS bundle ID (e.g. `com.despia.myapp`). Click **Save**. OneSignal will validate the credentials with Apple immediately.

@@ -73,6 +73,51 @@ A token can arrive later or change. Save the latest token for each signed-in ins
 
 For automated sending, use the Firebase Admin SDK or [FCM HTTP v1](https://firebase.google.com/docs/cloud-messaging/send/v1-api) on your trusted backend. Use workload credentials where available. Never send from browser code using a private key.
 
+## Show an image in a notification
+
+Use a direct, public HTTPS URL ending in `.jpg`, `.jpeg` or `.png`. Use a single still image under 1 MB. A 1200 × 600 pixel flyer is a good starting point. Avoid redirects, sign-in pages, cookies and links that expire before delivery. Keep the offer in the text too, so it still makes sense if the image cannot load.
+
+### Prepare iOS once
+
+If text and taps already work, keep your Firebase app, APNs key and existing routing code.
+
+1. Copy the iOS bundle ID from Studio. In [Apple Developer → Identifiers](https://developer.apple.com/account/resources/identifiers/list), select the same Apple team as the app.
+2. Choose **+ → App IDs → App**. Create an **Explicit** identifier by adding `.NotificationServiceExtension` to the app's bundle ID. For example, `com.example.weekly` becomes `com.example.weekly.NotificationServiceExtension`. Keep the original app ID unchanged. This is an extension of the same app. It needs no new App Store listing, Firebase registration or App Group.
+3. Keep Firebase Cloud Messaging enabled for iOS in Studio and create a fresh iOS build. The build includes the service when the main app has push permission and signing profiles for both IDs are available on the same team. If you manage signing manually, provision the extension for the same distribution method as the app.
+4. Check the build log for **Firebase notification images enabled**. If it says **Firebase text notifications only**, check the spelling and team of the extension ID and its signing profile. A build without the extension still delivers ordinary text alerts. The signed app should contain `PlugIns/NotificationServiceExtension.appex`.
+
+The [OneSignal extension](/native-features/onesignal/introduction#show-an-image-in-a-notification) has a different ID. Leave it in place for older OneSignal builds. Each new build uses one provider.
+
+### Prepare Android
+
+Make a fresh Android build with Firebase enabled. No extension or additional Android setting is required. Firebase handles alerts in the background. When your app is open, the native notification uses the same image field.
+
+### Send a test from your server
+
+Use [FCM HTTP v1](https://firebase.google.com/docs/cloud-messaging/customize-messages/cross-platform). Replace the token, both example image URLs and the path. Keep the existing `data.path` if your notification already opens the right page.
+
+```json
+{
+  "message": {
+    "token": "YOUR_TEST_DEVICE_TOKEN",
+    "notification": {
+      "title": "This week's offers",
+      "body": "Open the weekly flyer"
+    },
+    "data": { "path": "/weekly" },
+    "android": {
+      "notification": { "image": "https://example.com/flyer.jpg" }
+    },
+    "apns": {
+      "payload": { "aps": { "mutable-content": 1 } },
+      "fcm_options": { "image": "https://example.com/flyer.jpg" }
+    }
+  }
+}
+```
+
+Use a visible alert. A silent data message does not display a flyer. On iPhone, press and hold the notification. On Android, expand it. The system controls the collapsed preview. Tap to confirm the expected page opens. Test a broken image URL too. The title and body should remain readable.
+
 ## If something goes wrong
 
 | What you see | What to do |

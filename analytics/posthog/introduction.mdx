@@ -66,15 +66,15 @@ Create a PostHog project, then connect it to Despia. The steps go in order, each
     Open the Despia Editor and go to **App \> Settings \> Integrations \> PostHog**. Toggle the integration on, then paste in:
 
     - **API Key** - the `phc_...` key from the previous step
-    - **Host** - leave blank to use `https://app.posthog.com`, or set a custom host for self-hosted PostHog instances
+    - **Host** — Enter the ingestion host for your project. Use `https://eu.i.posthog.com` for EU Cloud or `https://us.i.posthog.com` for US Cloud. For a self-hosted project, use its ingestion URL.
   </Step>
   <Step title="Rebuild your app">
-    Trigger a fresh build from the Despia Editor. The PostHog SDK has to be compiled into the app binary, so this cannot be applied over-the-air. After the build finishes, all `posthog://` scheme calls and injected globals will function in production.
+    Create a fresh native build after changing the integration, project key or host. Install that build to test a `posthog://capture` event after analytics consent.
   </Step>
 </Steps>
 
 <Warning>
-  Skipping the rebuild leaves PostHog inactive even if the toggle reads enabled. Events will appear to fire with no errors but nothing will arrive in PostHog. If data stops flowing after editing credentials, rebuild before investigating further.
+  On iOS, **Remove Tracking Declaration** excludes the native PostHog SDK even when the PostHog switch is on. Rebuilding with the same settings keeps it excluded. This rule applies to `posthog://` commands. A separate `posthog-js` installation in your website has its own host and consent settings.
 </Warning>
 
 ---

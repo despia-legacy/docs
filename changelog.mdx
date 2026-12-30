@@ -5,6 +5,14 @@ icon: "clock-rotate-left"
 ---
 
 <Update label="December 30, 2026" description="Improvement · iOS">
+  ## Keep sample files out of iOS builds
+
+  New iOS builds leave out the starter page `example.html` and its two sample images, `example1.jpeg` and `example2.jpeg`. Your configured offline page stays in the app.
+
+  No Studio setting is required. Your next iOS build includes this change automatically. Existing builds stay unchanged.
+</Update>
+
+<Update label="December 30, 2026" description="Improvement · iOS">
   ## Run embedded verification checks on iPhone and iPad
 
   We fixed a navigation rule that could stop Cloudflare Turnstile from loading the embedded frames it needs on HTTPS pages. If Cloudflare asks someone to verify, keep the checkbox visible and easy to tap until the check finishes.

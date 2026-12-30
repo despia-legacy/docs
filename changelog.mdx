@@ -4,6 +4,14 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 30, 2026" description="Improvement · iOS">
+  ## Run embedded verification checks on iPhone and iPad
+
+  We fixed a navigation rule that could stop Cloudflare Turnstile from loading the embedded frames it needs on HTTPS pages. If Cloudflare asks someone to verify, keep the checkbox visible and easy to tap until the check finishes.
+
+  Create a new iOS build to include the fix. No new Studio setting is required. Keep server-side token validation enabled.
+</Update>
+
 <Update label="December 29, 2026" description="Fix · iOS push notifications">
   ## Use Firebase push on iOS without adding Analytics
 

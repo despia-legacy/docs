@@ -4,12 +4,18 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
-<Update label="December 30, 2026" description="Improvement · iOS">
+<Update label="December 30, 2026" description="Improvement · iOS and Android">
   ## Keep sample files out of iOS builds
 
   New iOS builds leave out the starter page `example.html` and its two sample images, `example1.jpeg` and `example2.jpeg`. Your configured offline page stays in the app.
 
   No Studio setting is required. Your next iOS build includes this change automatically. Existing builds stay unchanged.
+
+  ## Keep sample files out of Android builds
+
+  New Android APKs and app bundles leave out the demo page `index2.html`. If Studio supplies two identical offline pages, the build keeps one copy unless the HTML links to the second. Custom second pages stay in the app.
+
+  This applies automatically to your next Android build.
 </Update>
 
 <Update label="December 30, 2026" description="Improvement · iOS">

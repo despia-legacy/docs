@@ -77,6 +77,30 @@ A token can arrive later or change. Save the latest token for each signed-in ins
 3. Put the app in the background. Tap the notification and confirm it opens the app. Repeat with the app in the foreground and after a cold start. Android devices need working Google Play services for this path.
 4. For a route, include a custom data field named **path** with a relative value such as **/inbox/42**. Listen for **window.onNotificationEvent** with type **open**. Treat routes and metadata as untrusted input. Allow only recognized routes and check access to the requested record after sign-in.
 
+### Open a page from an Android notification
+
+Send a visible notification with a relative path in the data. Use the same payload when the app is open, in the background or closed.
+
+```json
+{
+  "message": {
+    "token": "TEST_DEVICE_TOKEN",
+    "notification": { "title": "New message", "body": "Tap to read" },
+    "data": { "path": "/inbox/42" }
+  }
+}
+```
+
+When someone taps, the app adds the path to browser history, fires `popstate` and calls `window.onNotificationEvent` if defined. Register the callback when your page starts. If your router handles `popstate`, avoid navigating twice.
+
+```json
+{ "type": "open", "path": "/inbox/42" }
+```
+
+For Android builds made before the December 30 launcher fix, rebuild and install the update to handle background and cold-start taps. Keep the `notification` block. A data-only message with a path does not create a tappable alert in this integration.
+
+To test, send a Firebase console test notification with custom data `path` set to a route in your app. Tap it once with the app in the background and again from a fresh notification after closing the app. Check that each tap opens the intended page once.
+
 For automated sending, use the Firebase Admin SDK or [FCM HTTP v1](https://firebase.google.com/docs/cloud-messaging/send/v1-api) on your trusted backend. Use workload credentials where available. Never send from browser code using a private key.
 
 ## Show an image in a notification

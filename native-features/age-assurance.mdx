@@ -7,7 +7,7 @@ icon: "shield-check"
 Read the age range the operating system already holds for your user, without asking anyone for a birthdate. iOS and Android both answer with an age band, 13 to 15, 16 to 17, 18 and over, plus how that age was established, so you can gate mature content, unlock adult-only features, or soften an experience for a minor from a single call. The same code works on both platforms and returns the same shape, and on a build or device that cannot answer it says so instead of guessing.
 
 <Info>
-  Age assurance is a software dependency, not a runtime toggle. The native SDKs are linked into your binary at build time, so enabling it in Despia does nothing until you ship a new build with an increased version code. It also needs configuration in the Apple and Google accounts you own. Until all three are done, every call answers `status: "unavailable"`, which is safe to ship but is not an answer. See Enabling age assurance below.
+  Age assurance is a software dependency, not a runtime toggle. The native SDKs are linked into your binary at build time, so enabling it in Despia does nothing until you ship a new build with an increased version code. It also needs configuration in the Apple and Google accounts you own. For parent decisions on app updates, see [Parental approval for significant changes](#parental-approval-for-significant-changes).
 </Info>
 
 ---
@@ -52,6 +52,88 @@ Read the age range the operating system already holds for your user, without ask
     </CodeGroup>
   </Tab>
 </Tabs>
+
+---
+
+## Parental approval for significant changes
+
+Use `ageassurance://approval` to check whether a parent approved a specific update, such as adding group chat. This is included with Age Assurance at no extra Despia charge. Your app decides when to unlock the feature.
+
+1. Turn on **App → Addons → Age Assurance** and [complete the store setup](#enabling-age-assurance). Make a fresh build for each platform.
+2. On **iOS 26.4 or later**, Apple tells the app whether the update needs parental consent, an adult acknowledgment, or neither. A user tap can start the [Apple permission request](https://developer.apple.com/documentation/permissionkit/askcenter).
+3. On **Android**, [submit the significant change in Play Console](https://developer.android.com/google/play/age-signals/notify-significant-changes). Use the same effective date in your call. Google Play sends the request to eligible families. The Android call asks for access to the result. It cannot send a parent request by itself.
+
+Run the command from the top-level page on your configured HTTPS origin. Check `window.changeApprovalAvailable === true` first. This tells you the build has the bridge. Store eligibility and the family's decision are separate.
+
+### Command
+
+```text
+ageassurance://approval?mode=MODE&id=REQUEST_ID&scope=ACCOUNT_SCOPE&change=YYYY-MM-DD&description=ENCODED_TEXT
+```
+
+| Parameter | Value |
+| --- | --- |
+| `mode` | `status` checks without a prompt. `request` starts the platform flow from a tap. `forget` clears the local approval state. |
+| `id` | A new request ID for each call. Match it to `requestId` in the callback. |
+| `scope` | A stable, random value unique to this app account. Replace the example below. Never use an email address, sign-in token or personal details. |
+| `change` | The update's effective date in UTC. Google Play approvals cover changes through the approved date. |
+| `description` | A short explanation of the change for the family. Use `encodeURIComponent`, up to 500 UTF-16 units before encoding. Keep the wording identical when checking again. |
+
+Supply all five parameters every time. Use 1–128 letters, digits, periods, underscores or hyphens for `id` and `scope`.
+
+### Callback and example
+
+Register the callback first. Check the current status when the app opens or returns to the foreground.
+
+```javascript
+window.onChangeApproval = function (result) {
+  console.log(result.requestId, result.change, result.status)
+}
+
+despia('ageassurance://approval?mode=status&id=check1&scope=p7wbV39Kt5&change=2026-12-31&description=Add%20group%20chat')
+```
+
+Call this directly from the user's button tap when the result is `approval_required`, `acknowledgment_required` or `access_required`.
+
+```javascript
+despia('ageassurance://approval?mode=request&id=ask1&scope=p7wbV39Kt5&change=2026-12-31&description=Add%20group%20chat')
+```
+
+```json
+{
+  "platform": "ios",
+  "requestId": "ask1",
+  "change": "2026-12-31",
+  "status": "pending"
+}
+```
+
+A pending response completes this call. Check again with `mode=status` and a new `id` when the family returns. On Android, a new page or account may need access again.
+
+| Status | What to do |
+| --- | --- |
+| `approved` | The decision covers this change. Match the active account, request and date before relying on it. |
+| `pending`, `declined` | Keep the change locked. Avoid repeated prompts. |
+| `approval_required`, `acknowledgment_required`, `access_required`, `interaction_required` | Offer a button that calls `mode=request`. |
+| `acknowledged`, `not_required` | Apple recorded an adult acknowledgment or reported no requirement. Neither is parental approval. |
+| `not_effective` | The date is in the future. Check on or after that date. |
+| `not_shared`, `verification_required`, `unknown`, `unavailable` | No usable decision. Keep features that require approval locked. |
+| `busy`, `cancelled`, `timeout`, `invalid_request` | No decision. Wait for the active request, check the parameters or recheck status. An invalid call can omit the ID or date. |
+| `forgotten` | Local state was cleared. |
+
+### Account changes
+
+Before signing out or switching accounts, discard outstanding request IDs and clear local state.
+
+```javascript
+despia('ageassurance://approval?mode=forget&id=clear1&scope=p7wbV39Kt5&change=2026-12-31&description=Add%20group%20chat')
+```
+
+iOS keeps one local decision or pending question at a time. Android clears local access to the Play signal. Forgetting does not revoke a store decision. Use `ageassurance://forget` separately to clear the cached age result.
+
+<Warning>
+  Only `approved` signals parental approval. An age band, a missing callback or an unavailable store never grants consent. The callback contains no Apple transaction ID or Play install ID. Treat it as a client signal. Enforce protected server actions separately and handle revocations in your account system.
+</Warning>
 
 ---
 
@@ -300,7 +382,7 @@ Age assurance links native SDKs into your app, so it is enabled at build time ra
 </Steps>
 
 <Warning>
-  Turning the addon on without shipping a new build changes nothing, and it fails silently. Your existing app keeps answering `status: "unavailable"` with `reason: "not_configured"`, with no error and no warning anywhere, because the code that talks to Apple and Google is not in that binary. The same is true if you reuse a version code: the store rejects or ignores the upload and your users stay on the old build. Increase the version code, rebuild, and confirm on the new install that `despia.ageAssuranceAvailable` is `true` before you rely on any verdict.
+  Turning the addon on without shipping a new build changes nothing, and it fails silently. Your existing app keeps answering `status: "unavailable"` with `reason: "not_configured"`, with no error and no warning anywhere, because the code that talks to Apple and Google is not in that binary. The same is true if you reuse a version code: the store rejects or ignores the upload and your users stay on the old build. Increase the version code, rebuild, and confirm on the new install that `window.ageAssuranceAvailable` is `true` before you rely on any verdict.
 </Warning>
 
 ---

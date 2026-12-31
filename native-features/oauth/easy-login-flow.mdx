@@ -241,6 +241,10 @@ Apple fetches your association file through a CDN when the app installs or updat
 
 ---
 
+## React to cancellation
+
+For native dismissal events, add `events=true` to the existing HTTPS flow, for example `oauth://?type=https&events=true&url=...`. Register [window.onOAuthEvent](/native-features/oauth/introduction#handle-a-dismissed-sign-in) before starting sign-in. A tab closure on older Android browsers may still be followed by a redirect. Keep your existing provider callback in place.
+
 ## Handling a broken domain association
 
 A missing association is not reported when the session starts. It arrives later as the same cancellation code iOS uses when a user dismisses the sheet, which means an app that treats every cancellation as a user action will swallow a real misconfiguration in silence. Assign `window.onAuthCallbackError` to catch it. The runtime only calls it when it is a function, so it costs nothing to leave undefined.

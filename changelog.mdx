@@ -4,6 +4,14 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 31, 2026" description="Improvement · OAuth">
+  ## Restore sign-in after one cancel
+
+  Users can dismiss the sign-in prompt once and return to your sign-in screen. In fresh iOS and Android builds, add `events=true` to `oauth://` and handle `window.onOAuthEvent`. Older Android browsers report a tab closing separately so a late sign-in redirect can still finish.
+
+  [Handle a dismissed sign-in](/native-features/oauth/introduction#handle-a-dismissed-sign-in)
+</Update>
+
 <Update label="December 31, 2026" description="New · Age Assurance">
   ## Parental approval for app changes
 

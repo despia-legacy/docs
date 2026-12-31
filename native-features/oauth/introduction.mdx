@@ -85,6 +85,44 @@ Everything else is standard OAuth. Despia does not modify the protocol, it provi
 
 ---
 
+## Handle a dismissed sign-in
+
+Add `events=true` to `oauth://` and set `window.onOAuthEvent` before opening the browser. This requires a fresh native build on each platform. Keep the redirect URL you already use.
+
+```javascript
+import despia from 'despia-native'
+
+window.onOAuthEvent = ({ type }) => {
+  if (type === 'cancelled' || type === 'closed' || type === 'error') {
+    document.querySelector('#sign-in')?.removeAttribute('disabled')
+    document.querySelector('#sign-in-spinner')?.setAttribute('hidden', '')
+  }
+  if (type === 'error') console.warn('Could not complete the sign-in prompt')
+}
+
+despia('oauth://?events=true&url=' + encodeURIComponent(oauthUrl))
+```
+
+Use your provider’s HTTPS authorization URL for `oauthUrl`. Replace the two selectors with your button and loading indicator. If you already use HTTPS callbacks, keep `type=https` and add `&events=true` before `&url=`.
+
+### Callback
+
+```json
+{ "type": "cancelled" }
+```
+
+| `type` | Meaning |
+| --- | --- |
+| `cancelled` | The iOS sign-in sheet or Android Auth Tab reported cancellation. Restore your sign-in screen. |
+| `closed` | A fallback Android browser tab closed without a confirmed result. Restore the controls and keep listening for a redirect. |
+| `error` | The native session failed or returned an invalid callback. Show a retry option. |
+
+The callback contains no tokens, authorization codes, URLs or provider messages. It is delivered to the page that started the session. Keep a single sign-in attempt open at a time.
+
+Continue to handle redirects and provider errors in your existing sign-in flow. With Supabase, confirm the session through Supabase before showing the signed-in screen. An `access_denied` redirect still goes to your redirect handler. Never use a browser dismissal as proof of sign-in or sign-out.
+
+No timer or app foreground listener is needed. Calls without `events=true` keep their existing behavior. This option applies to the OAuth browser session. A separate native Apple sign-in command uses its own callbacks.
+
 ## The full native flow
 
 ```mermaid

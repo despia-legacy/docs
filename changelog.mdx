@@ -4,6 +4,14 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="December 31, 2026" description="Fix · iOS">
+  ## Get a location on the first tap
+
+  On iOS, `location://simple` now waits for the permission decision and a fresh position. Previously, the first tap could return an empty result while the permission prompt was still visible. Leaving the page cancels the request.
+
+  Make a fresh iOS build with **Location While Using** filled in. [Read a single location](/native-features/gps-location#read-a-single-location).
+</Update>
+
 <Update label="December 31, 2026" description="Improvement · Android">
   ## Use saved website passwords in your Android app
 

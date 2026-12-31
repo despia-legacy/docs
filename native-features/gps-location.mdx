@@ -252,6 +252,10 @@ despia('location://simple', ['locationSession'])
 
 A single read prompts for While-Using location permission if it has not been granted, never the Always permission that long-range tracking requires. The result is returned as a one-element session array in the same location object shape as a tracking point.
 
+On iOS, fill in **Settings → Configuration → Usage Descriptions → Location While Using** before building. Leave Background Location off for a one-time read. New iOS builds wait for the permission decision and a fresh position. Read `locationSession[0].latitude` and `locationSession[0].longitude` only if the array has an entry.
+
+If access is denied or a position is unavailable, `locationSession` returns `[]`. Stop the spinner and offer a retry or manual entry. An empty array alone doesn't tell you which happened. Navigating away cancels the request.
+
 ---
 
 ## High-accuracy tracking

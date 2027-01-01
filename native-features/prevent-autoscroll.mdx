@@ -1,10 +1,10 @@
 ---
 title: "Prevent Autoscroll"
-description: "Stop the native WebView from repositioning when the keyboard appears so your JavaScript keyboard handling stays in full control."
+description: "Choose whether the keyboard covers your layout or makes it shorter. Keep the focused field visible without adding the keyboard height twice."
 icon: "keyboard"
 ---
 
-When a keyboard appears, iOS and Android both attempt to resize or reposition the WebView automatically. If your web app is already full-height and manages keyboard avoidance in JavaScript, this native adjustment creates a white gap below the keyboard and disrupts your layout. The `preventdefault://autoscroll` scheme disables that native behavior and lets you opt back in at any time.
+**Want the keyboard to slide over your app?** Set `navigator.virtualKeyboard.overlaysContent` to `true` before the first field gets focus. On Android, the older `preventdefault://autoscroll?enabled=false` call asks the app to **resize** instead.
 
 ---
 
@@ -53,69 +53,66 @@ When a keyboard appears, iOS and Android both attempt to resize or reposition th
 
 ## How it works
 
-Call `preventdefault://autoscroll` with `enabled=false` to stop the native layer from moving the WebView when the keyboard opens. Call with `enabled=true` to restore the default behavior.
+Use this in your app’s main page on each full page load. No SDK import is needed to set the property.
 
 ```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-if (isDespia) {
-    // Disable native keyboard resize - your JS handles layout instead
-    despia('preventdefault://autoscroll?enabled=false')
+if (navigator.virtualKeyboard) {
+    navigator.virtualKeyboard.overlaysContent = true
 }
 ```
 
-To restore native behavior later:
+| Setting | Layout | CSS variable |
+| --- | --- | --- |
+| `true` | The keyboard covers the bottom of the page. | `--keyboard-inset-height` gives the covered height. |
+| `false` | The page gets shorter to fit above the keyboard. | `--keyboard-inset-height` is `0px`. |
 
-```javascript
-if (isDespia) {
-    despia('preventdefault://autoscroll?enabled=true')
-}
-```
-
----
+Current V3 builds default to overlay on iOS and resize on Android. Android overlay requires Android 11 or newer. Older Android versions keep resizing. If the property is unavailable, keep your page usable with the default behavior.
 
 ## Disable on app load
 
-The most common pattern is to disable native keyboard resizing once on startup, before any input is focused. This ensures the WebView never shifts position during the session.
+For a fixed-height app on Android, remove any startup or route calls to `preventdefault://autoscroll?enabled=false` before using the overlay example. A later call switches the page back to resize mode.
 
-```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
+If you need to keep a bottom bar above the keyboard, move that bar only. Skip this rule if your app already accounts for the keyboard.
 
-document.addEventListener('DOMContentLoaded', () => {
-    if (isDespia) {
-        despia('preventdefault://autoscroll?enabled=false')
-    }
-})
+```css
+.bottom-bar {
+    position: fixed;
+    bottom: var(--keyboard-inset-height, 0px);
+}
 ```
-
----
 
 ## Selectively re-enable for specific inputs
 
-If one part of your app relies on native scroll behavior - such as a form that does not manage its own keyboard avoidance - you can toggle the mode per interaction.
+To let a form resize instead, change the property before focusing the first input. Set it back to `true` when returning to your fixed layout.
 
 ```javascript
-const isDespia = navigator.userAgent.toLowerCase().includes('despia')
-
-function onNativeFormFocus() {
-    if (isDespia) despia('preventdefault://autoscroll?enabled=true')
-}
-
-function onNativeFormBlur() {
-    if (isDespia) despia('preventdefault://autoscroll?enabled=false')
+if (navigator.virtualKeyboard) {
+    navigator.virtualKeyboard.overlaysContent = false
 }
 ```
 
----
-
 ## Platform behavior
 
-The scheme maps to different native APIs on each platform but produces the same result - the WebView holds its position when the keyboard appears.
+The legacy command controls focus scrolling on iOS. It behaves differently on Android.
+
+```javascript
+despia('preventdefault://autoscroll?enabled=false')
+```
 
 | Parameter | iOS | Android |
 | --- | --- | --- |
-| `?enabled=false` | `contentInsetAdjustmentBehavior = .never` - WebView stays put | `SOFT_INPUT_ADJUST_NOTHING` - window does not resize |
-| `?enabled=true` | `contentInsetAdjustmentBehavior = .automatic` - native behavior restored | `SOFT_INPUT_ADJUST_RESIZE` - native behavior restored |
+| `enabled=false` | Suppresses automatic scrolling in overlay mode. | Selects resize mode. |
+| `enabled=true` | Releases the scroll restriction. | Leaves the current mode unchanged. |
+
+To check which mode took effect, read the property after the native response. A `geometrychange` event also fires when the keyboard size changes.
+
+```javascript
+navigator.virtualKeyboard?.addEventListener('geometrychange', () => {
+    console.log(navigator.virtualKeyboard.overlaysContent)
+})
+```
+
+On Android, keyboard and [safe area](/native-features/safe-areas) updates set individual CSS variables. The safe area fallback can rewrite inline `env(safe-area-inset-*)` references while keeping other declarations. Use a distinct name such as `--app-footer-height` for your own values and update it with `style.setProperty()`. Replacing the entire inline style can erase other variables.
 
 ---
 

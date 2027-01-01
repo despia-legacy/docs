@@ -1,15 +1,15 @@
 ---
 title: "Prevent Autoscroll"
-description: "Lovable guide. Stop the native WebView from repositioning when the keyboard appears so your JavaScript keyboard handling stays in full control."
+description: "Lovable guide. Choose whether the keyboard covers your layout or makes it shorter. Keep the focused field visible without adding the keyboard height twice."
 ---
 
-Stop the native WebView from repositioning when the keyboard appears so your JavaScript keyboard handling stays in full control.
+Choose whether the keyboard covers your layout or makes it shorter. Keep the focused field visible without adding the keyboard height twice.
 
 [Open the current Prevent Autoscroll implementation guide](/native-features/prevent-autoscroll)
 
 ## Paste into Lovable
 
-> Prevent keyboard focus from moving the page unexpectedly. Use the Despia MCP and follow https://setup.despia.com/native-features/prevent-autoscroll for the exact integration. Work in the existing web project. Keep the browser usable and flag any provider or native build settings I need to change.
+> Keep the layout at full height while the keyboard is open. Set `navigator.virtualKeyboard.overlaysContent = true` when supported. Remove Android calls to `preventdefault://autoscroll?enabled=false` that would restore resizing. Keep the last field reachable on older Android versions. Use the Despia MCP and follow https://setup.despia.com/native-features/prevent-autoscroll for the exact integration. Work in the existing web project. Keep the browser usable and flag any provider or native build settings I need to change.
 
 ## Check the result
 

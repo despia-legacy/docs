@@ -4,7 +4,7 @@ description: "Stream audio with a real native player, lock-screen controls, and 
 icon: "headphones"
 ---
 
-Play a queue or a paginated feed of audio through a real native player that keeps running in the background, drives the lock screen and Control Center, and survives page reloads. The operating system owns playback end to end, so audio continues after the screen locks or the web view suspends, and every remote control, interruption, and route change stays in sync with your web app. Your page never touches an `<audio>` element, it hands the native player a track list and reacts to the events that come back.
+Play a queue or a paginated feed with the native audio player. The player can keep running when the screen locks or the web view reloads. Your page provides track URLs and listens for playback events.
 
 <Info>
   Loading a queue or feed never starts playback on its own, always follow it with a play command. Native playback also outlives web view reloads and in-app navigation, so re-sync your UI on every page load or it will render stale state.
@@ -186,7 +186,13 @@ The native player supplies the title, artist, artwork and playback position. Its
 
 Use `audio://pause` to keep the current track and `audio://play` to resume it. If your page reloads, register `window.onAudioEvent` and call `audio://sync` before loading a queue. Reconnect the UI to the matching session. Replacing the queue restarts playback setup, and `audio://terminate` clears the player.
 
-The system controls how long a paused card stays visible. Keep an in-app resume button available. If you use signed streams, check that the URL is still valid when the listener resumes.
+The system controls how long a paused card stays visible. Another app can take over Now Playing. Keep a Resume button in your app.
+
+In new iPhone and iPad builds, a manual pause before or during an interruption keeps the track paused. The player can resume only if playback was requested, the same track is still active and iOS recommends resuming. If the listener pauses during a seek or skip, finishing that operation won’t restart playback. Rebuild iOS to get this behavior. This applies to the native player, not HTML audio.
+
+On Android, `audio://pause` keeps the track and position. It doesn’t explicitly release audio focus. Another app can request focus. There’s no separate command to release focus while keeping the session. Use `audio://terminate` only when you want to clear the player.
+
+For expiring signed HTTPS links, keep the track ID and position. If the link has expired, request a fresh one from your backend, reload the track and seek to the saved position after playback starts. The native player doesn’t decrypt custom offline files.
 
 ---
 
@@ -404,7 +410,7 @@ if (isDespia) {
 
 ## Lock screen and background behaviour
 
-Every track shows a Now Playing card on the lock screen, Control Center, Dynamic Island, CarPlay, and watch, with title, artist, artwork, live position, and playback rate. Play and pause are always enabled. The `controls` param on `setqueue`, `setfeed`, and `config` gates the optional buttons, comma-separated and case-insensitive.
+The native player publishes metadata and remote controls to the system. The lock screen, Control Center and CarPlay can show these controls when your session is active. The system chooses what stays visible while paused. Play and pause are always enabled. Use `controls` with `setqueue`, `setfeed` or `config` to select optional controls.
 
 | Token | Control |
 | --- | --- |
@@ -416,7 +422,7 @@ Every track shows a Now Playing card on the lock screen, Control Center, Dynamic
 
 All controls are enabled by default. `controls=skipforward,skipback,seek` gives a podcast layout, and `controls=` with no value leaves only play and pause. This gates the system UI only, your `audio://` commands always work regardless.
 
-Playback continues when the app is backgrounded or the screen locks. Starting playback claims exclusive audio, so other apps like Apple Music pause, exactly like a native music app. The session activates on the first play and releases on `terminate`. A phone call, Siri, or alarm pauses playback and you get a `pause` event, then playback resumes with a `play` event once the system says the interruption is over. Unplugging headphones or disconnecting Bluetooth pauses playback and emits `pause`, following standard iOS etiquette.
+Enable Background Audio in your iOS build for playback with the screen locked. Calls and Siri can interrupt playback. Navigation prompts may lower the volume instead. The `pause` event doesn’t distinguish a user action from an interruption. Use `window.onAudioEvent` to follow player state. Avoid calling `audio://play` just because the app returned to the foreground.
 
 ---
 

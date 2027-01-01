@@ -4,6 +4,16 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="January 1, 2027" description="Fix · Android">
+  ## Keep content visible as the keyboard opens
+
+  On Android 11 and newer, the page now stays behind the keyboard as it slides up. In resize mode, the page fits above the keyboard when it finishes opening. This prevents a dark gap during the animation.
+
+  For a fixed layout, set `navigator.virtualKeyboard.overlaysContent = true` before the first input gets focus. The keyboard height in `--keyboard-inset-height` and `navigator.virtualKeyboard.boundingRect` now uses CSS pixels, so a bottom bar can sit directly above the keyboard.
+
+  Make a new Android build to get these fixes. [Choose your keyboard layout](/native-features/prevent-autoscroll).
+</Update>
+
 <Update label="December 31, 2026" description="Fix · iOS">
   ## Get a location on the first tap
 

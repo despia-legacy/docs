@@ -4,6 +4,14 @@ description: "New features, improvements, and fixes across the Despia platform."
 icon: "clock-rotate-left"
 ---
 
+<Update label="January 2, 2027" description="Improvement · Android">
+  ## Open a cached app after an offline restart
+
+  With **Offline Support** set to **PWA**, Android now retries the start page once if the first offline request fails or the service worker returns a browser error. This gives the cached page a second chance to open. If it still fails, the app shows its offline screen.
+
+  Make a new Android build, open it online and let your service worker cache the start page and its assets. Then close the app completely, switch on airplane mode and reopen it. Your service worker needs to serve the start page offline.
+</Update>
+
 <Update label="January 1, 2027" description="Fix · iOS">
   ## Keep audio paused after a call
 
